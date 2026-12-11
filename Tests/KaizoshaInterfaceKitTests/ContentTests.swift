@@ -258,7 +258,7 @@ struct LaunchStatusBarTests {
 @MainActor
 @Suite("Stacked sheets")
 struct StackedSheetTests {
-    /// Beside the mark, a sheet opened from Start takes Start's place, and
+    /// In a compact window a sheet opened from Start takes Start's place, and
     /// Start stays its size beneath it.
     @available(iOS 27.0, *)
     @Test func sheetAboveStandsWhereTheSheetBelowStands() throws {
@@ -273,7 +273,7 @@ struct StackedSheetTests {
         below.widthFollowsPreferredContentSizeWhenEdgeAttached = true
         start.preferredContentSize = CGSize(width: 339, height: 466)
 
-        above.stand(over: below)
+        above.stand(over: below, in: .compact)
         #expect(above.preferredPlacement == .trailing)
         #expect(!above.prefersPageSizing)
         #expect(above.prefersEdgeAttachedInCompactHeight)
@@ -286,11 +286,33 @@ struct StackedSheetTests {
         below.prefersPageSizing = true
         below.prefersEdgeAttachedInCompactHeight = false
         below.widthFollowsPreferredContentSizeWhenEdgeAttached = false
-        above.stand(over: below)
+        above.stand(over: below, in: .compact)
         #expect(above.preferredPlacement == .automatic)
         #expect(above.prefersPageSizing)
         #expect(preferences.preferredContentSize == .zero)
         #expect(above.largestUndimmedDetentIdentifier == .large)
+    }
+
+    /// In a regular-width window, as on iPad, a sheet opened from Start keeps
+    /// the page style even while Start stands beside the mark, and dims Start.
+    @available(iOS 27.0, *)
+    @Test func sheetAboveKeepsThePageStyleInARegularWindow() throws {
+        let start = UIViewController(), preferences = UIViewController()
+        start.modalPresentationStyle = .pageSheet
+        preferences.modalPresentationStyle = .pageSheet
+        let below = try #require(start.sheetPresentationController)
+        let above = try #require(preferences.sheetPresentationController)
+        below.preferredPlacement = .trailing
+        below.prefersPageSizing = false
+        below.widthFollowsPreferredContentSizeWhenEdgeAttached = true
+        start.preferredContentSize = CGSize(width: 688, height: 1032)
+
+        above.stand(over: below, in: .regular)
+        #expect(above.preferredPlacement == .automatic)
+        #expect(above.prefersPageSizing)
+        #expect(!above.widthFollowsPreferredContentSizeWhenEdgeAttached)
+        #expect(preferences.preferredContentSize == .zero)
+        #expect(above.largestUndimmedDetentIdentifier == nil, "A page dims what is behind it, as on iPad.")
     }
 }
 

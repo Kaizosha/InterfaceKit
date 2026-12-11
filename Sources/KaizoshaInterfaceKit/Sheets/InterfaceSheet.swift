@@ -57,6 +57,13 @@ public final class SheetBehavior: NSObject {
         onCoveredChange?(covered)
     }
 
+    /// A sheet shows the status bar only when the controller beneath it does,
+    /// so an app that keeps it hidden keeps it hidden in every sheet, also in
+    /// the side bar an iPhone Duo gives sheets on its outer display.
+    var prefersStatusBarHidden: Bool {
+        controller?.presentingViewController?.prefersStatusBarHidden ?? false
+    }
+
     @objc private func updateTravelObservation() {
         travelObserver.isEnabled = !UIAccessibility.isReduceMotionEnabled
             && InterfaceHaptics.isEnabled(.sheets)
@@ -78,6 +85,8 @@ public protocol InterfaceSheet: UIViewController {
 open class SheetViewController: UIViewController, InterfaceSheet {
     public private(set) lazy var sheetBehavior = SheetBehavior(controller: self)
 
+    open override var prefersStatusBarHidden: Bool { sheetBehavior.prefersStatusBarHidden }
+
     open override func viewDidLoad() {
         super.viewDidLoad()
         sheetBehavior.install()
@@ -92,6 +101,9 @@ open class SheetViewController: UIViewController, InterfaceSheet {
 /// A sheet with a navigation bar.
 public final class SheetNavigationController: UINavigationController, InterfaceSheet {
     public private(set) lazy var sheetBehavior = SheetBehavior(controller: self)
+
+    public override var prefersStatusBarHidden: Bool { sheetBehavior.prefersStatusBarHidden }
+    public override var childForStatusBarHidden: UIViewController? { nil }
 
     public override func viewDidLoad() {
         super.viewDidLoad()
@@ -117,8 +129,9 @@ public extension UIViewController {
 
     /// Presents a page-sized sheet. `configure` can change detents and dimming.
     ///
-    /// Opened from another kit sheet, it stands where that sheet stands and
-    /// leaves it at its size: beside the Kaizōsha mark it takes Start's place.
+    /// Opened from another kit sheet, it leaves that sheet at its size. In a
+    /// regular-width window (an iPad, an unfolded iPhone Duo) it keeps the page
+    /// style; in a compact one it stands where that sheet stands.
     func presentInterfaceSheet(
         _ sheet: InterfaceSheet,
         configure: (UISheetPresentationController) -> Void = { _ in },
@@ -126,6 +139,7 @@ public extension UIViewController {
     ) {
         guard presentedViewController == nil else { return }
         sheet.modalPresentationStyle = .pageSheet
+        sheet.modalPresentationCapturesStatusBarAppearance = true
         if let presentation = sheet.sheetPresentationController {
             presentation.prefersPageSizing = true
             presentation.detents = [.large()]
@@ -163,16 +177,31 @@ public extension UIViewController {
 }
 
 extension UISheetPresentationController {
-    /// Stands where `below` stands, at the same edge and width, the full height
-    /// of the window. The sheet beneath stays its size instead of shrinking back.
+    /// Opens above `below` and leaves it at its size instead of shrinking it
+    /// back. In a regular-width window the sheet keeps the page style, as
+    /// sheets do on iPad, and dims what is behind it; in a compact one it
+    /// stands where `below` stands, at the same edge and width, undimmed.
     func stand(over below: UISheetPresentationController) {
-        if #available(iOS 27.0, *) { preferredPlacement = below.preferredPlacement }
-        prefersPageSizing = below.prefersPageSizing
-        prefersEdgeAttachedInCompactHeight = below.prefersEdgeAttachedInCompactHeight
-        widthFollowsPreferredContentSizeWhenEdgeAttached = below.widthFollowsPreferredContentSizeWhenEdgeAttached
-        presentedViewController.preferredContentSize = below.widthFollowsPreferredContentSizeWhenEdgeAttached
-            ? below.presentedViewController.preferredContentSize
-            : .zero
-        largestUndimmedDetentIdentifier = .large
+        let window = below.containerView?.window ?? below.presentingViewController.viewIfLoaded?.window
+        stand(over: below, in: window?.traitCollection.horizontalSizeClass ?? .compact)
+    }
+
+    func stand(over below: UISheetPresentationController, in sizeClass: UIUserInterfaceSizeClass) {
+        if sizeClass == .regular {
+            if #available(iOS 27.0, *) { preferredPlacement = .automatic }
+            prefersPageSizing = true
+            prefersEdgeAttachedInCompactHeight = false
+            widthFollowsPreferredContentSizeWhenEdgeAttached = false
+            presentedViewController.preferredContentSize = .zero
+        } else {
+            if #available(iOS 27.0, *) { preferredPlacement = below.preferredPlacement }
+            prefersPageSizing = below.prefersPageSizing
+            prefersEdgeAttachedInCompactHeight = below.prefersEdgeAttachedInCompactHeight
+            widthFollowsPreferredContentSizeWhenEdgeAttached = below.widthFollowsPreferredContentSizeWhenEdgeAttached
+            presentedViewController.preferredContentSize = below.widthFollowsPreferredContentSizeWhenEdgeAttached
+                ? below.presentedViewController.preferredContentSize
+                : .zero
+        }
+        largestUndimmedDetentIdentifier = sizeClass == .regular ? nil : .large
     }
 }

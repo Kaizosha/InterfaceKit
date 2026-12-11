@@ -31,6 +31,21 @@ final class InterfaceKitUITests: XCTestCase {
         XCTAssertTrue(element("start.primary").isHittable)
     }
 
+    /// An iPhone keeps the opening upright when it is turned on its side.
+    func testIPhoneStaysUpright() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .phone, "Only an iPhone stays upright.")
+        let window = app.windows.firstMatch
+        XCTAssertTrue(element("start.primary").waitForExistence(timeout: 10))
+        let size = window.frame.size
+        try XCTSkipIf(min(size.width, size.height) >= 600, "An unfolded iPhone turns with the device.")
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let turned = expectation(for: NSPredicate { _, _ in window.frame.width > window.frame.height }, evaluatedWith: nil)
+        turned.isInverted = true
+        wait(for: [turned], timeout: 3)
+        XCTAssertLessThan(element("launch.kaizosha").frame.maxY, element("start.primary").frame.minY)
+    }
+
     /// Turned on its side, the window shows Start beside the mark with its words at the top.
     func testLandscapeStandsStartBesideTheMark() throws {
         try skipUnlessItTurns()
@@ -57,12 +72,12 @@ final class InterfaceKitUITests: XCTestCase {
 
         element("start.secondary").tap()
         XCTAssertTrue(element("preferences.status").waitForExistence(timeout: 5))
-        // Preferences takes Start's place beside the mark.
-        let markBeside = element("launch.kaizosha")
-        let besideMark = expectation(for: NSPredicate { _, _ in
-            self.element("preferences.status").frame.minX > markBeside.frame.maxX
+        // On iPad, Preferences keeps the page style, in the middle of the window.
+        let window = app.windows.firstMatch
+        let centered = expectation(for: NSPredicate { _, _ in
+            abs(self.app.navigationBars.firstMatch.frame.midX - window.frame.midX) < 2
         }, evaluatedWith: nil)
-        wait(for: [besideMark], timeout: 5)
+        wait(for: [centered], timeout: 5)
         XCTAssertFalse(element("start.primary").exists, "Start is hidden from VoiceOver while covered.")
         attachScreenshot("Preferences Landscape")
         element("preferences.close").tap()
@@ -223,12 +238,9 @@ final class InterfaceKitUITests: XCTestCase {
     /// only from its own window, not from a test, so turn and fold it by hand.
     private func skipUnlessItTurns() throws {
         guard #available(iOS 27.0, *) else { throw XCTSkip("Sheets can stand at the side from iOS 27.") }
-        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 10))
-        let size = app.windows.firstMatch.frame.size
-        let isNearlySquare = min(size.width, size.height) / max(size.width, size.height) > 0.6
         try XCTSkipIf(
-            UIDevice.current.userInterfaceIdiom == .phone && isNearlySquare,
-            "Turn the iPhone Duo simulator by hand."
+            UIDevice.current.userInterfaceIdiom == .phone,
+            "An iPhone stays upright. Turn the unfolded iPhone Duo simulator by hand."
         )
     }
 

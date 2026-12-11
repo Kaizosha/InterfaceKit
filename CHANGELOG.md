@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.0
+
+An iPhone stays upright, and sheets on iPad keep the page style.
+
+- An iPhone stays upright unless its window is large both ways, as an unfolded iPhone Duo's is. Start stands beside the mark only on an iPad and an unfolded iPhone Duo. This brings back the rule from 1.2.0, now from iOS 27.
+- In a regular-width window (iPad, an unfolded iPhone Duo), a sheet opened from Start or another kit sheet keeps the page style: centered, dimming what is behind it, and leaving Start its size. It no longer takes Start's place at the side. In a compact window it still stands where the sheet beneath stands.
+- Kit sheets show the status bar only when the controller beneath them does. An app with `keepsStatusBarHidden` no longer shows the time and signal in the side bar an iPhone Duo gives sheets on its outer display.
+
 ## 2.1.0
 
 Sheets above Start, the full height beside the camera, and an app with no status bar.

@@ -148,8 +148,8 @@ public final class LaunchViewController: UIViewController {
     // MARK: Beneath or beside
 
     /// How Start stands in the window. A window that is wider than it is tall
-    /// (an iPad, an unfolded iPhone or any iPhone in landscape) shows Start
-    /// beside the mark instead of beneath it.
+    /// (an iPad, or an unfolded iPhone on its side) shows Start beside the mark
+    /// instead of beneath it.
     private enum Arrangement: Equatable {
         case beneath
         /// The room for Start, at the trailing edge.
@@ -180,15 +180,26 @@ public final class LaunchViewController: UIViewController {
         return view.reservedRegions(kind: .division).map(\.frame).first { $0.height > $0.width }
     }
 
-    /// List every orientation in the app's Info.plist. Before iOS 27 Start has
-    /// no landscape layout on iPhone, so this keeps an iPhone upright there.
+    /// List every orientation in the app's Info.plist; this narrows them. An
+    /// iPhone stays upright: it turns on its side only while its window is
+    /// large both ways, as an unfolded iPhone's is, and only from iOS 27,
+    /// where Start can stand beside the mark.
     public override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
-        if #available(iOS 27.0, *) { return super.supportedInterfaceOrientations }
-        return traitCollection.userInterfaceIdiom == .phone ? .portrait : .all
+        guard traitCollection.userInterfaceIdiom == .phone else { return super.supportedInterfaceOrientations }
+        return turnsOnItsSide ? super.supportedInterfaceOrientations : .portrait
     }
+
+    private var turnsOnItsSide = false
 
     public override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        let size = view.bounds.size
+        var roomy = min(size.width, size.height) >= Self.widthForTwo
+        if #unavailable(iOS 27.0) { roomy = false }
+        if roomy != turnsOnItsSide {
+            turnsOnItsSide = roomy
+            setNeedsUpdateOfSupportedInterfaceOrientations()
+        }
         let arrangement = arrangement
         if let start, let laidOut, laidOut != arrangement, let sheet = start.sheetPresentationController {
             sheet.animateChanges {
@@ -240,7 +251,7 @@ public final class LaunchViewController: UIViewController {
         case .beside(let size):
             if #available(iOS 27.0, *) { sheet.preferredPlacement = .trailing }
             sheet.prefersPageSizing = false
-            // An iPhone in landscape would otherwise fill the screen with the sheet.
+            // A window short of height would otherwise fill the screen with the sheet.
             sheet.prefersEdgeAttachedInCompactHeight = true
             sheet.widthFollowsPreferredContentSizeWhenEdgeAttached = true
             start.preferredContentSize = size
