@@ -68,6 +68,38 @@ struct PreferencesTests {
         }
     }
 
+    @Test func settingsAppResetNeedsBothSwitches() {
+        withFreshDefaults {
+            let defaults = InterfacePreferences.defaults
+            InterfaceHaptics.setEnabled(false, for: .sheets)
+            defaults.set("dark", forKey: InterfacePreferences.SettingsKey.appearance)
+
+            defaults.set(true, forKey: InterfacePreferences.SettingsKey.resetRequested)
+            #expect(!InterfacePreferences.synchronizeWithSystemSettings())
+            #expect(InterfaceAppearance.current == .dark)
+            #expect(defaults.string(forKey: InterfacePreferences.SettingsKey.installedVersion) == InstalledVersion.description)
+
+            defaults.set(true, forKey: InterfacePreferences.SettingsKey.resetConfirmed)
+            #expect(InterfacePreferences.synchronizeWithSystemSettings())
+            #expect(InterfaceAppearance.current == .system)
+            #expect(InterfaceHaptics.isEnabled(.sheets))
+            #expect(!defaults.bool(forKey: InterfacePreferences.SettingsKey.resetRequested))
+            #expect(!defaults.bool(forKey: InterfacePreferences.SettingsKey.resetConfirmed))
+        }
+    }
+
+    @MainActor
+    @Test func systemSectionHoldsOnlyWhatTheDeviceSupports() {
+        let section = PreferencesSection.system()
+        let identifiers = section.rows.compactMap { row -> String? in
+            if case .link(_, _, _, let identifier, _) = row { return identifier }
+            return nil
+        }
+        #expect(section.title == "System")
+        #expect(identifiers.last == "preferences.systemSettings")
+        #expect(identifiers.contains("preferences.haptics") == InterfaceHaptics.isSupported)
+    }
+
     @Test func kitStringsResolveFromThePackageBundle() {
         #expect(AppearancePreference.allCases.map(\.title) == ["System", "Light", "Dark"])
         #expect(InterfaceHaptics.Kind.allCases.map(\.title) == ["Opening Animation", "Logo", "Sheets"])

@@ -1,3 +1,4 @@
+import KaizoshaInterfaceKit
 import UIKit
 
 @main
@@ -9,6 +10,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        InterfacePreferences.synchronizeWithSystemSettings()
         NotificationCenter.default.addObserver(
             self, selector: #selector(sceneWillConnect(_:)), name: UIScene.willConnectNotification, object: nil
         )

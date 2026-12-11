@@ -2,7 +2,7 @@
 
 ## 1.0.0
 
-Example app 1.0 (build 8). The first release of the kit, taken from TL;Pinch.
+Example app 1.0 (build 9). The first release of the kit, taken from TL;Pinch.
 
 - The Metal Kaizōsha logo: `KaizoshaLogoView` and `KaizoshaMarkView`.
 - The opening and Start sheet: `LaunchViewController` and `StartViewController`.

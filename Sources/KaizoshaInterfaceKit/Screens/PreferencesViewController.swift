@@ -40,6 +40,7 @@ public final class PreferencesViewController: SettingsPageViewController {
             UIApplication.didBecomeActiveNotification,
             InterfacePreferences.didReset,
             InterfaceAppearance.didChange,
+            InterfaceHaptics.didChange,
         ] {
             center.addObserver(self, selector: #selector(refresh), name: name, object: nil)
         }
@@ -147,25 +148,13 @@ public final class PreferencesViewController: SettingsPageViewController {
 
     private func appearanceRow(identifier: String) -> UIView {
         let choices = AppearancePreference.allCases
-        let control = UISegmentedControl(items: choices.map(\.title))
-        control.accessibilityIdentifier = identifier
-        control.addAction(UIAction { [weak control] _ in
-            guard let control, choices.indices.contains(control.selectedSegmentIndex) else { return }
-            InterfaceAppearance.set(choices[control.selectedSegmentIndex])
-        }, for: .valueChanged)
-        control.translatesAutoresizingMaskIntoConstraints = false
-        let panel = GlassPanel()
-        panel.contentView.addSubview(control)
-        NSLayoutConstraint.activate([
-            control.leadingAnchor.constraint(equalTo: panel.contentView.leadingAnchor, constant: 6),
-            control.trailingAnchor.constraint(equalTo: panel.contentView.trailingAnchor, constant: -6),
-            control.topAnchor.constraint(equalTo: panel.contentView.topAnchor, constant: 6),
-            control.bottomAnchor.constraint(equalTo: panel.contentView.bottomAnchor, constant: -6),
-        ])
-        refreshers.append { [weak control] in
-            control?.selectedSegmentIndex = choices.firstIndex(of: InterfaceAppearance.current) ?? 0
+        let row = GlassSegmentedRow(titles: choices.map(\.title), identifier: identifier) { index in
+            InterfaceAppearance.set(choices[index])
         }
-        return panel
+        refreshers.append { [weak row] in
+            row?.selectedIndex = choices.firstIndex(of: InterfaceAppearance.current) ?? 0
+        }
+        return row
     }
 
     @objc private func refresh() {

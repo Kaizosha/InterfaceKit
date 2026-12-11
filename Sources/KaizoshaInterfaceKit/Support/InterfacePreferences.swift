@@ -16,6 +16,41 @@ public enum InterfacePreferences {
         InterfaceAppearance.set(.system)
         NotificationCenter.default.post(name: didReset, object: nil)
     }
+
+    /// The keys your app's `Settings.bundle` uses, so its page in the Settings
+    /// app shows and changes the same choices as Preferences.
+    public enum SettingsKey {
+        /// `system`, `light` or `dark`.
+        public static let appearance = AppearancePreference.key
+        /// A title-value row showing the installed version and build.
+        public static let installedVersion = "org.kaizosha.interfacekit.settings.installedVersion.v1"
+        /// The first of the two switches that reset the app.
+        public static let resetRequested = "org.kaizosha.interfacekit.settings.reset.requested.v1"
+        /// The second of the two switches that reset the app.
+        public static let resetConfirmed = "org.kaizosha.interfacekit.settings.reset.confirmed.v1"
+        /// The switch for one kind of haptic feedback.
+        public static func haptics(_ kind: InterfaceHaptics.Kind) -> String { kind.key }
+    }
+
+    /// Keeps the app and its page in the Settings app in step. Call it when
+    /// the app launches and each time it becomes active: it writes the
+    /// installed version for Settings to show, applies the appearance chosen
+    /// there, and resets the saved choices if both reset switches are on.
+    ///
+    /// - Returns: Whether the choices were reset.
+    @discardableResult
+    public static func synchronizeWithSystemSettings() -> Bool {
+        defaults.set(InstalledVersion.description, forKey: SettingsKey.installedVersion)
+        let shouldReset = defaults.bool(forKey: SettingsKey.resetRequested) && defaults.bool(forKey: SettingsKey.resetConfirmed)
+        if shouldReset {
+            defaults.set(false, forKey: SettingsKey.resetRequested)
+            defaults.set(false, forKey: SettingsKey.resetConfirmed)
+            reset()
+        } else {
+            InterfaceAppearance.apply()
+        }
+        return shouldReset
+    }
 }
 
 /// The appearance a person chose for the app.
@@ -46,6 +81,7 @@ public enum InterfaceAppearance {
     }
 
     public static func set(_ preference: AppearancePreference) {
+        // The Settings app shows the saved value, so it is always written, System included.
         InterfacePreferences.defaults.set(preference.rawValue, forKey: AppearancePreference.key)
         apply()
         NotificationCenter.default.post(name: didChange, object: nil)
@@ -90,6 +126,9 @@ public enum InterfaceHaptics {
     }
 
     public static let didChange = Notification.Name("org.kaizosha.interfacekit.hapticsDidChange")
+
+    /// Whether this device has the haptic engine these choices control. Only iPhone does.
+    public static var isSupported: Bool { UIDevice.current.userInterfaceIdiom == .phone }
 
     public static func isEnabled(_ kind: Kind) -> Bool {
         InterfacePreferences.defaults.object(forKey: kind.key) as? Bool ?? true

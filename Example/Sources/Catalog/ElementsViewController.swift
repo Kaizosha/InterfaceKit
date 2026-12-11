@@ -10,6 +10,12 @@ final class ElementsViewController: SettingsPageViewController {
     private var pace = Pace.steady
     private var taps = 0
     private lazy var menuRow = GlassRowButton(title: "Pace", destination: .menu, identifier: "elements.menu")
+    private lazy var segmentedRow: GlassSegmentedRow = {
+        let row = GlassSegmentedRow(titles: ["One", "Two", "Three"], identifier: "elements.segmented") { _ in }
+        row.selectedIndex = 0
+        return row
+    }()
+
     private lazy var counterRow: GlassRowButton = GlassRowButton(
         title: "Tap Me", value: "0", destination: .pushedPage, identifier: "elements.counter"
     ) { [weak self] in
@@ -44,6 +50,8 @@ final class ElementsViewController: SettingsPageViewController {
             menuRow,
             SupportingTextView("A menu row keeps its glass still and opens its choices beside the symbol."),
             GlassSwitchRow(title: "A Switch", identifier: "elements.switch") { _ in },
+            segmentedRow,
+            SupportingTextView("A segmented row offers a few short choices. Preferences uses it for appearance."),
             DisclosureRowView(
                 title: "What is Kaizōsha?",
                 detail: "A software company. \(KaizoshaBrand.tagline)",

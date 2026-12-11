@@ -31,10 +31,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.rootViewController = launch
         self.window = window
         window.makeKeyAndVisible()
-        InterfaceAppearance.apply()
+        InterfacePreferences.synchronizeWithSystemSettings()
     }
 
+    /// Picks up anything changed on the app's page in the Settings app.
     func sceneDidBecomeActive(_ scene: UIScene) {
-        InterfaceAppearance.apply()
+        InterfacePreferences.synchronizeWithSystemSettings()
     }
 }

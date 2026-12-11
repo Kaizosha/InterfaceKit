@@ -33,6 +33,36 @@ public struct PreferencesSection {
     }
 }
 
+public extension PreferencesSection {
+    /// The Appearance section: System, Light and Dark, in the kit's own words.
+    /// - Parameter footer: A line beneath the control, naming your app.
+    static func appearance(footer: String? = nil) -> PreferencesSection {
+        PreferencesSection(title: Strings.localized("Appearance"), footer: footer, rows: [.appearance()])
+    }
+
+    /// The System section, in the kit's own words. It holds what this device
+    /// supports and leaves out what it does not: Haptics is there only on
+    /// iPhone, which has the haptic engine those choices control. System
+    /// Settings, which opens the app's page in the Settings app, is always last.
+    ///
+    /// - Parameters:
+    ///   - hapticsNote: A line beneath the switches on the Haptics page.
+    ///   - rows: Rows of your own, placed above System Settings.
+    @MainActor
+    static func system(hapticsNote: String? = nil, rows: [PreferencesRow] = []) -> PreferencesSection {
+        var all: [PreferencesRow] = []
+        if InterfaceHaptics.isSupported {
+            all += [
+                .haptics(title: Strings.localized("Haptics"), note: hapticsNote),
+                .note(Strings.localized("Turn haptic feedback on or off.")),
+            ]
+        }
+        all += rows
+        all.append(.systemSettings(title: Strings.localized("System Settings")))
+        return PreferencesSection(title: Strings.localized("System"), rows: all)
+    }
+}
+
 /// One thing in a Preferences section.
 public enum PreferencesRow {
     /// A still glass row that reports a state: a symbol, a title, and a

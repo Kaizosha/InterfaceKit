@@ -61,6 +61,18 @@ final class InterfaceKitUITests: XCTestCase {
         appearance.buttons["System"].tap()
         XCTAssertTrue(appearance.buttons["System"].isSelected)
 
+        // Haptics sits in System, above System Settings, and only on iPhone.
+        let systemSettings = element("preferences.systemSettings")
+        for _ in 0..<4 where !systemSettings.isHittable { app.swipeUp() }
+        XCTAssertTrue(systemSettings.isHittable)
+        let haptics = element("preferences.haptics")
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            XCTAssertTrue(haptics.exists)
+            XCTAssertLessThan(haptics.frame.minY, systemSettings.frame.minY)
+        } else {
+            XCTAssertFalse(haptics.exists)
+        }
+
         let logo = element("preferences.logo")
         for _ in 0..<6 where !logo.isHittable { app.swipeUp() }
         XCTAssertTrue(logo.isHittable)

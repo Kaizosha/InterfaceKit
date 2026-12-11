@@ -60,6 +60,7 @@ resource_types = {
     ".xcassets": "folder.assetcatalog",
     ".xcprivacy": "text.xml",
     ".icon": "folder.icon",
+    ".bundle": "wrapper.plug-in",
 }
 resources = sorted(path for path in (EXAMPLE / "Resources").iterdir() if path.suffix in resource_types)
 app_sources = phase("app-sources", "PBXSourcesBuildPhase", source_paths, "sourcecode.swift")
@@ -107,7 +108,7 @@ app_settings = dict(
     INFOPLIST_KEY_UIApplicationSceneManifest_Generation="YES",
     INFOPLIST_KEY_ITSAppUsesNonExemptEncryption="NO",
     INFOPLIST_KEY_LSApplicationCategoryType=quoted("public.app-category.developer-tools"),
-    CURRENT_PROJECT_VERSION="8",
+    CURRENT_PROJECT_VERSION="9",
     MARKETING_VERSION="1.0",
     INFOPLIST_KEY_UIStatusBarHidden="YES",
     ENABLE_PREVIEWS="YES",

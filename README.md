@@ -64,7 +64,7 @@ Two arrows meet, then the mark appears above the half-height Start sheet. Pullin
 | Haptics | `HapticsViewController`, `InterfaceHaptics` | Nothing |
 | Appearance | `InterfaceAppearance`, `AppearancePreference` | Nothing |
 | Sheets | `presentInterfaceSheet(root:)`, `presentWebPage(_:)`, `SheetViewController`, `SheetNavigationController` | Your view controller |
-| Building blocks | `SettingsPageViewController`, `SearchablePageViewController`, `SettingsSectionView`, `GlassRowButton`, `GlassSwitchRow`, `DisclosureRowView`, `GlassPanel`, `SupportingTextView`, `SegmentActionControl`, `LinkControl` | Titles and actions |
+| Building blocks | `SettingsPageViewController`, `SearchablePageViewController`, `SettingsSectionView`, `GlassRowButton`, `GlassSwitchRow`, `GlassSegmentedRow`, `DisclosureRowView`, `GlassPanel`, `SupportingTextView`, `SegmentActionControl`, `LinkControl` | Titles and actions |
 
 Preferences rows cover the common cases:
 
@@ -72,8 +72,8 @@ Preferences rows cover the common cases:
 let preferences = PreferencesContent(
     title: "Preferences",
     sections: [
-        .init(title: "Make It Yours", rows: [.haptics(title: "Haptics")]),
-        .init(title: "Appearance", rows: [.appearance()]),
+        .appearance(footer: "Use your device’s appearance, or keep MyApp light or dark."),
+        .system(),
         .init(title: "Get Help", rows: [.help(help)]),
         .init(title: "About", rows: [
             .version(title: "App Version", content: version),
@@ -84,9 +84,23 @@ let preferences = PreferencesContent(
 )
 ```
 
+`.appearance()` and `.system()` are sections the kit fills in, in its own translated words. System holds what the device supports: Haptics on iPhone only, then System Settings.
+
 Credits paragraphs use `**bold**` and `*italic*`. Present every kit screen with `presentInterfaceSheet(root:)` so it gets the sheet haptics and a close button that works.
 
 Appearance and haptics choices are saved in `UserDefaults.standard`. Set `InterfacePreferences.defaults` before showing any interface to keep them somewhere else, such as an app group.
+
+### Your app's page in the Settings app
+
+Copy `Example/Resources/Settings.bundle` into your app and change the app name in its footers. It shows Appearance, the haptics switches (on iPhone only), the installed version and Reset App, using the keys in `InterfacePreferences.SettingsKey`. Call `InterfacePreferences.synchronizeWithSystemSettings()` at launch and each time a scene becomes active.
+
+## For AI coding agents
+
+[`AGENTS.md`](AGENTS.md) is the design guide: which component to use for what, the order of Preferences sections, and what not to build by hand. Agents working in this repository read it by themselves. In an app that uses the package, add this line to the app's own `AGENTS.md` or `CLAUDE.md` so they follow it there too:
+
+```
+This app's interface is built with KaizoshaInterfaceKit. Before adding or changing any screen, read AGENTS.md in that package (https://github.com/Kaizosha/KaizoshaInterfaceKit/blob/main/AGENTS.md) and follow it.
+```
 
 ## Layout
 

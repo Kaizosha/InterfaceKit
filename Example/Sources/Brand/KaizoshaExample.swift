@@ -144,25 +144,7 @@ enum KaizoshaExample {
     // MARK: Preferences
 
     static func preferences() -> PreferencesContent {
-        var personal: [PreferencesRow] = []
-        // Only iPhone has the haptic engine these choices control.
-        if UIDevice.current.userInterfaceIdiom == .phone {
-            personal += [
-                .haptics(title: "Haptics", note: "Choose where \(productName) uses haptic feedback. These choices stay on this device."),
-                .note("Turn haptic feedback on or off."),
-            ]
-        }
-        personal += [
-            .toggle(
-                title: "Logo Haptics",
-                identifier: "preferences.logoHaptics",
-                isOn: { InterfaceHaptics.isEnabled(.logo) },
-                onChange: { InterfaceHaptics.setEnabled($0, for: .logo) }
-            ),
-            .note("A switch row. This one turns the texture of the mark on or off."),
-        ]
-
-        return PreferencesContent(
+        PreferencesContent(
             title: "Preferences",
             sections: [
                 .init(title: KaizoshaBrand.name, rows: [
@@ -173,15 +155,18 @@ enum KaizoshaExample {
                         identifier: "preferences.status"
                     ),
                 ]),
-                .init(title: "Make It Yours", rows: personal),
-                .init(
-                    title: "Appearance",
-                    footer: "Use your device’s appearance, or keep \(productName) light or dark.",
-                    rows: [.appearance()]
-                ),
-                .init(title: "System", rows: [
-                    .systemSettings(title: "System Settings"),
+                .init(title: "Make It Yours", rows: [
+                    .toggle(
+                        title: "Logo Haptics",
+                        identifier: "preferences.logoHaptics",
+                        isOn: { InterfaceHaptics.isEnabled(.logo) },
+                        onChange: { InterfaceHaptics.setEnabled($0, for: .logo) }
+                    ),
+                    .note("A switch row. This one turns the texture of the mark on or off."),
                 ]),
+                .appearance(footer: "Use your device’s appearance, or keep \(productName) light or dark."),
+                // Haptics appears here on iPhone only; System Settings is always there.
+                .system(hapticsNote: "Choose where \(productName) uses haptic feedback. These choices stay on this device."),
                 .init(title: "Get Help", rows: [
                     .help(help),
                     .external(title: "Kaizōsha on GitHub", url: KaizoshaBrand.github, identifier: "preferences.github"),
