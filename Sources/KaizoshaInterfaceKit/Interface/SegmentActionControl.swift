@@ -1,0 +1,160 @@
+import UIKit
+
+/// One action drawn as a segmented control whose single segment is always
+/// selected. The control sits in a toolbar, where the system gives it glass
+/// and its own press response: the same arrangement the Kaizōsha apps use for
+/// their dock actions. It behaves, and reads to VoiceOver, as a button.
+public final class SegmentActionControl: UIView, UIGestureRecognizerDelegate {
+    private let bar = UIToolbar()
+    private let segment = UISegmentedControl(items: [""])
+    private let handler: () -> Void
+    private var symbol = ""
+    private var title: String?
+    private var segmentWidth: NSLayoutConstraint?
+    private var segmentHeight: NSLayoutConstraint?
+
+    public init(identifier: String, handler: @escaping () -> Void) {
+        self.handler = handler
+        super.init(frame: .zero)
+        segment.selectedSegmentIndex = 0
+        // A selected segment reports no change when touched again, so a tap performs the action.
+        // The segment's own press gesture keeps running; the tap must never lose to it.
+        let tap = UITapGestureRecognizer(target: self, action: #selector(activate))
+        tap.cancelsTouchesInView = false
+        tap.delegate = self
+        segment.addGestureRecognizer(tap)
+        segment.translatesAutoresizingMaskIntoConstraints = false
+        let width = segment.widthAnchor.constraint(equalToConstant: 44)
+        let height = segment.heightAnchor.constraint(equalToConstant: 44)
+        NSLayoutConstraint.activate([width, height])
+        segmentWidth = width
+        segmentHeight = height
+
+        let item = UIBarButtonItem(customView: segment)
+        item.hidesSharedBackground = true
+        let appearance = UIToolbarAppearance()
+        appearance.configureWithTransparentBackground()
+        bar.standardAppearance = appearance
+        bar.scrollEdgeAppearance = appearance
+        bar.compactAppearance = appearance
+        bar.items = [item]
+        addSubview(bar)
+
+        isAccessibilityElement = true
+        accessibilityTraits = .button
+        accessibilityIdentifier = identifier
+        registerForTraitChanges([
+            UITraitPreferredContentSizeCategory.self, UITraitLegibilityWeight.self,
+            UITraitDisplayScale.self, UITraitLayoutDirection.self, UITraitUserInterfaceStyle.self,
+        ]) { (control: SegmentActionControl, _) in
+            control.refresh()
+        }
+        refresh()
+    }
+
+    @available(*, unavailable)
+    public required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    public override func layoutSubviews() {
+        super.layoutSubviews()
+        segmentWidth?.constant = bounds.width
+        segmentHeight?.constant = bounds.height
+        bar.frame = bounds
+        bar.layoutIfNeeded()
+        // A toolbar insets its items; widen it so the segment fills this view exactly.
+        let placed = segment.convert(segment.bounds, to: self)
+        if placed.width > 0, abs(placed.minX) > 0.5 || abs(placed.midY - bounds.midY) > 0.5 {
+            bar.frame = bar.frame.offsetBy(dx: -placed.minX, dy: bounds.midY - placed.midY)
+        }
+    }
+
+    public var isEnabled = true
+
+    public func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
+    ) -> Bool {
+        true
+    }
+
+    public override var canBecomeFirstResponder: Bool { true }
+
+    public override var keyCommands: [UIKeyCommand]? {
+        [" ", "\r"].map { UIKeyCommand(input: $0, modifierFlags: [], action: #selector(activate)) }
+    }
+
+    public override func accessibilityActivate() -> Bool {
+        activate()
+        return true
+    }
+
+    @objc private func activate() {
+        guard isEnabled else { return }
+        if segment.selectedSegmentIndex != 0 { segment.selectedSegmentIndex = 0 }
+        handler()
+    }
+
+    /// Shows a symbol, followed by a title when there is one.
+    public func setContent(symbol: String, title: String?) {
+        guard symbol != self.symbol || title != self.title else { return }
+        self.symbol = symbol
+        self.title = title
+        refresh()
+    }
+
+    private var labelFont: UIFont {
+        UIFont.preferredFont(forTextStyle: .subheadline, compatibleWith: traitCollection)
+    }
+
+    private func refresh() {
+        // The system's own pill in dark; a quiet grey one in light.
+        let fill: UIColor? = traitCollection.userInterfaceStyle == .dark ? nil : .systemGray5
+        if segment.selectedSegmentTintColor != fill { segment.selectedSegmentTintColor = fill }
+        guard !symbol.isEmpty else { return }
+        UIView.performWithoutAnimation {
+            if let title {
+                segment.setImage(labelImage(title: title), forSegmentAt: 0)
+            } else {
+                let size = min(26, UIFontMetrics(forTextStyle: .body).scaledValue(for: 17, compatibleWith: traitCollection))
+                let image = UIImage(
+                    systemName: symbol,
+                    withConfiguration: UIImage.SymbolConfiguration(pointSize: size, weight: .medium)
+                )
+                segment.setImage(image?.withRenderingMode(.alwaysTemplate), forSegmentAt: 0)
+            }
+            if segment.selectedSegmentIndex != 0 { segment.selectedSegmentIndex = 0 }
+        }
+    }
+
+    /// A segment holds a title or an image, so a symbol and its title are drawn as one image.
+    private func labelImage(title: String) -> UIImage {
+        let font = labelFont
+        let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.black]
+        let titleSize = title.size(withAttributes: attributes)
+        let glyph = UIImage(
+            systemName: symbol,
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: font.pointSize, weight: .medium)
+        )?.withTintColor(.black, renderingMode: .alwaysOriginal)
+        let glyphWidth = ceil(font.pointSize * 1.2)
+        let spacing = ceil(font.pointSize * 0.4)
+        let size = CGSize(
+            width: ceil(titleSize.width) + glyphWidth + spacing,
+            height: ceil(max(font.lineHeight, glyph?.size.height ?? 0))
+        )
+        let leftToRight = effectiveUserInterfaceLayoutDirection == .leftToRight
+        let format = UIGraphicsImageRendererFormat.default()
+        if traitCollection.displayScale > 0 { format.scale = traitCollection.displayScale }
+        return UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            title.draw(
+                at: CGPoint(x: leftToRight ? glyphWidth + spacing : 0, y: (size.height - titleSize.height) / 2),
+                withAttributes: attributes
+            )
+            guard let glyph else { return }
+            let scale = min(1, glyphWidth / max(1, glyph.size.width))
+            let width = glyph.size.width * scale
+            let height = glyph.size.height * scale
+            let x = (leftToRight ? 0 : ceil(titleSize.width) + spacing) + (glyphWidth - width) / 2
+            glyph.draw(in: CGRect(x: x, y: (size.height - height) / 2, width: width, height: height))
+        }.withRenderingMode(.alwaysTemplate)
+    }
+}

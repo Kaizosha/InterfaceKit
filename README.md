@@ -1,0 +1,141 @@
+# Kaizōsha’s InterfaceKit
+
+The interface Kaizōsha apps share, taken from TL;Pinch: the Metal logo, the opening with its Start sheet, and the Preferences, Credits, How to Use and App Version sheets. The kit lays the screens out and moves them; your app supplies the words.
+
+| | |
+|---|---|
+| Package and module | `KaizoshaInterfaceKit` |
+| Platforms | iOS and iPadOS 26 or later |
+| Interface | UIKit; the logo is system glass with Metal shaders |
+| Language mode | Swift 6 |
+| Tools | Xcode 27 |
+| Dependencies | None |
+| Languages | The kit's own words are in English and 22 translations |
+
+## Add it to your app
+
+In Xcode choose **File › Add Package Dependencies** and enter:
+
+```
+https://github.com/Kaizosha/KaizoshaInterfaceKit
+```
+
+Choose version **1.0.0** or later and add the **KaizoshaInterfaceKit** product to your app target.
+
+Add `NSMotionUsageDescription` to your Info.plist. The light on the logo follows the tilt of the device.
+
+## Open your app with it
+
+```swift
+import KaizoshaInterfaceKit
+import UIKit
+
+let start = StartContent(
+    headline: ["From Me", "Comes", "The Future."],
+    subtitle: "kaizōsha designs and builds useful software for web and mobile",
+    primaryAction: .init(symbol: "square.grid.2x2", title: "Browse Components"),
+    secondaryAction: .init(symbol: "pencil.and.outline", title: "Preferences"),
+    byline: "InterfaceKit by",
+    agreement: "By using InterfaceKit, you agree to:",
+    terms: .init(title: "Terms of Service", url: KaizoshaBrand.terms),
+    privacy: .init(title: "Privacy Policy", url: KaizoshaBrand.privacy)
+)
+
+let launch = LaunchViewController(content: start, opening: .arrows(accessibilityLabel: "InterfaceKit"))
+launch.credits = CreditsContent(title: "Made by Kaizōsha.", paragraphs: ["**Kaizōsha** is a software company."])
+launch.onSecondaryAction = { start in
+    start.presentInterfaceSheet(root: PreferencesViewController(content: preferences))
+}
+window.rootViewController = launch
+```
+
+Two arrows meet, then the mark appears above the half-height Start sheet. Pulling the sheet down draws the mark into the top of the screen and plays the opening again. Dragging the mark stretches it. Pressing and holding it opens Credits, and the mark travels into that sheet.
+
+## What is in the kit
+
+| Component | Type | You supply |
+|---|---|---|
+| Kaizōsha logo | `KaizoshaLogoView` (drag, light, haptics), `KaizoshaMarkView` (artwork only) | Nothing |
+| Opening and Start | `LaunchViewController`, `StartViewController` | `StartContent`, `LaunchOpening` |
+| Preferences | `PreferencesViewController` | `PreferencesContent` of sections and `PreferencesRow`s |
+| Made by Kaizōsha | `CreditsViewController` | `CreditsContent` |
+| How to Use | `HelpViewController` | `HelpContent` |
+| App Version | `VersionViewController` | `VersionContent` |
+| Haptics | `HapticsViewController`, `InterfaceHaptics` | Nothing |
+| Appearance | `InterfaceAppearance`, `AppearancePreference` | Nothing |
+| Sheets | `presentInterfaceSheet(root:)`, `presentWebPage(_:)`, `SheetViewController`, `SheetNavigationController` | Your view controller |
+| Building blocks | `SettingsPageViewController`, `SearchablePageViewController`, `SettingsSectionView`, `GlassRowButton`, `GlassSwitchRow`, `DisclosureRowView`, `GlassPanel`, `SupportingTextView`, `SegmentActionControl`, `LinkControl` | Titles and actions |
+
+Preferences rows cover the common cases:
+
+```swift
+let preferences = PreferencesContent(
+    title: "Preferences",
+    sections: [
+        .init(title: "Make It Yours", rows: [.haptics(title: "Haptics")]),
+        .init(title: "Appearance", rows: [.appearance()]),
+        .init(title: "Get Help", rows: [.help(help)]),
+        .init(title: "About", rows: [
+            .version(title: "App Version", content: version),
+            .webPage(title: "Privacy Policy", url: KaizoshaBrand.privacy, identifier: "preferences.privacy"),
+        ]),
+    ],
+    credits: credits
+)
+```
+
+Credits paragraphs use `**bold**` and `*italic*`. Present every kit screen with `presentInterfaceSheet(root:)` so it gets the sheet haptics and a close button that works.
+
+Appearance and haptics choices are saved in `UserDefaults.standard`. Set `InterfacePreferences.defaults` before showing any interface to keep them somewhere else, such as an app group.
+
+## Layout
+
+| Folder | Contents |
+|---|---|
+| `Sources/KaizoshaInterfaceKit/Logo` | The mark, its shaders' SwiftUI host, drag, lighting, haptics and the flight into Credits. |
+| `Sources/KaizoshaInterfaceKit/Start` | The launch arrows, the mark above Start, the Start sheet and its motion. |
+| `Sources/KaizoshaInterfaceKit/Screens` | Preferences, Haptics, Credits, How to Use, App Version and their content types. |
+| `Sources/KaizoshaInterfaceKit/Sheets` | Sheet presentation, travel haptics and the web page sheet. |
+| `Sources/KaizoshaInterfaceKit/Interface` | Layout constants, glass rows, pages and controls. |
+| `Sources/KaizoshaInterfaceKit/Motion` | Frame animation, timing curves and the immediate pan gesture. |
+| `Sources/KaizoshaInterfaceKit/Support` | Saved choices, installed version, brand facts and strings. |
+| `Sources/KaizoshaInterfaceKit/Resources` | `KaizoshaLogo.metal` and the string catalog. |
+| `Tests/KaizoshaInterfaceKitTests` | Unit tests for motion, geometry, markup, saved choices and screens. |
+| `Example` | The example app, its UI tests and its generated Xcode project. |
+| `Scripts` | The example project generator and the verifier. |
+
+## Run the example
+
+Open `Example/InterfaceKit.xcodeproj`, choose the **InterfaceKit** scheme and an iPhone or iPad, and run. The app opens the way a Kaizōsha app does, with example content about Kaizōsha. **Browse Components** lists each component on its own; the pencil opens Preferences.
+
+To install on your own device, select it as the destination and run. The project signs with the Kaizōsha team; change the team under Signing & Capabilities if you are not on it.
+
+To send a build to TestFlight, raise `CURRENT_PROJECT_VERSION` in `Scripts/generate-example-project.py`, regenerate the project, then archive and upload:
+
+```sh
+xcodebuild archive -project Example/InterfaceKit.xcodeproj -scheme InterfaceKit \
+  -destination 'generic/platform=iOS' -archivePath build/InterfaceKit.xcarchive -allowProvisioningUpdates
+xcodebuild -exportArchive -archivePath build/InterfaceKit.xcarchive \
+  -exportOptionsPlist Example/ExportOptions.plist -exportPath build/export -allowProvisioningUpdates
+```
+
+The upload uses the account signed in to Xcode and is limited to internal TestFlight testers.
+
+The project is generated. After adding or removing files under `Example/`, run:
+
+```sh
+python3 Scripts/generate-example-project.py
+```
+
+## Check your work
+
+```sh
+xcrun simctl list devices available     # pick a simulator ID
+Scripts/verify.sh SIMULATOR_ID
+```
+
+This runs the package's unit tests and the example's UI tests, and prints where the results and screenshots are. The tests do not cover how the logo looks, how haptics feel, or device-motion lighting; check those on an iPhone.
+
+## License
+
+[MIT](LICENSE). Developed by Kaizōsha and Kaizō Konpaku.

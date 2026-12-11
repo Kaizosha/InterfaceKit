@@ -1,0 +1,100 @@
+import KaizoshaInterfaceKit
+import UIKit
+
+/// The rows and controls the kit's sheets are built from.
+final class ElementsViewController: SettingsPageViewController {
+    private enum Pace: String, CaseIterable {
+        case calm = "Calm", steady = "Steady", fast = "Fast"
+    }
+
+    private var pace = Pace.steady
+    private var taps = 0
+    private lazy var menuRow = GlassRowButton(title: "Pace", destination: .menu, identifier: "elements.menu")
+    private lazy var counterRow: GlassRowButton = GlassRowButton(
+        title: "Tap Me", value: "0", destination: .pushedPage, identifier: "elements.counter"
+    ) { [weak self] in
+        guard let self else { return }
+        self.taps += 1
+        self.counterRow.rowValue = String(self.taps)
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = "Rows and Controls"
+        navigationItem.largeTitleDisplayMode = .never
+        scrollView.accessibilityIdentifier = "elements.content"
+
+        contentStack.addArrangedSubview(SettingsSectionView(
+            title: "Glass Rows",
+            footer: "The trailing symbol says where a row leads before it is tapped.",
+            rows: [
+                counterRow,
+                GlassRowButton(title: "Opens a Sheet", destination: .sheet, identifier: "elements.sheet") { [weak self] in
+                    self?.presentInterfaceSheet(root: CreditsViewController(content: KaizoshaExample.credits))
+                },
+                GlassRowButton(title: "Opens a Web Page", destination: .webPage, identifier: "elements.web") { [weak self] in
+                    self?.presentWebPage(KaizoshaBrand.website)
+                },
+                GlassRowButton(title: "Opens the App Store", destination: .appStore, identifier: "elements.store"),
+                GlassRowButton(title: "Opens Another App", destination: .externalApplication, identifier: "elements.external"),
+            ]
+        ))
+
+        contentStack.addArrangedSubview(SettingsSectionView(title: "Choices", rows: [
+            menuRow,
+            SupportingTextView("A menu row keeps its glass still and opens its choices beside the symbol."),
+            GlassSwitchRow(title: "A Switch", identifier: "elements.switch") { _ in },
+            DisclosureRowView(
+                title: "What is Kaizōsha?",
+                detail: "A software company. \(KaizoshaBrand.tagline)",
+                isExpanded: false,
+                identifier: "elements.disclosure",
+                detailIdentifier: "elements.disclosure.detail"
+            ),
+        ]))
+
+        let primary = SegmentActionControl(identifier: "elements.segment.primary") {}
+        primary.setContent(symbol: "square.grid.2x2", title: "Wide Action")
+        primary.accessibilityLabel = "Wide Action"
+        let secondary = SegmentActionControl(identifier: "elements.segment.secondary") {}
+        secondary.setContent(symbol: "pencil.and.outline", title: nil)
+        secondary.accessibilityLabel = "Square Action"
+        let actions = UIStackView(arrangedSubviews: [primary, secondary])
+        actions.spacing = 16
+        NSLayoutConstraint.activate([
+            primary.heightAnchor.constraint(equalToConstant: 54),
+            secondary.heightAnchor.constraint(equalToConstant: 54),
+            secondary.widthAnchor.constraint(equalToConstant: 54),
+        ])
+
+        let byline = UILabel.interface("A link, set in a line of text:", font: InterfaceFont.scaled(.caption1), color: .secondaryLabel)
+        byline.numberOfLines = 1
+        let link = LinkControl(title: KaizoshaBrand.name, identifier: "elements.link") { [weak self] in
+            self?.presentWebPage(KaizoshaBrand.website)
+        }
+        let line = UIStackView(arrangedSubviews: [byline, link, UIView()])
+        line.spacing = 4
+        line.alignment = .firstBaseline
+        line.isLayoutMarginsRelativeArrangement = true
+        line.directionalLayoutMargins = NSDirectionalEdgeInsets(
+            top: 8, leading: InterfaceLayout.rowContentHorizontalInset, bottom: 0, trailing: InterfaceLayout.rowContentHorizontalInset
+        )
+
+        contentStack.addArrangedSubview(SettingsSectionView(title: "Start Actions and Links", rows: [
+            actions,
+            SupportingTextView("The two actions on Start are single-segment controls, so the system gives them glass and a press response."),
+            line,
+        ]))
+        refreshMenu()
+    }
+
+    private func refreshMenu() {
+        menuRow.rowValue = pace.rawValue
+        menuRow.rowMenu = UIMenu(children: Pace.allCases.map { choice in
+            UIAction(title: choice.rawValue, state: choice == pace ? .on : .off) { [weak self] _ in
+                self?.pace = choice
+                self?.refreshMenu()
+            }
+        })
+    }
+}

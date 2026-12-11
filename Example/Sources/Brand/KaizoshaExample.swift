@@ -1,0 +1,198 @@
+import KaizoshaInterfaceKit
+import UIKit
+
+/// Example content about Kaizōsha for every screen in the kit. A real app
+/// writes its own; the kit only lays the words out.
+@MainActor
+enum KaizoshaExample {
+    static let productName = "InterfaceKit"
+    static let packageURL = "https://github.com/Kaizosha/KaizoshaInterfaceKit"
+
+    // MARK: Start
+
+    static let start = StartContent(
+        headline: ["From Me", "Comes", "The Future."],
+        subtitle: "kaizōsha designs and builds useful software for web and mobile - including open-source tools",
+        primaryAction: .init(symbol: "square.grid.2x2", title: "Browse Components"),
+        secondaryAction: .init(symbol: "pencil.and.outline", title: "Preferences"),
+        byline: "\(productName) by",
+        agreement: "By using \(productName), you agree to:",
+        terms: .init(title: "Terms of Service", url: KaizoshaBrand.terms),
+        privacy: .init(title: "Privacy Policy", url: KaizoshaBrand.privacy)
+    )
+
+    // MARK: Credits
+
+    static let credits = CreditsContent(
+        title: "Made by Kaizōsha.",
+        paragraphs: [
+            "**Kaizōsha** is a software company. We design and build useful software products for web and mobile platforms, including *open-source* tools.",
+            "**InterfaceKit** is the interface Kaizōsha apps share: the mark, the opening, and the sheets around this one. It is drawn with *system glass* and *Metal*, and it is open source.",
+        ]
+    )
+
+    // MARK: How to Use
+
+    static let help = HelpContent(
+        title: "How to Use",
+        searchPrompt: "Search Help",
+        sections: [
+            .init(title: "Getting Started", topics: [
+                .init(
+                    id: "install",
+                    question: "How do I add InterfaceKit to my app?",
+                    answer: "In Xcode, choose File, then Add Package Dependencies, and enter \(packageURL). Add the KaizoshaInterfaceKit product to your app target, then import KaizoshaInterfaceKit. The kit needs iOS or iPadOS 26 or later."
+                ),
+                .init(
+                    id: "opening",
+                    question: "How do I open my app the way this one opens?",
+                    answer: "Make a LaunchViewController with your StartContent and set it as your window’s root view controller. It plays the arrows, then shows the Kaizōsha mark above the Start sheet. Set its two action handlers to decide what the buttons do."
+                ),
+                .init(
+                    id: "motion",
+                    question: "Why does the app ask about motion?",
+                    answer: "The light on the Kaizōsha mark follows the tilt of your device. Add NSMotionUsageDescription to your app’s Info.plist to explain this. Motion samples stay in memory and stop when the mark is off screen."
+                ),
+            ]),
+            .init(title: "Using the Kit", topics: [
+                .init(
+                    id: "credits",
+                    question: "How do I open Credits?",
+                    answer: "Press and hold the Kaizōsha mark, above the Start sheet or at the bottom of Preferences. The mark travels into the Credits sheet and back out when you close it."
+                ),
+                .init(
+                    id: "pull",
+                    question: "What happens when I pull the Start sheet down?",
+                    answer: "The mark is drawn up into the top of the screen as the sheet leaves, and the opening plays again. You can also drag the mark itself: it stretches, then springs back."
+                ),
+                .init(
+                    id: "haptics",
+                    question: "How do I turn haptics off?",
+                    answer: "Open Preferences and choose Haptics. The opening animation, the logo and the sheets each have their own switch. Haptics are available on iPhone."
+                ),
+                .init(
+                    id: "appearance",
+                    question: "How do I keep the app light or dark?",
+                    answer: "Open Preferences and choose System, Light or Dark under Appearance. The choice applies at once, including to sheets that are already open."
+                ),
+            ]),
+            .init(title: "Kaizōsha", topics: [
+                .init(
+                    id: "products",
+                    question: "What does Kaizōsha make?",
+                    answer: "Together plays videos from your library with on-device captions and translation. Sekai is an offline-first globe package for SwiftUI, rendered with Metal. Hush is a macOS assistant for live audio, text and screen capture. TL;Pinch summarizes web pages in Safari on your device."
+                ),
+                .init(
+                    id: "contact",
+                    question: "How do I reach Kaizōsha?",
+                    answer: "Write to contact@kaizosha.org for new work and to support@kaizosha.org for help with a product. For support, include the product, your device and app version, and steps to reproduce the problem."
+                ),
+            ]),
+        ],
+        expandedTopicIDs: ["install"]
+    )
+
+    // MARK: App Version
+
+    static let version = VersionContent(
+        subtitle: "What’s New in \(productName)",
+        menuTitle: "App Version",
+        searchPrompt: "Search What’s New",
+        releases: [
+            .init(version: "1.0", sections: [
+                .init(title: "The Mark", features: [
+                    .init(
+                        id: "logo",
+                        title: "The Kaizōsha logo in Metal",
+                        detail: "Three system-glass pillars above 改造社, finished by refraction, elastic and singularity shaders. Drag the mark to stretch it and tilt your device to move its light."
+                    ),
+                    .init(
+                        id: "credits",
+                        title: "Made by Kaizōsha",
+                        detail: "Press and hold the mark to open Credits. The mark travels into the sheet and returns when it closes."
+                    ),
+                ]),
+                .init(title: "The Opening", features: [
+                    .init(
+                        id: "start",
+                        title: "Start",
+                        detail: "Two arrows meet, then the mark appears above a half-height sheet with a headline, two actions and the legal links. Pull the sheet down and the mark is drawn into the top of the screen."
+                    ),
+                ]),
+                .init(title: "Sheets", features: [
+                    .init(
+                        id: "preferences",
+                        title: "Preferences",
+                        detail: "Sections of glass rows for status, pages, sheets, links, switches and appearance, with the mark beneath them."
+                    ),
+                    .init(
+                        id: "help",
+                        title: "How to Use",
+                        detail: "Questions that open to their answers, with search in the bottom bar on iPhone."
+                    ),
+                    .init(
+                        id: "version",
+                        title: "App Version",
+                        detail: "What each release added, with search. When there is more than one release, tap the version in the title to choose another."
+                    ),
+                ]),
+            ]),
+        ],
+        expandedFeatureIDs: ["logo"]
+    )
+
+    // MARK: Preferences
+
+    static func preferences() -> PreferencesContent {
+        var personal: [PreferencesRow] = []
+        // Only iPhone has the haptic engine these choices control.
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            personal += [
+                .haptics(title: "Haptics", note: "Choose where \(productName) uses haptic feedback. These choices stay on this device."),
+                .note("Turn haptic feedback on or off."),
+            ]
+        }
+        personal += [
+            .toggle(
+                title: "Logo Haptics",
+                identifier: "preferences.logoHaptics",
+                isOn: { InterfaceHaptics.isEnabled(.logo) },
+                onChange: { InterfaceHaptics.setEnabled($0, for: .logo) }
+            ),
+            .note("A switch row. This one turns the texture of the mark on or off."),
+        ]
+
+        return PreferencesContent(
+            title: "Preferences",
+            sections: [
+                .init(title: KaizoshaBrand.name, rows: [
+                    .status(
+                        symbol: "checkmark.seal",
+                        title: "InterfaceKit Is Ready",
+                        detail: "Every screen in this app comes from the KaizoshaInterfaceKit package.",
+                        identifier: "preferences.status"
+                    ),
+                ]),
+                .init(title: "Make It Yours", rows: personal),
+                .init(
+                    title: "Appearance",
+                    footer: "Use your device’s appearance, or keep \(productName) light or dark.",
+                    rows: [.appearance()]
+                ),
+                .init(title: "System", rows: [
+                    .systemSettings(title: "System Settings"),
+                ]),
+                .init(title: "Get Help", rows: [
+                    .help(help),
+                    .external(title: "Kaizōsha on GitHub", url: KaizoshaBrand.github, identifier: "preferences.github"),
+                ]),
+                .init(title: "About", rows: [
+                    .version(title: "App Version", content: version),
+                    .webPage(title: "Terms of Service", url: KaizoshaBrand.terms, identifier: "preferences.terms"),
+                    .webPage(title: "Privacy Policy", url: KaizoshaBrand.privacy, identifier: "preferences.privacy"),
+                ]),
+            ],
+            credits: credits
+        )
+    }
+}
