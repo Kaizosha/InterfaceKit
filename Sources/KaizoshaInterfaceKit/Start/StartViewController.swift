@@ -13,6 +13,22 @@ public final class StartViewController: SheetViewController {
     public var credits: CreditsContent?
 
     public private(set) var content: StartContent
+    /// Called after each layout pass, so the launch screen can place the mark beside the sheet.
+    var onLayout: (() -> Void)?
+    /// In a tall sheet beside the mark, the headline and actions sit in the
+    /// middle of the sheet instead of at its top.
+    var centersContent = false {
+        didSet {
+            guard centersContent != oldValue, isViewLoaded else { return }
+            isScrolling = nil
+            view.setNeedsLayout()
+        }
+    }
+    /// The sheet height that shows everything without scrolling.
+    var fittingHeight: CGFloat {
+        guard isViewLoaded, let width = contentWidth else { return 0 }
+        return neededHeight(forWidth: width)
+    }
     private let motionState: StartSheetMotionState
     private let motionSampler = SheetMotionSamplingView()
 
@@ -33,6 +49,7 @@ public final class StartViewController: SheetViewController {
     private var layoutConstraints: [NSLayoutConstraint] = []
     private var actionHeightConstraints: [NSLayoutConstraint] = []
     private var isScrolling: Bool?
+    private var centeringGuide: UILayoutGuide?
 
     private var sectionSpacing: CGFloat { UIFontMetrics(forTextStyle: .title3).scaledValue(for: 45) }
     private var actionHeight: CGFloat { UIFontMetrics(forTextStyle: .body).scaledValue(for: 54) }
@@ -56,6 +73,7 @@ public final class StartViewController: SheetViewController {
         super.viewDidLoad()
         view.backgroundColor = .clear
         view.accessibilityIdentifier = "start.content"
+        modalPresentationCapturesStatusBarAppearance = true
         installMotionSampler()
         buildHeader()
         buildActions()
@@ -76,9 +94,27 @@ public final class StartViewController: SheetViewController {
         applyTextSize()
     }
 
+    /// The status bar stays hidden on Start, also when the sheet stands full
+    /// height beside the mark, and returns while another sheet is open above it.
+    public override var prefersStatusBarHidden: Bool { !isCovered }
+    public override var preferredStatusBarUpdateAnimation: UIStatusBarAnimation { .fade }
+    var isCovered = false {
+        didSet { if isCovered != oldValue { setNeedsStatusBarAppearanceUpdate() } }
+    }
+
+    /// Start keeps its full width: a bar of status items at the side would narrow the actions.
+    @available(iOS 27.1, *)
+    public override var preferredVerticalBarBehavior: UIVerticalBarBehavior { .disabled }
+
     public override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         arrange()
+        if let width = contentWidth, width != fittedWidth {
+            // The words wrap differently at a new width, so the resting height may change.
+            fittedWidth = width
+            sheetPresentationController?.invalidateDetents()
+        }
+        onLayout?()
     }
 
     public override func accessibilityPerformEscape() -> Bool {
@@ -243,25 +279,34 @@ public final class StartViewController: SheetViewController {
     // MARK: Layout
 
     /// Pins the legal links to the bottom while everything fits, and scrolls the whole sheet when it does not.
-    private func arrange() {
-        let inset = InterfaceLayout.contentInset
-        let width = view.bounds.width - inset * 2
-        guard width > 0 else { return }
+    private var fittedWidth: CGFloat?
+    private var contentWidth: CGFloat? {
+        // An unfolded iPhone keeps its status items in a bar at the side, inside the safe area.
+        let safeArea = view.safeAreaInsets
+        let width = view.bounds.width - safeArea.left - safeArea.right - InterfaceLayout.contentInset * 2
+        return width > 0 ? width : nil
+    }
 
+    private func neededHeight(forWidth width: CGFloat) -> CGFloat {
         policyLinks.axis = .horizontal
         policyLinks.spacing = 4
         if policyLinks.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize).width > width {
             policyLinks.axis = .vertical
             policyLinks.spacing = 8
         }
-
         let fitting = CGSize(width: width, height: UIView.layoutFittingCompressedSize.height)
         func height(_ view: UIView) -> CGFloat {
             view.systemLayoutSizeFitting(
                 fitting, withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel
             ).height
         }
-        let needed = inset * 2 + height(topContent) + sectionSpacing + height(footer)
+        return InterfaceLayout.contentInset * 2 + height(topContent) + sectionSpacing + height(footer)
+    }
+
+    private func arrange() {
+        let inset = InterfaceLayout.contentInset
+        guard let width = contentWidth else { return }
+        let needed = neededHeight(forWidth: width)
         let scrolls = needed > view.bounds.height + 0.5
         guard scrolls != isScrolling else { return }
         isScrolling = scrolls
@@ -278,8 +323,8 @@ public final class StartViewController: SheetViewController {
             layoutConstraints = [
                 scrollView.topAnchor.constraint(equalTo: view.topAnchor),
                 scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-                scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-                scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+                scrollView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+                scrollView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
                 content.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor),
                 topContent.topAnchor.constraint(equalTo: content.topAnchor, constant: inset),
                 topContent.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: inset),
@@ -292,12 +337,32 @@ public final class StartViewController: SheetViewController {
         } else {
             view.addSubview(topContent)
             view.addSubview(footer)
-            layoutConstraints = [
-                topContent.topAnchor.constraint(equalTo: view.topAnchor, constant: inset),
-                topContent.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: inset),
-                topContent.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -inset),
-                footer.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: inset),
-                footer.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -inset),
+            let top = topContent.topAnchor.constraint(equalTo: view.topAnchor, constant: inset)
+            var vertical = [top]
+            if centersContent {
+                // Centered in the room above the legal links, and never closer to an edge than the inset.
+                top.priority = .defaultLow
+                // Without this the legal links' stack stretches up to meet the headline.
+                let footerHeight = footer.heightAnchor.constraint(equalToConstant: 0)
+                footerHeight.priority = .defaultLow
+                let room = UILayoutGuide()
+                view.addLayoutGuide(room)
+                centeringGuide.map(view.removeLayoutGuide)
+                centeringGuide = room
+                vertical += [
+                    room.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+                    room.bottomAnchor.constraint(equalTo: footer.topAnchor),
+                    footer.topAnchor.constraint(greaterThanOrEqualTo: topContent.bottomAnchor, constant: sectionSpacing),
+                    footerHeight,
+                    topContent.centerYAnchor.constraint(equalTo: room.centerYAnchor),
+                    topContent.topAnchor.constraint(greaterThanOrEqualTo: view.topAnchor, constant: inset),
+                ]
+            }
+            layoutConstraints = vertical + [
+                topContent.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: inset),
+                topContent.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -inset),
+                footer.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: inset),
+                footer.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -inset),
                 footer.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -inset),
             ]
         }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0
+
+Wide windows and iPhone Duo.
+
+- In a wide window (an iPad or an unfolded iPhone in landscape) Start stands at the trailing edge at full height and takes half the window, with the mark centered in the other half. This uses `UISheetPresentationController.preferredPlacement`, so it needs iOS 27; earlier systems keep the half-height sheet.
+- On a short screen, such as a folded iPhone Duo, Start rises as far as its words need instead of scrolling.
+- A phone turns to landscape only while its window is large enough for the side-by-side layout. List every orientation in the app's Info.plist; `LaunchViewController` narrows them.
+- The launch screen lays out again when the hinge moves (`UIHingeInteraction`), and Start keeps its full width where the system would stand status items in a bar at the side.
+- The status bar is hidden only during the opening and on Start. It returns while Preferences or any other sheet is open above Start.
+
 ## 1.1.0
 
 Example app 1.1 (build 10). What TL;Pinch needed to be built entirely on the kit.

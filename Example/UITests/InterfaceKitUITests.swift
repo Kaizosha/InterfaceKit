@@ -63,7 +63,13 @@ final class InterfaceKitUITests: XCTestCase {
 
         // Haptics sits in System, above System Settings, and only on iPhone.
         let systemSettings = element("preferences.systemSettings")
-        for _ in 0..<4 where !systemSettings.isHittable { app.swipeUp() }
+        // Swipe inside the page: a swipe from the window's lower edge on a short screen goes Home.
+        let page = element("preferences.content")
+        func scrollDown() {
+            page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+                .press(forDuration: 0.05, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)))
+        }
+        for _ in 0..<6 where !systemSettings.isHittable { scrollDown() }
         XCTAssertTrue(systemSettings.isHittable)
         let haptics = element("preferences.haptics")
         if UIDevice.current.userInterfaceIdiom == .phone {
@@ -74,7 +80,7 @@ final class InterfaceKitUITests: XCTestCase {
         }
 
         let logo = element("preferences.logo")
-        for _ in 0..<6 where !logo.isHittable { app.swipeUp() }
+        for _ in 0..<8 where !logo.isHittable { scrollDown() }
         XCTAssertTrue(logo.isHittable)
         attachScreenshot("Preferences Logo")
 

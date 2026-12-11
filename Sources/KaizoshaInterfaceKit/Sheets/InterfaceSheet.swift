@@ -5,6 +5,8 @@ import UIKit
 @MainActor
 public final class SheetBehavior: NSObject {
     var onDismissed: (() -> Void)?
+    /// Called when another sheet covers this one, and again when it is uncovered.
+    var onCoveredChange: ((Bool) -> Void)?
 
     private let travelObserver = PresentationTravelObserver(surface: .sheet)
     private weak var controller: UIViewController?
@@ -50,6 +52,7 @@ public final class SheetBehavior: NSObject {
     /// A sheet covered by another sheet stops answering drags until it is uncovered.
     func setCovered(_ covered: Bool) {
         travelObserver.setCovered(covered)
+        onCoveredChange?(covered)
     }
 
     @objc private func updateTravelObservation() {

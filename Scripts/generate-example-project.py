@@ -114,7 +114,7 @@ app_settings = dict(
     ENABLE_PREVIEWS="YES",
     SKIP_INSTALL="NO",
     ASSETCATALOG_COMPILER_APPICON_NAME="InterfaceKit",
-    INFOPLIST_KEY_UISupportedInterfaceOrientations="UIInterfaceOrientationPortrait",
+    INFOPLIST_KEY_UISupportedInterfaceOrientations=quoted("UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"),
     INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad=quoted("UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"),
 )
 app_configs = config_list("app", app_settings)

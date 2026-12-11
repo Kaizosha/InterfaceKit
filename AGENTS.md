@@ -61,6 +61,8 @@ The Kaizōsha mark sits beneath the last section (`showsLogo`, on by default) an
 - Fonts come from `InterfaceFont.scaled(_:)` so Dynamic Type works. Spacing comes from `InterfaceLayout`.
 - Every control gets an `accessibilityIdentifier` in the form `screen.element`, like `preferences.haptics`.
 - Respect Reduce Motion; the kit's own screens already do.
+- The status bar is hidden during the opening and on Start, and shown while any other sheet is open. `LaunchViewController` does this; do not override it in the app.
+- Wide windows: `LaunchViewController` puts Start beside the mark on an iPad or an unfolded iPhone in landscape, and fits Start to a folded iPhone's short screen. List all orientations for iPhone in the app's Info.plist and leave the choice to the kit. Other sheets open as usual in every layout.
 
 ## Reference
 

@@ -214,3 +214,25 @@ struct TextEntryRowTests {
         #expect(row.text == "12345")
     }
 }
+
+@MainActor
+@Suite("Launch status bar")
+struct LaunchStatusBarTests {
+    @Test func statusBarIsHiddenOnlyWhileStartIsUncovered() {
+        let launch = LaunchViewController(content: StartContent(
+            headline: ["Example"],
+            subtitle: "An example",
+            primaryAction: .init(symbol: "square.grid.2x2", title: "Go"),
+            secondaryAction: .init(symbol: "pencil.and.outline", title: "More"),
+            byline: "Example by",
+            agreement: "By using Example, you agree to:",
+            terms: .init(title: "Terms of Service", url: KaizoshaBrand.terms),
+            privacy: .init(title: "Privacy Policy", url: KaizoshaBrand.privacy)
+        ))
+        #expect(launch.prefersStatusBarHidden)
+        launch.setStartCovered(true)
+        #expect(!launch.prefersStatusBarHidden)
+        launch.setStartCovered(false)
+        #expect(launch.prefersStatusBarHidden)
+    }
+}

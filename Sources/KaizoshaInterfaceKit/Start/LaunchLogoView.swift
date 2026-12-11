@@ -7,6 +7,12 @@ final class LaunchLogoView: UIView, UIGestureRecognizerDelegate {
         didSet { refreshAccessibilityActions() }
     }
 
+    /// Where the mark rests while Start stands beside it rather than beneath
+    /// it. `nil` returns the mark to following the sheet.
+    var sideCenter: CGPoint? {
+        didSet { if sideCenter != oldValue { update() } }
+    }
+
     private let motionState: StartSheetMotionState
     private let mark = KaizoshaMarkView()
     private let environment = KaizoshaLogoEnvironment()
@@ -89,6 +95,7 @@ final class LaunchLogoView: UIView, UIGestureRecognizerDelegate {
     // MARK: Presentation
 
     private func update() {
+        if let sideCenter { updateBeside(sideCenter); return }
         guard let sheetTop = motionState.sheetTop,
               let restingSheetTop = motionState.restingSheetTop else {
             mark.isHidden = true
@@ -137,7 +144,38 @@ final class LaunchLogoView: UIView, UIGestureRecognizerDelegate {
         mark.isUserInteractionEnabled = canDirectlyInteract || isDirectlyDragging
     }
 
+    /// Start stands beside the mark, so the sheet no longer moves it: it rests
+    /// at `center` and still answers to being dragged.
+    private func updateBeside(_ center: CGPoint) {
+        let reduceMotion = environment.reduceMotion
+        let interaction = KaizoshaLogoInteractionPolicy.presentation(
+            translation: directTranslation,
+            velocity: directVelocity,
+            reduceMotion: reduceMotion
+        )
+        var material = mark.material
+        material.lightDirection = environment.lighting.direction
+        material.sheetProgress = 0
+        material.sheetVelocity = 0
+        material.interaction = interaction
+        material.reduceMotion = reduceMotion
+        material.reduceTransparency = environment.reduceTransparency
+        mark.material = material
+        mark.bounds = CGRect(origin: .zero, size: KaizoshaMarkView.artworkSize)
+        mark.center = CGPoint(x: center.x + interaction.offset.width, y: center.y + interaction.offset.height)
+        mark.pose = KaizoshaMarkView.Pose(
+            scaleX: interaction.scaleX,
+            scaleY: interaction.scaleY,
+            sheetTiltDegrees: 0,
+            blurRadius: 0,
+            opacity: 1
+        )
+        mark.isHidden = false
+        mark.isUserInteractionEnabled = true
+    }
+
     private var canDirectlyInteract: Bool {
+        if sideCenter != nil { return true }
         guard let sheetTop = motionState.sheetTop,
               let restingSheetTop = motionState.restingSheetTop else { return false }
         return motionState.isSettled
@@ -146,6 +184,7 @@ final class LaunchLogoView: UIView, UIGestureRecognizerDelegate {
     }
 
     private func sheetChanged() {
+        if sideCenter != nil { update(); return }
         if let sheetTop = motionState.sheetTop, let restingSheetTop = motionState.restingSheetTop {
             if motionState.isCompletingHandoff || abs(sheetTop - restingSheetTop) >= 2.5 {
                 cancelDirectInteraction()

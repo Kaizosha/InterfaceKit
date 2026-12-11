@@ -42,13 +42,34 @@ public final class LaunchViewController: UIViewController {
     @available(*, unavailable)
     public required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
-    public override var prefersStatusBarHidden: Bool { true }
+    /// The status bar stays out of the way of the opening and of Start, and
+    /// returns while any other sheet is open above Start.
+    public override var prefersStatusBarHidden: Bool { !startIsCovered }
+    public override var preferredStatusBarUpdateAnimation: UIStatusBarAnimation { .fade }
+    /// An unfolded or folded iPhone can stand its status items in a bar at the
+    /// side, which narrows everything beside it. The opening keeps the full width.
+    @available(iOS 27.1, *)
+    public override var preferredVerticalBarBehavior: UIVerticalBarBehavior { .disabled }
+    private var startIsCovered = false
+
+    func setStartCovered(_ covered: Bool) {
+        guard covered != startIsCovered else { return }
+        startIsCovered = covered
+        UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.25) {
+            self.start?.isCovered = covered
+            self.setNeedsStatusBarAppearanceUpdate()
+        }
+    }
 
     public override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
         if case .arrows(let label) = opening { arrows.accessibilityLabel = label }
         arrows.isHidden = true
+        if #available(iOS 27.1, *) {
+            // Folding and unfolding change the room there is; lay out again when the hinge moves.
+            view.addInteraction(UIHingeInteraction { [weak self] _, _ in self?.view.setNeedsLayout() })
+        }
         for subview in [arrows, logo] {
             subview.frame = view.bounds
             subview.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -98,12 +119,14 @@ public final class LaunchViewController: UIViewController {
         start.onPrimaryAction = { [weak self] start in self?.onPrimaryAction?(start) }
         start.onSecondaryAction = { [weak self] start in self?.onSecondaryAction?(start) }
         logo.onOpenCredits = { [weak start] mark in start?.showCredits(from: mark) }
+        start.sheetBehavior.onCoveredChange = { [weak self] covered in self?.setStartCovered(covered) }
+        start.onLayout = { [weak self] in self?.placeLogo() }
         presentInterfaceSheet(start, configure: { sheet in
-            sheet.detents = [.medium()]
-            sheet.largestUndimmedDetentIdentifier = .medium
             sheet.prefersScrollingExpandsWhenScrolledToEdge = false
+            configure(sheet, for: start)
         }, onDismiss: { [weak self] in self?.replayOpening() })
         self.start = start
+        placeLogo()
         let performPending = { [weak self] in
             guard let self, let start = self.start else { return }
             self.onStartShown?(start)
@@ -118,7 +141,86 @@ public final class LaunchViewController: UIViewController {
         }
     }
 
+    // MARK: Wide windows
+
+    /// Wide windows (an iPad or an unfolded iPhone in landscape) show Start
+    /// beside the mark instead of beneath it.
+    private var isWide: Bool {
+        guard #available(iOS 27.0, *) else { return false }
+        let size = view.bounds.size
+        return size.width > size.height && size.width >= Self.wideWidth
+    }
+
+    private static let wideWidth: CGFloat = 600
+    private static let startDetent = UISheetPresentationController.Detent.Identifier("org.kaizosha.interfacekit.start")
+    private var laidOutWide: Bool?
+    private var allowsLandscape = false
+
+    /// A phone turns to landscape only while its window is large enough for
+    /// the side-by-side layout, as an unfolded iPhone's is. List every
+    /// orientation in the app's Info.plist; this narrows them.
+    public override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
+        guard traitCollection.userInterfaceIdiom == .phone else { return .all }
+        return allowsLandscape ? .allButUpsideDown : .portrait
+    }
+
+    public override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let size = view.bounds.size
+        let roomy = min(size.width, size.height) >= Self.wideWidth
+        if roomy != allowsLandscape {
+            allowsLandscape = roomy
+            setNeedsUpdateOfSupportedInterfaceOrientations()
+        }
+        if let start, laidOutWide != isWide, let sheet = start.sheetPresentationController {
+            sheet.animateChanges { configure(sheet, for: start) }
+        }
+        placeLogo()
+    }
+
+    /// Start rests at half height, or taller when its words need the room, as
+    /// on a folded iPhone's short screen. In a wide window it stands at the
+    /// trailing edge at full height.
+    private func configure(_ sheet: UISheetPresentationController, for start: StartViewController) {
+        let wide = isWide
+        laidOutWide = wide
+        start.centersContent = wide
+        if #available(iOS 27.0, *) {
+            sheet.preferredPlacement = wide ? .trailing : .automatic
+        }
+        // Beside the mark, Start takes half the window: on an unfolded iPhone that is one side of the fold.
+        sheet.prefersPageSizing = !wide
+        start.preferredContentSize = wide ? CGSize(width: view.bounds.width / 2, height: view.bounds.height) : .zero
+        if wide {
+            sheet.detents = [.large()]
+            sheet.largestUndimmedDetentIdentifier = .large
+        } else {
+            sheet.detents = [.custom(identifier: Self.startDetent) { [weak start] context in
+                let half = context.maximumDetentValue * 0.5
+                guard let start else { return half }
+                return min(max(half, start.fittingHeight), context.maximumDetentValue)
+            }]
+            sheet.largestUndimmedDetentIdentifier = Self.startDetent
+        }
+    }
+
+    /// Beside a trailing Start sheet the mark sits in the middle of the room left over.
+    private func placeLogo() {
+        guard isWide, let start, start.viewIfLoaded?.window != nil else {
+            logo.sideCenter = nil
+            return
+        }
+        let sheet = start.view.convert(start.view.bounds, to: view)
+        let leftToRight = view.effectiveUserInterfaceLayoutDirection == .leftToRight
+        let room = leftToRight
+            ? CGRect(x: 0, y: 0, width: sheet.minX, height: view.bounds.height)
+            : CGRect(x: sheet.maxX, y: 0, width: view.bounds.width - sheet.maxX, height: view.bounds.height)
+        logo.sideCenter = room.width > KaizoshaMarkView.artworkSize.width ? CGPoint(x: room.midX, y: room.midY) : nil
+    }
+
     private func replayOpening() {
+        logo.sideCenter = nil
+        setStartCovered(false)
         logo.onOpenCredits = nil
         motionState.finishDismissal(reduceMotion: UIAccessibility.isReduceMotionEnabled) { [weak self] in
             self?.playOpening()
