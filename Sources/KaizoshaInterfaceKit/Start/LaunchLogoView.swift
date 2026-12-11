@@ -1,16 +1,18 @@
 import UIKit
 
-/// Shows the centered Kaizōsha mark above the Start sheet and hands it
-/// visually beneath the top sensor housing as the sheet is pulled away.
-final class LaunchLogoView: UIView, UIGestureRecognizerDelegate {
-    var onOpenCredits: ((KaizoshaMarkView) -> Void)? {
-        didSet { refreshAccessibilityActions() }
-    }
-
-    /// Where the mark rests while Start stands beside it rather than beneath
-    /// it. `nil` returns the mark to following the sheet.
-    var sideCenter: CGPoint? {
-        didSet { if sideCenter != oldValue { update() } }
+/// Shows the Kaizōsha mark above or beside the Start sheet, and draws it into
+/// the camera or Dynamic Island as the sheet is pulled away.
+final class LaunchLogoView: UIView {
+    /// The room the mark stands in while Start is beside it rather than
+    /// beneath it. `nil` puts the mark back above the sheet.
+    var roomBesideSheet: CGRect? {
+        didSet {
+            guard roomBesideSheet != oldValue else { return }
+            let changesPlace = (roomBesideSheet == nil) != (oldValue == nil)
+            guard changesPlace, window != nil, !mark.isHidden, !environment.reduceMotion else { update(); return }
+            // The mark glides between its two places as the device turns or unfolds.
+            UIView.animate(springDuration: 0.5, bounce: 0.12, options: [.allowUserInteraction]) { self.update() }
+        }
     }
 
     private let motionState: StartSheetMotionState
@@ -33,15 +35,10 @@ final class LaunchLogoView: UIView, UIGestureRecognizerDelegate {
         addSubview(mark)
 
         let pan = ImmediatePanGestureRecognizer(target: self, action: #selector(dragged(_:)))
-        pan.delegate = self
         mark.addGestureRecognizer(pan)
-        let press = UILongPressGestureRecognizer(target: self, action: #selector(pressed(_:)))
-        press.minimumPressDuration = 0.6
-        press.allowableMovement = 10
-        press.delegate = self
-        mark.addGestureRecognizer(press)
 
         motionState.onChange = { [weak self] in self?.sheetChanged() }
+        environment.lighting.body = mark
         environment.lighting.onChange = { [weak self] _ in self?.update() }
         environment.onChange = { [weak self] in
             guard let self else { return }
@@ -73,42 +70,48 @@ final class LaunchLogoView: UIView, UIGestureRecognizerDelegate {
         return hit === self ? nil : hit
     }
 
-    func gestureRecognizer(
-        _ gestureRecognizer: UIGestureRecognizer,
-        shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
-    ) -> Bool {
-        other.view === mark
+    // MARK: Turning
+
+    /// While the window turns or unfolds, the sheet is reported all over the
+    /// window. The mark ignores it and glides to its next place instead.
+    private var isTurning = false
+
+    func beginTurn() {
+        cancelDirectInteraction()
+        isTurning = true
     }
 
-    /// VoiceOver offers Credits only while pressing the mark would open it.
-    private func refreshAccessibilityActions() {
-        guard onOpenCredits != nil else { mark.accessibilityCustomActions = nil; return }
-        mark.accessibilityCustomActions = [
-            UIAccessibilityCustomAction(name: Strings.localized("Open Credits")) { [weak self] _ in
-                guard let self, let onOpenCredits = self.onOpenCredits else { return false }
-                onOpenCredits(self.mark)
-                return true
-            }
-        ]
+    /// Call inside the transition's animation.
+    func turn(to center: CGPoint) {
+        mark.center = center
+        mark.pose = KaizoshaMarkView.Pose()
+    }
+
+    func endTurn() {
+        isTurning = false
+        update()
     }
 
     // MARK: Presentation
 
     private func update() {
-        if let sideCenter { updateBeside(sideCenter); return }
+        guard !isTurning else { return }
         guard let sheetTop = motionState.sheetTop,
               let restingSheetTop = motionState.restingSheetTop else {
             mark.isHidden = true
+            sheetIsAway = false
             return
         }
+        let isAway = sheetTop - restingSheetTop >= 0.5
+        if isAway, !sheetIsAway { destination = findDestination() }
+        sheetIsAway = isAway
         let reduceMotion = environment.reduceMotion
-        let safeAreaTop = motionState.logoViewport?.resolvedSafeAreaTop(fallback: safeAreaInsets.top)
-            ?? safeAreaInsets.top
         let presentation = KaizoshaLaunchLogoMotionPolicy.presentation(
             sheetTop: sheetTop,
             restingSheetTop: restingSheetTop,
             windowHeight: motionState.windowHeight,
-            safeAreaTop: safeAreaTop,
+            restingCenter: restingCenter(restingSheetTop: restingSheetTop),
+            destination: destination,
             sheetVelocity: motionState.sheetVelocity,
             reduceMotion: reduceMotion
         )
@@ -130,8 +133,8 @@ final class LaunchLogoView: UIView, UIGestureRecognizerDelegate {
 
         mark.bounds = CGRect(origin: .zero, size: KaizoshaMarkView.artworkSize)
         mark.center = CGPoint(
-            x: bounds.midX + offset.width,
-            y: presentation.centerY + offset.height
+            x: presentation.center.x + offset.width,
+            y: presentation.center.y + offset.height
         )
         mark.pose = KaizoshaMarkView.Pose(
             scaleX: presentation.scaleX * interaction.scaleX,
@@ -144,38 +147,34 @@ final class LaunchLogoView: UIView, UIGestureRecognizerDelegate {
         mark.isUserInteractionEnabled = canDirectlyInteract || isDirectlyDragging
     }
 
-    /// Start stands beside the mark, so the sheet no longer moves it: it rests
-    /// at `center` and still answers to being dragged.
-    private func updateBeside(_ center: CGPoint) {
-        let reduceMotion = environment.reduceMotion
-        let interaction = KaizoshaLogoInteractionPolicy.presentation(
-            translation: directTranslation,
-            velocity: directVelocity,
-            reduceMotion: reduceMotion
+    private func restingCenter(restingSheetTop: CGFloat) -> CGPoint {
+        if let room = roomBesideSheet { return CGPoint(x: room.midX, y: room.midY) }
+        return KaizoshaLaunchLogoMotionPolicy.restingCenter(
+            aboveSheetAt: restingSheetTop, windowWidth: bounds.width
         )
-        var material = mark.material
-        material.lightDirection = environment.lighting.direction
-        material.sheetProgress = 0
-        material.sheetVelocity = 0
-        material.interaction = interaction
-        material.reduceMotion = reduceMotion
-        material.reduceTransparency = environment.reduceTransparency
-        mark.material = material
-        mark.bounds = CGRect(origin: .zero, size: KaizoshaMarkView.artworkSize)
-        mark.center = CGPoint(x: center.x + interaction.offset.width, y: center.y + interaction.offset.height)
-        mark.pose = KaizoshaMarkView.Pose(
-            scaleX: interaction.scaleX,
-            scaleY: interaction.scaleY,
-            sheetTiltDegrees: 0,
-            blurRadius: 0,
-            opacity: 1
+    }
+
+    /// Looked up each time the sheet starts to move, so it is right for the
+    /// way the device is held and the display it is showing on.
+    private var destination = KaizoshaLaunchLogoDestination.fade
+    private var sheetIsAway = false
+
+    private func findDestination() -> KaizoshaLaunchLogoDestination {
+        let room = roomBesideSheet ?? CGRect(x: 0, y: 0, width: bounds.width, height: bounds.height / 2)
+        guard #available(iOS 27.1, *) else {
+            guard roomBesideSheet == nil,
+                  let safeAreaTop = motionState.logoViewport?.cameraSafeAreaTop else { return .fade }
+            return .sensor(KaizoshaLaunchLogoMotionPolicy.assumedSensor(safeAreaTop: safeAreaTop, windowWidth: bounds.width))
+        }
+        // Only a camera that is showing counts, and only where the sheet does not cover it.
+        let camera = KaizoshaLaunchLogoMotionPolicy.sensor(
+            among: reservedRegions(kind: .occlusion).map(\.frame), in: bounds.size
         )
-        mark.isHidden = false
-        mark.isUserInteractionEnabled = true
+        guard let camera, room.contains(CGPoint(x: camera.midX, y: camera.midY)) else { return .fade }
+        return .sensor(camera)
     }
 
     private var canDirectlyInteract: Bool {
-        if sideCenter != nil { return true }
         guard let sheetTop = motionState.sheetTop,
               let restingSheetTop = motionState.restingSheetTop else { return false }
         return motionState.isSettled
@@ -184,7 +183,7 @@ final class LaunchLogoView: UIView, UIGestureRecognizerDelegate {
     }
 
     private func sheetChanged() {
-        if sideCenter != nil { update(); return }
+        guard !isTurning else { return }
         if let sheetTop = motionState.sheetTop, let restingSheetTop = motionState.restingSheetTop {
             if motionState.isCompletingHandoff || abs(sheetTop - restingSheetTop) >= 2.5 {
                 cancelDirectInteraction()
@@ -196,12 +195,6 @@ final class LaunchLogoView: UIView, UIGestureRecognizerDelegate {
     }
 
     // MARK: Direct interaction
-
-    @objc private func pressed(_ recognizer: UILongPressGestureRecognizer) {
-        guard recognizer.state == .began, let onOpenCredits else { return }
-        haptics.creditsOpened()
-        onOpenCredits(mark)
-    }
 
     @objc private func dragged(_ recognizer: UIPanGestureRecognizer) {
         let translation = size(recognizer.translation(in: window))

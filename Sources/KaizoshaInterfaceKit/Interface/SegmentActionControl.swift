@@ -12,6 +12,7 @@ public final class SegmentActionControl: UIView, UIGestureRecognizerDelegate {
     private var title: String?
     private var segmentWidth: NSLayoutConstraint?
     private var segmentHeight: NSLayoutConstraint?
+    private var alignment: FrameAnimation?
 
     public init(identifier: String, handler: @escaping () -> Void) {
         self.handler = handler
@@ -32,6 +33,7 @@ public final class SegmentActionControl: UIView, UIGestureRecognizerDelegate {
 
         let item = UIBarButtonItem(customView: segment)
         item.hidesSharedBackground = true
+        if #available(iOS 27.0, *) { item.isPaddingRemoved = true }
         let appearance = UIToolbarAppearance()
         appearance.configureWithTransparentBackground()
         bar.standardAppearance = appearance
@@ -49,6 +51,10 @@ public final class SegmentActionControl: UIView, UIGestureRecognizerDelegate {
         ]) { (control: SegmentActionControl, _) in
             control.refresh()
         }
+        registerForTraitChanges([UITraitVerticalSizeClass.self, UITraitHorizontalSizeClass.self]) {
+            (control: SegmentActionControl, _) in
+            control.keepAligned()
+        }
         refresh()
     }
 
@@ -59,14 +65,49 @@ public final class SegmentActionControl: UIView, UIGestureRecognizerDelegate {
         super.layoutSubviews()
         segmentWidth?.constant = bounds.width
         segmentHeight?.constant = bounds.height
-        bar.frame = bounds
+        bar.bounds.size = bounds.size
+        bar.setNeedsLayout()
         bar.layoutIfNeeded()
-        // A toolbar insets its items; widen it so the segment fills this view exactly.
-        let placed = segment.convert(segment.bounds, to: self)
-        if placed.width > 0, abs(placed.minX) > 0.5 || abs(placed.midY - bounds.midY) > 0.5 {
-            bar.frame = bar.frame.offsetBy(dx: -placed.minX, dy: bounds.midY - placed.midY)
-        }
+        alignBar()
+        keepAligned()
     }
+
+    public override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        keepAligned()
+    }
+
+    /// Moves the toolbar so its segment fills this view exactly.
+    @discardableResult
+    private func alignBar() -> Bool {
+        let placed = segmentFrame
+        guard placed.width > 0 else { return false }
+        let offset = CGPoint(x: bounds.midX - placed.midX, y: bounds.midY - placed.midY)
+        guard abs(offset.x) > 0.1 || abs(offset.y) > 0.1 else { return false }
+        bar.center = CGPoint(x: bar.center.x + offset.x, y: bar.center.y + offset.y)
+        return true
+    }
+
+    /// A toolbar insets its items, by more near the edge of the screen and by
+    /// less in landscape, and places them a moment after layout. A control in a
+    /// rising or turning sheet would come to rest off its line, so this keeps
+    /// it aligned until the toolbar has stood still for a few frames. A screen
+    /// calls it when its own layout changes: this view's may not.
+    func keepAligned() {
+        guard window != nil else { return }
+        var stillFrames = 0
+        alignment?.cancel()
+        let alignment = FrameAnimation { [weak self] elapsed in
+            guard let self, self.window != nil else { return true }
+            stillFrames = self.alignBar() ? 0 : stillFrames + 1
+            return stillFrames >= 12 || elapsed > 2
+        }
+        self.alignment = alignment
+        alignment.start()
+    }
+
+    /// Where the visible control is, in this view's coordinates.
+    var segmentFrame: CGRect { segment.convert(segment.bounds, to: self) }
 
     public var isEnabled = true
 

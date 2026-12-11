@@ -35,7 +35,7 @@ final class StartSheetMotionState {
         sheetFrame: CGRect,
         restingSheetFrame: CGRect? = nil,
         windowBounds: CGRect,
-        windowSafeAreaTop: CGFloat,
+        windowSafeArea: UIEdgeInsets,
         isPhone: Bool,
         timestamp: CFTimeInterval
     ) {
@@ -49,7 +49,7 @@ final class StartSheetMotionState {
 
         let viewport = StartLogoViewport(
             windowSize: windowBounds.size,
-            safeAreaTop: windowSafeAreaTop,
+            safeArea: windowSafeArea,
             isPhone: isPhone
         )
         if logoViewport != viewport {

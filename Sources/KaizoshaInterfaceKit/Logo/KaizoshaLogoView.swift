@@ -44,6 +44,7 @@ public final class KaizoshaLogoView: UIView, UIGestureRecognizerDelegate {
         press.delegate = self
         mark.addGestureRecognizer(press)
 
+        environment.lighting.body = mark
         environment.lighting.onChange = { [weak self] _ in self?.update() }
         environment.onChange = { [weak self] in self?.update() }
     }

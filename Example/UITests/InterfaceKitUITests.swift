@@ -21,6 +21,87 @@ final class InterfaceKitUITests: XCTestCase {
         attachScreenshot("Start")
     }
 
+    /// Credits open from the mark in Preferences, never from the one on Start.
+    func testHoldingTheMarkOnStartOpensNothing() {
+        let mark = element("launch.kaizosha")
+        XCTAssertTrue(mark.waitForExistence(timeout: 10))
+        XCTAssertTrue(element("start.primary").waitForExistence(timeout: 5))
+        mark.press(forDuration: 1.2)
+        XCTAssertFalse(element("credits.title").waitForExistence(timeout: 2))
+        XCTAssertTrue(element("start.primary").isHittable)
+    }
+
+    /// Turned on its side, the window shows Start beside the mark with its words at the top.
+    func testLandscapeStandsStartBesideTheMark() throws {
+        try skipUnlessItTurns()
+        XCTAssertTrue(element("start.primary").waitForExistence(timeout: 10))
+        defer { XCUIDevice.shared.orientation = .portrait }
+        for orientation in [UIDeviceOrientation.landscapeLeft, .landscapeRight] {
+            XCUIDevice.shared.orientation = orientation
+            let window = app.windows.firstMatch
+            let mark = element("launch.kaizosha"), primary = element("start.primary"), secondary = element("start.secondary")
+            let turned = expectation(for: NSPredicate { _, _ in
+                window.frame.width > window.frame.height && mark.frame.maxX < primary.frame.minX
+            }, evaluatedWith: nil)
+            wait(for: [turned], timeout: 10)
+            XCTAssertEqual(mark.frame.midY, window.frame.midY, accuracy: 12)
+            XCTAssertEqual(primary.frame.midY, secondary.frame.midY, accuracy: 0.5)
+            XCTAssertLessThan(element("start.header").frame.minY, window.frame.height * 0.2)
+            XCTAssertTrue(primary.isHittable && secondary.isHittable)
+            let legal = element("start.privacy")
+            XCTAssertTrue(legal.isHittable)
+            XCTAssertLessThan(secondary.frame.maxY, element("start.studio").frame.minY)
+            XCTAssertLessThanOrEqual(legal.frame.maxY, window.frame.maxY)
+            attachScreenshot("Start Landscape \(orientation.rawValue)")
+        }
+
+        element("start.secondary").tap()
+        XCTAssertTrue(element("preferences.status").waitForExistence(timeout: 5))
+        attachScreenshot("Preferences Landscape")
+        element("preferences.close").tap()
+        XCTAssertTrue(element("start.primary").waitForExistence(timeout: 5))
+
+        XCUIDevice.shared.orientation = .portrait
+        let mark = element("launch.kaizosha"), primary = element("start.primary")
+        let upright = expectation(for: NSPredicate { _, _ in mark.frame.maxY < primary.frame.minY }, evaluatedWith: nil)
+        wait(for: [upright], timeout: 10)
+        attachScreenshot("Start Upright Again")
+    }
+
+    /// Pulling Start away takes the mark with it, and the opening plays again.
+    func testPullingStartAwayReplaysTheOpeningInLandscape() throws {
+        try skipUnlessItTurns()
+        XCTAssertTrue(element("start.header").waitForExistence(timeout: 10))
+        pullStartAway()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let window = app.windows.firstMatch
+        let turned = expectation(for: NSPredicate { _, _ in window.frame.width > window.frame.height }, evaluatedWith: nil)
+        wait(for: [turned], timeout: 10)
+        pullStartAway()
+    }
+
+    private func pullStartAway() {
+        let openings = openingCount
+        XCTAssertGreaterThan(openings, 0)
+        // A swipe across the headline alone is too short to carry a tall sheet away.
+        element("start.header").coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.3)).press(
+            forDuration: 0.05,
+            thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.94)),
+            withVelocity: .fast,
+            thenHoldForDuration: 0
+        )
+        let replayed = expectation(for: NSPredicate { [self] _, _ in openingCount == openings + 1 }, evaluatedWith: nil)
+        wait(for: [replayed], timeout: 10)
+        XCTAssertTrue(element("start.primary").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("launch.kaizosha").exists)
+    }
+
+    /// How often Start has risen, which the example notes on its square button.
+    private var openingCount: Int {
+        Int((element("start.secondary").value as? String ?? "").filter(\.isNumber)) ?? 0
+    }
+
     func testCatalogOpensEachSheet() {
         openCatalog()
         attachScreenshot("Catalog")
@@ -95,7 +176,9 @@ final class InterfaceKitUITests: XCTestCase {
         element("catalog.help").tap()
         XCTAssertTrue(element("help.topic.install").waitForExistence(timeout: 5))
 
+        // A folded iPhone Duo shows a Search button in its side bar; the field opens from it.
         let search = app.searchFields.firstMatch
+        if !search.waitForExistence(timeout: 2) { app.buttons["Search"].firstMatch.tap() }
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
         search.typeText("haptics")
@@ -108,7 +191,9 @@ final class InterfaceKitUITests: XCTestCase {
         element("catalog.logo").tap()
         XCTAssertTrue(element("logo.mark").waitForExistence(timeout: 5))
         attachScreenshot("Logo")
-        app.navigationBars.buttons.firstMatch.tap()
+        // The navigation bar holds Back, or the side bar on a folded iPhone Duo.
+        let back = app.navigationBars.buttons.firstMatch
+        (back.exists ? back : element("BackButton")).tap()
 
         tapWhenReady("catalog.elements")
         XCTAssertTrue(element("elements.counter").waitForExistence(timeout: 5))
@@ -126,6 +211,19 @@ final class InterfaceKitUITests: XCTestCase {
     }
 
     // MARK: Helpers
+
+    /// Start has a landscape layout from iOS 27. The iPhone Duo simulator turns
+    /// only from its own window, not from a test, so turn and fold it by hand.
+    private func skipUnlessItTurns() throws {
+        guard #available(iOS 27.0, *) else { throw XCTSkip("Sheets can stand at the side from iOS 27.") }
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 10))
+        let size = app.windows.firstMatch.frame.size
+        let isNearlySquare = min(size.width, size.height) / max(size.width, size.height) > 0.6
+        try XCTSkipIf(
+            UIDevice.current.userInterfaceIdiom == .phone && isNearlySquare,
+            "Turn the iPhone Duo simulator by hand."
+        )
+    }
 
     private func element(_ identifier: String) -> XCUIElement {
         app.descendants(matching: .any)[identifier].firstMatch

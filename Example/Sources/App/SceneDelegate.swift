@@ -19,12 +19,20 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             content: KaizoshaExample.start,
             opening: .arrows(accessibilityLabel: KaizoshaExample.productName)
         )
-        launch.credits = KaizoshaExample.credits
         launch.onPrimaryAction = { start in
             start.presentInterfaceSheet(root: CatalogViewController())
         }
         launch.onSecondaryAction = { start in
             start.presentInterfaceSheet(root: PreferencesViewController(content: KaizoshaExample.preferences()))
+        }
+
+        // Runs each time Start has risen: at launch, and after each replay of the opening.
+        var openings = 0
+        launch.onStartShown = { [weak launch] _ in
+            openings += 1
+            var preferences = KaizoshaExample.start.secondaryAction
+            preferences.value = "Opened \(openings)"
+            launch?.setSecondaryAction(preferences)
         }
 
         let window = UIWindow(windowScene: scene)

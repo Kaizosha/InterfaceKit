@@ -20,7 +20,7 @@ In Xcode choose **File › Add Package Dependencies** and enter:
 https://github.com/Kaizosha/KaizoshaInterfaceKit
 ```
 
-Choose version **1.2.0** or later and add the **KaizoshaInterfaceKit** product to your app target.
+Choose version **2.0.0** or later and add the **KaizoshaInterfaceKit** product to your app target.
 
 The repository is private and for Kaizōsha's own apps. Xcode needs a GitHub account with access to the Kaizosha organization (Settings, Accounts) to fetch it.
 
@@ -44,14 +44,13 @@ let start = StartContent(
 )
 
 let launch = LaunchViewController(content: start, opening: .arrows(accessibilityLabel: "InterfaceKit"))
-launch.credits = CreditsContent(title: "Made by Kaizōsha.", paragraphs: ["**Kaizōsha** is a software company."])
 launch.onSecondaryAction = { start in
     start.presentInterfaceSheet(root: PreferencesViewController(content: preferences))
 }
 window.rootViewController = launch
 ```
 
-Two arrows meet, then the mark appears above the half-height Start sheet. Pulling the sheet down draws the mark into the top of the screen and plays the opening again. Dragging the mark stretches it. Pressing and holding it opens Credits, and the mark travels into that sheet.
+Two arrows meet, then the mark appears with the Start sheet beneath it. In a window wider than it is tall, such as an iPad, an unfolded iPhone Duo or any iPhone in landscape, the sheet stands beside the mark instead (iOS 27 and later). Pulling the sheet down draws the mark into the camera or Dynamic Island when one is showing, and plays the opening again. Dragging the mark stretches it. The mark in Preferences opens Credits when held, and travels into that sheet.
 
 ## What is in the kit
 

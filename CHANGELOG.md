@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.0
+
+Landscape everywhere, the camera, and steadier motion. Needs no change in an app beyond removing `launch.credits`.
+
+- **Removed:** `LaunchViewController.credits` and `StartViewController.credits`. Holding the mark on Start does nothing now. Credits open from the mark in Preferences, as before.
+- From iOS 27 Start stands beside the mark in every window wider than it is tall, now including an iPhone in landscape and a folded iPhone Duo on its side. Before iOS 27 an iPhone stays upright.
+- Beside the mark, Start's headline and actions are at the top of the sheet and the legal links at the bottom. In a short window the room between them closes before anything scrolls.
+- The mark withdraws into the camera or Dynamic Island wherever it is showing: top center, a corner of a folded iPhone Duo, or the side in landscape. Where none is showing, as on an iPad or an unfolded iPhone Duo, the mark fades in place. This reads `UIView.reservedRegions(kind: .occlusion)`.
+- A partly folded iPhone Duo keeps Start on one side of the fold and the mark on the other, using `reservedRegions(kind: .division)` in place of `UIHingeInteraction`. Start also keeps its words clear of the camera.
+- The mark and Start move together while the device turns or unfolds.
+- The light on the mark follows the view it is drawn in (`CMMotionManager.deviceMotionBody`), so it is right in every orientation and on both displays.
+- **Fixed:** the square action could rest a few points below the wide one. `SegmentActionControl` now follows its toolbar until it has settled.
+
 ## 1.2.0
 
 Wide windows and iPhone Duo.

@@ -12,7 +12,7 @@ Use the kit's screens and rows. Do not rebuild them, restyle them, or write a Sw
 |---|---|---|
 | The first screen | `LaunchViewController(content:opening:)` as the window's root | Write a splash or onboarding screen |
 | Settings | `PreferencesViewController(content:)` | Build a `UITableView` or SwiftUI `Form` |
-| About / credits | `CreditsViewController(content:)`, opened by holding the mark | Add an About row or screen |
+| About / credits | `CreditsViewController(content:)`, opened by holding the mark in Preferences | Add an About row or screen; open it from the mark on Start |
 | Help / FAQ | `HelpViewController(content:)` via `PreferencesRow.help` | Link to a web FAQ |
 | Release notes | `VersionViewController(content:)` via `PreferencesRow.version` | Show an alert with what's new |
 | A page of your own | Subclass `SettingsPageViewController` (or `SearchablePageViewController` for search) and fill `contentStack` with `SettingsSectionView`s | Lay out a scroll view by hand |
@@ -62,7 +62,9 @@ The Kaizōsha mark sits beneath the last section (`showsLogo`, on by default) an
 - Every control gets an `accessibilityIdentifier` in the form `screen.element`, like `preferences.haptics`.
 - Respect Reduce Motion; the kit's own screens already do.
 - The status bar is hidden during the opening and on Start, and shown while any other sheet is open. `LaunchViewController` does this; do not override it in the app.
-- Wide windows: `LaunchViewController` puts Start beside the mark on an iPad or an unfolded iPhone in landscape, and fits Start to a folded iPhone's short screen. List all orientations for iPhone in the app's Info.plist and leave the choice to the kit. Other sheets open as usual in every layout.
+- Landscape and folding: from iOS 27 `LaunchViewController` puts Start beside the mark in any window wider than it is tall, keeps both clear of the fold and the camera, and draws the mark into the camera or Dynamic Island when one is showing. List portrait and both landscape orientations for iPhone in the app's Info.plist and leave the choice to the kit. Other sheets open as usual in every layout.
+- Find room with the window's size, safe areas and `UIView.reservedRegions(kind:)`, never with device names, screen sizes or `UIHingeInteraction`. Read reserved regions during layout, so the system lays out again when they change.
+- Two controls side by side must share a center line. `SegmentActionControl` keeps its toolbar aligned; call `keepAligned()` from a screen's `viewDidLayoutSubviews` when you add one.
 
 ## Reference
 

@@ -68,6 +68,11 @@ nonisolated enum KaizoshaLogoLightPolicy {
 @MainActor
 protocol KaizoshaLogoMotionSource: AnyObject {
     var isAvailable: Bool { get }
+    /// The view gravity is measured against, where the system can do that.
+    /// Readings then follow the view through rotation and across the displays
+    /// of a folding iPhone, and need no correction for the interface's orientation.
+    var body: UIView? { get set }
+    var followsBody: Bool { get }
 
     func start(
         onGravity: @escaping @MainActor (Double, Double) -> Void,
@@ -79,6 +84,11 @@ protocol KaizoshaLogoMotionSource: AnyObject {
 @MainActor
 final class KaizoshaCoreMotionSource: KaizoshaLogoMotionSource {
     private let motionManager = CMMotionManager()
+    weak var body: UIView?
+    var followsBody: Bool {
+        guard #available(iOS 27.0, *) else { return false }
+        return body != nil
+    }
 
     // See StartSheetMotionState for the iOS 26 synchronous TaskLocal workaround.
     deinit {}
@@ -92,6 +102,7 @@ final class KaizoshaCoreMotionSource: KaizoshaLogoMotionSource {
         onFailure: @escaping @MainActor () -> Void
     ) {
         motionManager.deviceMotionUpdateInterval = 1.0 / 60.0
+        if #available(iOS 27.0, *) { motionManager.deviceMotionBody = body }
         motionManager.startDeviceMotionUpdates(to: .main) { motion, error in
             MainActor.assumeIsolated {
                 guard error == nil, let gravity = motion?.gravity else {
@@ -105,6 +116,7 @@ final class KaizoshaCoreMotionSource: KaizoshaLogoMotionSource {
 
     func stop() {
         motionManager.stopDeviceMotionUpdates()
+        if #available(iOS 27.0, *) { motionManager.deviceMotionBody = nil }
     }
 }
 
@@ -119,6 +131,11 @@ final class KaizoshaLogoLightingState {
 
     private let motionSource: any KaizoshaLogoMotionSource
     private(set) var isRunning = false
+    /// The mark being lit. Set it before lighting starts.
+    var body: UIView? {
+        get { motionSource.body }
+        set { motionSource.body = newValue }
+    }
 
     deinit {}
 
@@ -159,7 +176,7 @@ final class KaizoshaLogoLightingState {
         let target = KaizoshaLogoLightPolicy.direction(
             gravityX: gravityX,
             gravityY: gravityY,
-            interfaceOrientation: activeInterfaceOrientation
+            interfaceOrientation: motionSource.followsBody ? .portrait : activeInterfaceOrientation
         )
         let filtered = KaizoshaLogoLightPolicy.filteredDirection(
             current: direction,

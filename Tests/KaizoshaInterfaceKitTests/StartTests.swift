@@ -1,38 +1,85 @@
 import CoreGraphics
 import Foundation
 import Testing
+import UIKit
 @testable import KaizoshaInterfaceKit
 
 @Suite("Start motion")
 struct StartMotionTests {
-    @Test func markRestsCenteredAboveTheSheet() {
-        let presentation = KaizoshaLaunchLogoMotionPolicy.presentation(
-            sheetTop: 440, restingSheetTop: 440, windowHeight: 874, safeAreaTop: 62, sheetVelocity: 0, reduceMotion: false
+    private static let resting = KaizoshaLaunchLogoMotionPolicy.restingCenter(aboveSheetAt: 440, windowWidth: 402)
+    private static let island = CGRect(x: 138.5, y: 14, width: 125, height: 37)
+
+    private func presentation(
+        sheetTop: CGFloat,
+        into destination: KaizoshaLaunchLogoDestination = .sensor(island),
+        velocity: CGFloat = 0,
+        reduceMotion: Bool = false
+    ) -> KaizoshaLaunchLogoPresentation {
+        KaizoshaLaunchLogoMotionPolicy.presentation(
+            sheetTop: sheetTop, restingSheetTop: 440, windowHeight: 874, restingCenter: Self.resting,
+            destination: destination, sheetVelocity: velocity, reduceMotion: reduceMotion
         )
-        #expect(presentation.dragProgress == 0)
-        #expect(presentation.centerY == 220 + KaizoshaLogoArtworkLayout.opticalCenterOffsetY)
-        #expect(presentation.scaleX == 1 && presentation.scaleY == 1)
-        #expect(presentation.opacity == 1)
     }
 
-    @Test func markIsGoneWhenTheSheetHasLeft() {
-        let presentation = KaizoshaLaunchLogoMotionPolicy.presentation(
-            sheetTop: 874, restingSheetTop: 440, windowHeight: 874, safeAreaTop: 62, sheetVelocity: 1_200, reduceMotion: false
-        )
-        #expect(presentation.dragProgress == 1)
-        #expect(presentation.opacity == 0)
-        #expect(presentation.centerY <= 32)
-        #expect(presentation.scaleY >= 0.045)
+    @Test func markRestsCenteredAboveTheSheet() {
+        let resting = presentation(sheetTop: 440)
+        #expect(resting.dragProgress == 0)
+        #expect(resting.center == CGPoint(x: 201, y: 220 + KaizoshaLogoArtworkLayout.opticalCenterOffsetY))
+        #expect(resting.scaleX == 1 && resting.scaleY == 1)
+        #expect(resting.opacity == 1)
+    }
+
+    @Test func markWithdrawsIntoTheIslandWithTheSheet() {
+        let gone = presentation(sheetTop: 874, velocity: 1_200)
+        #expect(gone.dragProgress == 1)
+        #expect(gone.opacity == 0)
+        #expect(gone.center == CGPoint(x: Self.island.midX, y: Self.island.midY))
+        #expect(gone.scaleY >= 0.045)
+        #expect(gone.scaleX * KaizoshaLogoArtworkLayout.artworkWidth < Self.island.width)
+    }
+
+    /// A folded iPhone's camera is a circle in the corner of its outer display.
+    @Test func markFindsACameraInTheCorner() {
+        let camera = CGRect(x: 400, y: 29, width: 37, height: 37)
+        let gone = presentation(sheetTop: 874, into: .sensor(camera))
+        #expect(gone.center == CGPoint(x: camera.midX, y: camera.midY))
+        #expect(gone.scaleX * KaizoshaLogoArtworkLayout.artworkWidth < camera.width)
+    }
+
+    /// In landscape the island stands on its end, so the mark flattens the other way.
+    @Test func markFlattensAlongAnUprightIsland() {
+        let gone = presentation(sheetTop: 874, into: .sensor(CGRect(x: 14, y: 138, width: 37, height: 125)))
+        #expect(gone.scaleX < gone.scaleY)
+    }
+
+    @Test func sensorIsFoundAmongWhatTheSystemReports() {
+        typealias Policy = KaizoshaLaunchLogoMotionPolicy
+        // iPhone Air: a band across the top, ending where the island does.
+        let upright = Policy.sensor(among: [CGRect(x: 0, y: 0, width: 420, height: 56)], in: CGSize(width: 420, height: 912))
+        #expect(upright == CGRect(x: 147.5, y: 19, width: 125, height: 37))
+        let turned = Policy.sensor(among: [CGRect(x: 856, y: 0, width: 56, height: 420)], in: CGSize(width: 912, height: 420))
+        #expect(turned == CGRect(x: 856, y: 147.5, width: 37, height: 125))
+        // iPhone Duo, folded: the camera, and the corner it can grow into.
+        let camera = CGRect(x: 399, y: 29, width: 37, height: 37)
+        let folded = Policy.sensor(among: [CGRect(x: 382, y: 0, width: 84, height: 82), camera], in: CGSize(width: 466, height: 678))
+        #expect(folded == camera)
+        #expect(Policy.sensor(among: [], in: CGSize(width: 669, height: 951)) == nil)
+    }
+
+    @Test func markFadesInPlaceWithNoCameraShowing() {
+        let halfway = presentation(sheetTop: 520, into: .fade, velocity: 900)
+        #expect(halfway.center == Self.resting)
+        #expect(halfway.opacity < 1 && halfway.opacity > 0)
+        #expect(halfway.scaleX == halfway.scaleY)
+        #expect(presentation(sheetTop: 874, into: .fade).opacity == 0)
     }
 
     @Test func reduceMotionOnlyFadesTheMark() {
-        let presentation = KaizoshaLaunchLogoMotionPolicy.presentation(
-            sheetTop: 600, restingSheetTop: 440, windowHeight: 874, safeAreaTop: 62, sheetVelocity: 900, reduceMotion: true
-        )
-        #expect(presentation.centerY == 220 + KaizoshaLogoArtworkLayout.opticalCenterOffsetY)
-        #expect(presentation.scaleX == 1 && presentation.scaleY == 1)
-        #expect(presentation.tiltDegrees == 0)
-        #expect(presentation.opacity < 1)
+        let halfway = presentation(sheetTop: 600, velocity: 900, reduceMotion: true)
+        #expect(halfway.center == Self.resting)
+        #expect(halfway.scaleX == 1 && halfway.scaleY == 1)
+        #expect(halfway.tiltDegrees == 0)
+        #expect(halfway.opacity < 1)
     }
 
     @Test func handoffContinuesToItsTargetWithoutGoingBack() throws {
@@ -93,12 +140,12 @@ struct StartMotionTests {
     }
 
     @Test func islandInsetIsUsedOnlyForTallPhones() {
-        let phone = StartLogoViewport(windowSize: CGSize(width: 402, height: 874), safeAreaTop: 62, isPhone: true)
-        #expect(phone.resolvedSafeAreaTop(fallback: 20) == 62)
-        let pad = StartLogoViewport(windowSize: CGSize(width: 1_032, height: 1_376), safeAreaTop: 62, isPhone: false)
-        #expect(pad.resolvedSafeAreaTop(fallback: 24) == 24)
-        let landscape = StartLogoViewport(windowSize: CGSize(width: 874, height: 402), safeAreaTop: 62, isPhone: true)
-        #expect(landscape.resolvedSafeAreaTop(fallback: 0) == 0)
+        let phone = StartLogoViewport(windowSize: CGSize(width: 402, height: 874), safeArea: UIEdgeInsets(top: 62, left: 0, bottom: 34, right: 0), isPhone: true)
+        #expect(phone.cameraSafeAreaTop == 62)
+        let pad = StartLogoViewport(windowSize: CGSize(width: 1_032, height: 1_376), safeArea: UIEdgeInsets(top: 62, left: 0, bottom: 34, right: 0), isPhone: false)
+        #expect(pad.cameraSafeAreaTop == nil)
+        let landscape = StartLogoViewport(windowSize: CGSize(width: 874, height: 402), safeArea: UIEdgeInsets(top: 62, left: 0, bottom: 34, right: 0), isPhone: true)
+        #expect(landscape.cameraSafeAreaTop == nil)
     }
 
     @MainActor
@@ -111,7 +158,7 @@ struct StartMotionTests {
         for frame in 0..<8 {
             state.record(
                 sheetFrame: resting, restingSheetFrame: resting, windowBounds: window,
-                windowSafeAreaTop: 62, isPhone: true, timestamp: Double(frame) / 120
+                windowSafeArea: UIEdgeInsets(top: 62, left: 0, bottom: 34, right: 0), isPhone: true, timestamp: Double(frame) / 120
             )
         }
         #expect(state.isSettled)

@@ -236,3 +236,30 @@ struct LaunchStatusBarTests {
         #expect(launch.prefersStatusBarHidden)
     }
 }
+
+@MainActor
+@Suite("Start's buttons")
+struct SegmentActionControlTests {
+    /// A toolbar places its items a moment after layout. The controls have to
+    /// end up in their own frames, or two side by side stand at different heights.
+    @Test func controlsFillTheirFramesOnceTheToolbarSettles() async throws {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
+        window.isHidden = false
+        let controls = [CGSize(width: 280, height: 54), CGSize(width: 54, height: 54)].map { size in
+            let control = SegmentActionControl(identifier: "test") {}
+            control.setContent(symbol: "pencil.and.outline", title: nil)
+            control.frame = CGRect(origin: CGPoint(x: 24, y: 850), size: size)
+            window.addSubview(control)
+            return control
+        }
+        window.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(200))
+        for control in controls { control.frame.origin.y = 600 }
+        window.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(600))
+        for control in controls {
+            #expect(abs(control.segmentFrame.midX - control.bounds.midX) <= 0.5)
+            #expect(abs(control.segmentFrame.midY - control.bounds.midY) <= 0.5)
+        }
+    }
+}
