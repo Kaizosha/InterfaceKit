@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.1.0
+
+Sheets above Start, the full height beside the camera, and an app with no status bar.
+
+- A sheet opened from another kit sheet stands where that sheet stands, at full height, and the sheet beneath keeps its size instead of shrinking back. Beside the mark, Preferences now takes Start's place on the trailing side instead of opening part way across the window. Turning or folding the device moves every open kit sheet with Start.
+- Start no longer disables the vertical bar. On a folded iPhone Duo held with its camera at the top, the camera's band now stands at the side, so Start rises to the top of the window instead of stopping below the camera. Start's words still use the empty bar's room and keep clear of the camera itself.
+- **New:** `LaunchViewController.keepsStatusBarHidden` keeps the status bar hidden while other sheets are open above Start too. Off by default.
+- While another sheet covers Start, Start keeps its layout, so the status bar returning above it no longer moves its words.
+- A kit sheet covered by another is hidden from VoiceOver, since the sheet above no longer dims it.
+
 ## 2.0.0
 
 Landscape everywhere, the camera, and steadier motion. Needs no change in an app beyond removing `launch.credits`.

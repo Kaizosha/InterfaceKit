@@ -39,14 +39,26 @@ public final class LaunchViewController: UIViewController {
     @available(*, unavailable)
     public required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+    /// Keeps the status bar hidden while other sheets are open above Start
+    /// too, so it never shows in the app. Off by default: the status bar then
+    /// returns while any sheet other than Start is open.
+    public var keepsStatusBarHidden = false {
+        didSet {
+            guard keepsStatusBarHidden != oldValue else { return }
+            start?.keepsStatusBarHidden = keepsStatusBarHidden
+            setNeedsStatusBarAppearanceUpdate()
+        }
+    }
+
     /// The status bar stays out of the way of the opening and of Start, and
-    /// returns while any other sheet is open above Start.
-    public override var prefersStatusBarHidden: Bool { !startIsCovered }
+    /// returns while any other sheet is open above Start, unless
+    /// `keepsStatusBarHidden` is on.
+    ///
+    /// Only visibility is changed, never the layout of bars: an iPhone Duo
+    /// keeps its status items and camera in a bar at the side, which leaves
+    /// the top of the window free for Start.
+    public override var prefersStatusBarHidden: Bool { keepsStatusBarHidden || !startIsCovered }
     public override var preferredStatusBarUpdateAnimation: UIStatusBarAnimation { .fade }
-    /// An unfolded or folded iPhone can stand its status items in a bar at the
-    /// side, which narrows everything beside it. The opening keeps the full width.
-    @available(iOS 27.1, *)
-    public override var preferredVerticalBarBehavior: UIVerticalBarBehavior { .disabled }
     private var startIsCovered = false
 
     func setStartCovered(_ covered: Bool) {
@@ -108,6 +120,7 @@ public final class LaunchViewController: UIViewController {
     private func showStart() {
         arrows.isHidden = true
         let start = StartViewController(content: content, motionState: motionState)
+        start.keepsStatusBarHidden = keepsStatusBarHidden
         start.onPrimaryAction = { [weak self] start in self?.onPrimaryAction?(start) }
         start.onSecondaryAction = { [weak self] start in self?.onSecondaryAction?(start) }
         start.sheetBehavior.onCoveredChange = { [weak self] covered in self?.setStartCovered(covered) }
@@ -151,8 +164,7 @@ public final class LaunchViewController: UIViewController {
         // Half the window each, or one side of the fold each while the device is partly folded.
         var width = size.width / 2
         if let fold { width = leftToRight ? size.width - fold.maxX : fold.minX }
-        // The sheet stands below the safe area: a folded iPhone's camera can be at the top.
-        return .beside(CGSize(width: width, height: size.height - view.safeAreaInsets.top))
+        return .beside(CGSize(width: width, height: size.height))
     }
 
     private static let widthForTwo: CGFloat = 600
@@ -179,7 +191,10 @@ public final class LaunchViewController: UIViewController {
         super.viewDidLayoutSubviews()
         let arrangement = arrangement
         if let start, let laidOut, laidOut != arrangement, let sheet = start.sheetPresentationController {
-            sheet.animateChanges { configure(sheet, for: start) }
+            sheet.animateChanges {
+                configure(sheet, for: start)
+                standSheetsAbove(start)
+            }
         }
         placeLogo()
     }
@@ -231,6 +246,17 @@ public final class LaunchViewController: UIViewController {
             start.preferredContentSize = size
             sheet.detents = [.large()]
             sheet.largestUndimmedDetentIdentifier = .large
+        }
+    }
+
+    /// Kit sheets open above Start stand where Start stands, so they move with it.
+    private func standSheetsAbove(_ start: StartViewController) {
+        guard var below = start.sheetPresentationController else { return }
+        var next = start.presentedViewController
+        while let above = next as? InterfaceSheet, let sheet = above.sheetPresentationController {
+            sheet.stand(over: below)
+            below = sheet
+            next = above.presentedViewController
         }
     }
 

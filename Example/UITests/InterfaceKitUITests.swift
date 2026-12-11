@@ -57,6 +57,13 @@ final class InterfaceKitUITests: XCTestCase {
 
         element("start.secondary").tap()
         XCTAssertTrue(element("preferences.status").waitForExistence(timeout: 5))
+        // Preferences takes Start's place beside the mark.
+        let markBeside = element("launch.kaizosha")
+        let besideMark = expectation(for: NSPredicate { _, _ in
+            self.element("preferences.status").frame.minX > markBeside.frame.maxX
+        }, evaluatedWith: nil)
+        wait(for: [besideMark], timeout: 5)
+        XCTAssertFalse(element("start.primary").exists, "Start is hidden from VoiceOver while covered.")
         attachScreenshot("Preferences Landscape")
         element("preferences.close").tap()
         XCTAssertTrue(element("start.primary").waitForExistence(timeout: 5))

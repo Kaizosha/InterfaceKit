@@ -87,16 +87,20 @@ public final class StartViewController: SheetViewController {
     }
 
     /// The status bar stays hidden on Start, also when the sheet stands full
-    /// height beside the mark, and returns while another sheet is open above it.
-    public override var prefersStatusBarHidden: Bool { !isCovered }
+    /// height beside the mark, and returns while another sheet is open above it
+    /// unless the app keeps it hidden throughout.
+    public override var prefersStatusBarHidden: Bool { keepsStatusBarHidden || !isCovered }
     public override var preferredStatusBarUpdateAnimation: UIStatusBarAnimation { .fade }
     var isCovered = false {
-        didSet { if isCovered != oldValue { setNeedsStatusBarAppearanceUpdate() } }
+        didSet {
+            guard isCovered != oldValue else { return }
+            setNeedsStatusBarAppearanceUpdate()
+            if !isCovered { viewIfLoaded?.setNeedsLayout() }
+        }
     }
-
-    /// Start keeps its full width: a bar of status items at the side would narrow the actions.
-    @available(iOS 27.1, *)
-    public override var preferredVerticalBarBehavior: UIVerticalBarBehavior { .disabled }
+    var keepsStatusBarHidden = false {
+        didSet { if keepsStatusBarHidden != oldValue { setNeedsStatusBarAppearanceUpdate() } }
+    }
 
     public override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
@@ -268,10 +272,27 @@ public final class StartViewController: SheetViewController {
 
     private var fittedWidth: CGFloat?
     private var contentWidth: CGFloat? {
-        // An unfolded iPhone keeps its status items in a bar at the side, inside the safe area.
-        let safeArea = view.safeAreaInsets
-        let width = view.bounds.width - safeArea.left - safeArea.right - InterfaceLayout.contentInset * 2
+        let sides = sideInsets
+        let width = view.bounds.width - sides.left - sides.right - InterfaceLayout.contentInset * 2
         return width > 0 ? width : nil
+    }
+
+    /// The safe area at the sides, less a bar of status items at the side.
+    ///
+    /// An iPhone Duo stands its status items and camera in a bar along one
+    /// side. Start shows no status items and no bar buttons, so its words
+    /// may use that room; `contentInsets` keeps them clear of the camera itself.
+    private var sideInsets: UIEdgeInsets {
+        let safeArea = view.safeAreaInsets
+        var sides = UIEdgeInsets(top: 0, left: safeArea.left, bottom: 0, right: safeArea.right)
+        guard #available(iOS 27.1, *) else { return sides }
+        let leftToRight = view.effectiveUserInterfaceLayoutDirection == .leftToRight
+        switch traitCollection.verticalBarEdge {
+        case .leading: if leftToRight { sides.left = 0 } else { sides.right = 0 }
+        case .trailing: if leftToRight { sides.right = 0 } else { sides.left = 0 }
+        default: break
+        }
+        return sides
     }
 
     /// Everything on Start at this width, with no room left between its three parts.
@@ -293,14 +314,17 @@ public final class StartViewController: SheetViewController {
 
     private var laidOutInsets: UIEdgeInsets?
 
-    /// The usual inset, or more where a camera would cover the words: a folded
-    /// iPhone held in landscape has its camera in a corner of the sheet.
-    private func verticalInsets(of inset: CGFloat, contentWidth: CGFloat) -> UIEdgeInsets {
-        var edges = UIEdgeInsets(top: inset, left: 0, bottom: inset, right: 0)
+    /// The usual inset above and below, or more where a camera would cover the
+    /// words: a folded iPhone held in landscape has its camera in a corner of
+    /// the sheet. The sides are `sideInsets`.
+    private func contentInsets(of inset: CGFloat, contentWidth: CGFloat) -> UIEdgeInsets {
+        let sides = sideInsets
+        var edges = UIEdgeInsets(top: inset, left: sides.left, bottom: inset, right: sides.right)
         guard #available(iOS 27.1, *) else { return edges }
         let links = footer.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize).width
-        let words = view.bounds.insetBy(dx: (view.bounds.width - contentWidth) / 2, dy: 0)
-        let legal = view.bounds.insetBy(dx: (view.bounds.width - min(links, contentWidth)) / 2, dy: 0)
+        let room = view.bounds.inset(by: UIEdgeInsets(top: 0, left: sides.left, bottom: 0, right: sides.right))
+        let words = room.insetBy(dx: (room.width - contentWidth) / 2, dy: 0)
+        let legal = room.insetBy(dx: (room.width - min(links, contentWidth)) / 2, dy: 0)
         for camera in view.reservedRegions(kind: .occlusion).map(\.frame) {
             if camera.midY < view.bounds.midY {
                 if camera.intersects(words) { edges.top = max(edges.top, camera.maxY) }
@@ -314,16 +338,19 @@ public final class StartViewController: SheetViewController {
     /// The headline and actions stand at the top and the legal links at the
     /// bottom. In a short window the room between them closes first. The whole sheet scrolls only when they cannot fit at all.
     private func arrange() {
+        // Under another sheet Start keeps its place: the status bar that returns
+        // there would only push the words about while they are hidden.
+        guard !isCovered else { return }
         let inset = InterfaceLayout.contentInset
         guard let width = contentWidth else { return }
         let content = contentHeight(forWidth: width)
         func spacing(_ edges: UIEdgeInsets) -> CGFloat {
             (view.bounds.height - edges.top - edges.bottom - content) / 2
         }
-        var edges = verticalInsets(of: inset, contentWidth: width)
+        var edges = contentInsets(of: inset, contentWidth: width)
         var available = spacing(edges)
         if available < Self.tightestSpacing {
-            edges = verticalInsets(of: Self.tightestInset, contentWidth: width)
+            edges = contentInsets(of: Self.tightestInset, contentWidth: width)
             available = spacing(edges)
         }
         let scrolls = available < Self.tightestSpacing - 0.5
@@ -344,8 +371,8 @@ public final class StartViewController: SheetViewController {
             layoutConstraints = [
                 scrollView.topAnchor.constraint(equalTo: view.topAnchor),
                 scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-                scrollView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
-                scrollView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+                scrollView.leftAnchor.constraint(equalTo: view.leftAnchor, constant: edges.left),
+                scrollView.rightAnchor.constraint(equalTo: view.rightAnchor, constant: -edges.right),
                 content.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor),
                 topContent.topAnchor.constraint(equalTo: content.topAnchor, constant: edges.top),
                 topContent.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: inset),
@@ -364,10 +391,10 @@ public final class StartViewController: SheetViewController {
             layoutConstraints = [
                 topContent.topAnchor.constraint(equalTo: view.topAnchor, constant: edges.top),
                 footerHeight,
-                topContent.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: inset),
-                topContent.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -inset),
-                footer.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: inset),
-                footer.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -inset),
+                topContent.leftAnchor.constraint(equalTo: view.leftAnchor, constant: edges.left + inset),
+                topContent.rightAnchor.constraint(equalTo: view.rightAnchor, constant: -edges.right - inset),
+                footer.leftAnchor.constraint(equalTo: view.leftAnchor, constant: edges.left + inset),
+                footer.rightAnchor.constraint(equalTo: view.rightAnchor, constant: -edges.right - inset),
                 footer.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -edges.bottom),
             ]
         }

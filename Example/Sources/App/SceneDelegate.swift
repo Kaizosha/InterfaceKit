@@ -19,6 +19,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             content: KaizoshaExample.start,
             opening: .arrows(accessibilityLabel: KaizoshaExample.productName)
         )
+        // Launch with `-KeepStatusBarHidden YES` to see an app that never shows the status bar.
+        launch.keepsStatusBarHidden = UserDefaults.standard.bool(forKey: "KeepStatusBarHidden")
         launch.onPrimaryAction = { start in
             start.presentInterfaceSheet(root: CatalogViewController())
         }

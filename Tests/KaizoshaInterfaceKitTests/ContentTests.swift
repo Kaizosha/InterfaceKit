@@ -235,6 +235,63 @@ struct LaunchStatusBarTests {
         launch.setStartCovered(false)
         #expect(launch.prefersStatusBarHidden)
     }
+
+    @Test func statusBarCanStayHiddenThroughout() {
+        let launch = LaunchViewController(content: StartContent(
+            headline: ["Example"],
+            subtitle: "An example",
+            primaryAction: .init(symbol: "square.grid.2x2", title: "Go"),
+            secondaryAction: .init(symbol: "pencil.and.outline", title: "More"),
+            byline: "Example by",
+            agreement: "By using Example, you agree to:",
+            terms: .init(title: "Terms of Service", url: KaizoshaBrand.terms),
+            privacy: .init(title: "Privacy Policy", url: KaizoshaBrand.privacy)
+        ))
+        launch.keepsStatusBarHidden = true
+        launch.setStartCovered(true)
+        #expect(launch.prefersStatusBarHidden)
+        launch.setStartCovered(false)
+        #expect(launch.prefersStatusBarHidden)
+    }
+}
+
+@MainActor
+@Suite("Stacked sheets")
+struct StackedSheetTests {
+    /// Beside the mark, a sheet opened from Start takes Start's place, and
+    /// Start stays its size beneath it.
+    @available(iOS 27.0, *)
+    @Test func sheetAboveStandsWhereTheSheetBelowStands() throws {
+        let start = UIViewController(), preferences = UIViewController()
+        start.modalPresentationStyle = .pageSheet
+        preferences.modalPresentationStyle = .pageSheet
+        let below = try #require(start.sheetPresentationController)
+        let above = try #require(preferences.sheetPresentationController)
+        below.preferredPlacement = .trailing
+        below.prefersPageSizing = false
+        below.prefersEdgeAttachedInCompactHeight = true
+        below.widthFollowsPreferredContentSizeWhenEdgeAttached = true
+        start.preferredContentSize = CGSize(width: 339, height: 466)
+
+        above.stand(over: below)
+        #expect(above.preferredPlacement == .trailing)
+        #expect(!above.prefersPageSizing)
+        #expect(above.prefersEdgeAttachedInCompactHeight)
+        #expect(above.widthFollowsPreferredContentSizeWhenEdgeAttached)
+        #expect(preferences.preferredContentSize == start.preferredContentSize)
+        #expect(above.detents.map(\.identifier) == [.large])
+        #expect(above.largestUndimmedDetentIdentifier == .large)
+
+        below.preferredPlacement = .automatic
+        below.prefersPageSizing = true
+        below.prefersEdgeAttachedInCompactHeight = false
+        below.widthFollowsPreferredContentSizeWhenEdgeAttached = false
+        above.stand(over: below)
+        #expect(above.preferredPlacement == .automatic)
+        #expect(above.prefersPageSizing)
+        #expect(preferences.preferredContentSize == .zero)
+        #expect(above.largestUndimmedDetentIdentifier == .large)
+    }
 }
 
 @MainActor

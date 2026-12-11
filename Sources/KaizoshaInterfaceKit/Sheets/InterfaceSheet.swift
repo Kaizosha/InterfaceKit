@@ -49,9 +49,11 @@ public final class SheetBehavior: NSObject {
         onDismissed?()
     }
 
-    /// A sheet covered by another sheet stops answering drags until it is uncovered.
+    /// A sheet covered by another sheet stops answering drags until it is
+    /// uncovered. VoiceOver skips it too: the sheet above leaves it undimmed.
     func setCovered(_ covered: Bool) {
         travelObserver.setCovered(covered)
+        controller?.viewIfLoaded?.accessibilityElementsHidden = covered
         onCoveredChange?(covered)
     }
 
@@ -114,6 +116,9 @@ public extension UIViewController {
     }
 
     /// Presents a page-sized sheet. `configure` can change detents and dimming.
+    ///
+    /// Opened from another kit sheet, it stands where that sheet stands and
+    /// leaves it at its size: beside the Kaizōsha mark it takes Start's place.
     func presentInterfaceSheet(
         _ sheet: InterfaceSheet,
         configure: (UISheetPresentationController) -> Void = { _ in },
@@ -125,6 +130,9 @@ public extension UIViewController {
             presentation.prefersPageSizing = true
             presentation.detents = [.large()]
             presentation.prefersGrabberVisible = false
+            if let below = enclosingInterfaceSheet?.sheetPresentationController {
+                presentation.stand(over: below)
+            }
             configure(presentation)
         }
         let presenter = enclosingInterfaceSheet
@@ -151,5 +159,20 @@ public extension UIViewController {
     /// Closes the sheet this controller is shown in.
     @objc func dismissInterfaceSheet() {
         (enclosingInterfaceSheet ?? self).dismiss(animated: true)
+    }
+}
+
+extension UISheetPresentationController {
+    /// Stands where `below` stands, at the same edge and width, the full height
+    /// of the window. The sheet beneath stays its size instead of shrinking back.
+    func stand(over below: UISheetPresentationController) {
+        if #available(iOS 27.0, *) { preferredPlacement = below.preferredPlacement }
+        prefersPageSizing = below.prefersPageSizing
+        prefersEdgeAttachedInCompactHeight = below.prefersEdgeAttachedInCompactHeight
+        widthFollowsPreferredContentSizeWhenEdgeAttached = below.widthFollowsPreferredContentSizeWhenEdgeAttached
+        presentedViewController.preferredContentSize = below.widthFollowsPreferredContentSizeWhenEdgeAttached
+            ? below.presentedViewController.preferredContentSize
+            : .zero
+        largestUndimmedDetentIdentifier = .large
     }
 }
