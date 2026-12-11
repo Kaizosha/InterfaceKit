@@ -12,8 +12,8 @@
               "value" : "system-light"
             }
           ],
-          "image-name" : "Wordmark.svg",
-          "name" : "Wordmark"
+          "image-name" : "Mark.svg",
+          "name" : "Mark"
         },
         {
           "fill-specializations" : [
@@ -22,11 +22,11 @@
               "value" : "system-light"
             }
           ],
-          "image-name" : "Pillars.svg",
-          "name" : "Pillars"
+          "image-name" : "Sheet.svg",
+          "name" : "Sheet"
         }
       ],
-      "name" : "Kaizōsha Mark",
+      "name" : "Start",
       "shadow" : {
         "kind" : "neutral",
         "opacity" : 0.5

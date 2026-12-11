@@ -1,4 +1,4 @@
-# Kaizōsha’s InterfaceKit
+# InterfaceKit
 
 The interface Kaizōsha apps share, taken from TL;Pinch: the Metal logo, the opening with its Start sheet, and the Preferences, Credits, How to Use and App Version sheets. The kit lays the screens out and moves them; your app supplies the words.
 

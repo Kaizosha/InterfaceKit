@@ -9,9 +9,15 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
+        attach(to: scene)
+    }
+
+    /// Shows the opening in a scene, once.
+    func attach(to scene: UIWindowScene) {
+        guard window == nil else { return }
         let launch = LaunchViewController(
             content: KaizoshaExample.start,
-            opening: .arrows(accessibilityLabel: "Kaizōsha’s InterfaceKit")
+            opening: .arrows(accessibilityLabel: KaizoshaExample.productName)
         )
         launch.credits = KaizoshaExample.credits
         launch.onPrimaryAction = { start in
