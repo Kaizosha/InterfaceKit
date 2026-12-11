@@ -61,6 +61,18 @@ final class ElementsViewController: SettingsPageViewController {
             ),
         ]))
 
+        let entry = GlassTextEntryRow(
+            title: "Notes", placeholder: "e.g., Anything you want to remember.", maximumLength: 120, identifier: "elements.entry"
+        )
+        entry.onEditingActivity = { [weak self, weak entry] in
+            guard let self, let entry else { return }
+            self.reveal(entry, animated: true)
+        }
+        contentStack.addArrangedSubview(SettingsSectionView(title: "Text", rows: [
+            entry,
+            SupportingTextView("A text entry row grows from three lines to six and counts against its limit."),
+        ]))
+
         let primary = SegmentActionControl(identifier: "elements.segment.primary") {}
         primary.setContent(symbol: "square.grid.2x2", title: "Wide Action")
         primary.accessibilityLabel = "Wide Action"

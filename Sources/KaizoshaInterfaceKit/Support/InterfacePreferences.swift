@@ -10,10 +10,16 @@ public enum InterfacePreferences {
     /// Posted after `reset()` so open screens can show the restored values.
     public static let didReset = Notification.Name("org.kaizosha.interfacekit.preferencesDidReset")
 
-    /// Puts appearance and haptics back to how they were first installed.
+    /// Restores the app's own saved choices. `reset()` runs it before posting
+    /// `didReset`, so open screens reload everything at once.
+    public static var resetAppChoices: (@MainActor () -> Void)?
+
+    /// Puts appearance and haptics back to how they were first installed, and
+    /// the app's own choices too when `resetAppChoices` is set.
     public static func reset() {
         InterfaceHaptics.reset()
         InterfaceAppearance.set(.system)
+        resetAppChoices?()
         NotificationCenter.default.post(name: didReset, object: nil)
     }
 

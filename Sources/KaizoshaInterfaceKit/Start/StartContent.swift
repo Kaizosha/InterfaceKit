@@ -8,10 +8,13 @@ public struct StartContent: Sendable {
         /// An SF Symbol name.
         public var symbol: String
         public var title: String
+        /// A state VoiceOver reads after the title, for example "Ready on this device".
+        public var value: String?
 
-        public init(symbol: String, title: String) {
+        public init(symbol: String, title: String, value: String? = nil) {
             self.symbol = symbol
             self.title = title
+            self.value = value
         }
     }
 

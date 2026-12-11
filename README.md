@@ -20,7 +20,7 @@ In Xcode choose **File › Add Package Dependencies** and enter:
 https://github.com/Kaizosha/KaizoshaInterfaceKit
 ```
 
-Choose version **1.0.0** or later and add the **KaizoshaInterfaceKit** product to your app target.
+Choose version **1.1.0** or later and add the **KaizoshaInterfaceKit** product to your app target.
 
 The repository is private and for Kaizōsha's own apps. Xcode needs a GitHub account with access to the Kaizosha organization (Settings, Accounts) to fetch it.
 
@@ -65,8 +65,9 @@ Two arrows meet, then the mark appears above the half-height Start sheet. Pullin
 | App Version | `VersionViewController` | `VersionContent` |
 | Haptics | `HapticsViewController`, `InterfaceHaptics` | Nothing |
 | Appearance | `InterfaceAppearance`, `AppearancePreference` | Nothing |
+| Rating prompt | `ReviewPrompt`, `ReviewRequester`, `PreferencesRow.rate` | Your own count of uses and active days |
 | Sheets | `presentInterfaceSheet(root:)`, `presentWebPage(_:)`, `SheetViewController`, `SheetNavigationController` | Your view controller |
-| Building blocks | `SettingsPageViewController`, `SearchablePageViewController`, `SettingsSectionView`, `GlassRowButton`, `GlassSwitchRow`, `GlassSegmentedRow`, `DisclosureRowView`, `GlassPanel`, `SupportingTextView`, `SegmentActionControl`, `LinkControl` | Titles and actions |
+| Building blocks | `SettingsPageViewController`, `SearchablePageViewController`, `SettingsSectionView`, `GlassRowButton`, `GlassSwitchRow`, `GlassSegmentedRow`, `GlassTextEntryRow`, `DisclosureRowView`, `GlassPanel`, `SupportingTextView`, `SegmentActionControl`, `LinkControl` | Titles and actions |
 
 Preferences rows cover the common cases:
 

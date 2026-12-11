@@ -148,6 +148,17 @@ public extension PreferencesRow {
         }
     }
 
+    /// Opens the App Store at the app's page, ready to write a review.
+    /// - Parameter appID: The app's numeric Apple ID, for example `6826432477`.
+    static func rate(title: String, appID: String, identifier: String = "preferences.rate") -> PreferencesRow {
+        .external(
+            title: title,
+            url: URL(string: "https://apps.apple.com/app/id\(appID)?action=write-review")!,
+            destination: .appStore,
+            identifier: identifier
+        )
+    }
+
     /// Opens this app's page in the Settings app.
     static func systemSettings(title: String, identifier: String = "preferences.systemSettings") -> PreferencesRow {
         .link(title: title, destination: .externalApplication, identifier: identifier) { _ in

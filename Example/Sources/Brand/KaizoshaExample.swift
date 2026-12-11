@@ -99,6 +99,27 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "1.1", sections: [
+                .init(title: "Rows", features: [
+                    .init(
+                        id: "entry",
+                        title: "Text entry",
+                        detail: "A glass panel for a few lines of typed text. It shows an example while empty, counts against its limit and grows from three lines to six."
+                    ),
+                ]),
+                .init(title: "For Apps", features: [
+                    .init(
+                        id: "review",
+                        title: "Rating prompt",
+                        detail: "Apps can ask for an App Store rating after real use over several days, once for each version."
+                    ),
+                    .init(
+                        id: "reset",
+                        title: "Reset App restores everything",
+                        detail: "An app’s own saved choices are restored together with appearance and haptics."
+                    ),
+                ]),
+            ]),
             .init(version: "1.0", sections: [
                 .init(title: "The Mark", features: [
                     .init(
@@ -138,7 +159,7 @@ enum KaizoshaExample {
                 ]),
             ]),
         ],
-        expandedFeatureIDs: ["logo"]
+        expandedFeatureIDs: ["entry"]
     )
 
     // MARK: Preferences

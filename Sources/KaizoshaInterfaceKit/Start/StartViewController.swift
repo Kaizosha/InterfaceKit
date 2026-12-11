@@ -98,6 +98,12 @@ public final class StartViewController: SheetViewController {
         applyActions()
     }
 
+    /// Closes whatever is open above Start, then runs `work`. Use it for Home
+    /// Screen quick actions and links, which can arrive while a sheet is open.
+    public func returnToStart(then work: @escaping () -> Void) {
+        if presentedViewController != nil { dismiss(animated: false, completion: work) } else { work() }
+    }
+
     func showCredits(from mark: KaizoshaMarkView) {
         guard let credits else { return }
         presentInterfaceSheet(root: CreditsViewController(content: credits, from: mark))
@@ -202,6 +208,8 @@ public final class StartViewController: SheetViewController {
     private func applyActions() {
         primaryButton.accessibilityLabel = content.primaryAction.title
         secondaryButton.accessibilityLabel = content.secondaryAction.title
+        primaryButton.accessibilityValue = content.primaryAction.value
+        secondaryButton.accessibilityValue = content.secondaryAction.value
         guard isViewLoaded else { return }
         primaryButton.setContent(symbol: content.primaryAction.symbol, title: content.primaryAction.title)
         secondaryButton.setContent(

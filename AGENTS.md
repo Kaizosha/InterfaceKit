@@ -21,6 +21,8 @@ Use the kit's screens and rows. Do not rebuild them, restyle them, or write a Sw
 | A tappable row | `GlassRowButton` with the right `RowDestination` | A plain `UIButton` or a custom cell |
 | On/off | `GlassSwitchRow` | A bare `UISwitch` |
 | Two to four short choices | `GlassSegmentedRow` | A menu or a list of checkmarks |
+| A few lines of typed text | `GlassTextEntryRow` | A bare `UITextView` or a text field in a row |
+| Asking for a rating | `ReviewRequester`, scheduled from Start; a `PreferencesRow.rate` row under Get Help | Call `requestReview` at launch or after a tap |
 | Text under a row | `SupportingTextView` | A label inside the glass |
 | The Kaizōsha logo | `KaizoshaLogoView` (interactive) or `KaizoshaMarkView` (still) | An image of the logo |
 
@@ -48,6 +50,7 @@ The Kaizōsha mark sits beneath the last section (`showsLogo`, on by default) an
 
 - Read and write appearance and haptics only through `InterfaceAppearance` and `InterfaceHaptics`.
 - Before any haptic of your own, check `InterfaceHaptics.isEnabled(_:)` for the closest kind.
+- If the app saves choices of its own, set `InterfacePreferences.resetAppChoices` so Reset App restores them too.
 - Call `InterfacePreferences.synchronizeWithSystemSettings()` in `application(_:didFinishLaunchingWithOptions:)` and in `sceneDidBecomeActive(_:)`.
 - The app's `Settings.bundle` is a copy of `Example/Resources/Settings.bundle` with the app's name in the footers. Its keys must stay equal to `InterfacePreferences.SettingsKey`. Rows that only some devices support carry `SupportedUserInterfaceIdioms`, as the haptics switches do.
 

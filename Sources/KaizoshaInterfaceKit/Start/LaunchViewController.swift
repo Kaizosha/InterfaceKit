@@ -20,8 +20,12 @@ public final class LaunchViewController: UIViewController {
     }
     /// The Start sheet while it is on screen.
     public private(set) weak var start: StartViewController?
+    /// Called each time the Start sheet has risen: at launch, and again after
+    /// each replay of the opening. Refresh what Start shows from here.
+    public var onStartShown: ((StartViewController) -> Void)?
 
-    private let content: StartContent
+    /// What Start says. The opening builds a new Start sheet from this each time it plays.
+    public private(set) var content: StartContent
     private let opening: LaunchOpening
     private let motionState = StartSheetMotionState()
     private let arrows = LaunchArrowsView()
@@ -59,6 +63,18 @@ public final class LaunchViewController: UIViewController {
         playOpening()
     }
 
+    /// Changes the wide action, on the Start sheet now and each time it rises again.
+    public func setPrimaryAction(_ action: StartContent.Action) {
+        content.primaryAction = action
+        start?.setPrimaryAction(action)
+    }
+
+    /// Changes the square action, on the Start sheet now and each time it rises again.
+    public func setSecondaryAction(_ action: StartContent.Action) {
+        content.secondaryAction = action
+        start?.setSecondaryAction(action)
+    }
+
     /// Runs `work` with the Start sheet now, or as soon as it is on screen.
     /// Use it for Home Screen quick actions and links that open the app.
     public func whenStartIsReady(_ work: @escaping (StartViewController) -> Void) {
@@ -89,7 +105,9 @@ public final class LaunchViewController: UIViewController {
         }, onDismiss: { [weak self] in self?.replayOpening() })
         self.start = start
         let performPending = { [weak self] in
-            guard let self, let work = self.pendingWork, let start = self.start else { return }
+            guard let self, let start = self.start else { return }
+            self.onStartShown?(start)
+            guard let work = self.pendingWork else { return }
             self.pendingWork = nil
             work(start)
         }

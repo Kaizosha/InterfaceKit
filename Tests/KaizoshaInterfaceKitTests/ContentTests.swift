@@ -172,3 +172,45 @@ struct ScreenTests {
         }
     }
 }
+
+@Suite("Review prompt")
+struct ReviewPromptTests {
+    private func freshDefaults() -> UserDefaults {
+        UserDefaults(suiteName: "org.kaizosha.interfacekit.tests.\(UUID().uuidString)")!
+    }
+
+    @Test func waitsForEnoughUseOverSeveralDays() {
+        let prompt = ReviewPrompt()
+        let defaults = freshDefaults()
+        #expect(!prompt.shouldRequest(uses: 4, activeDays: 3, version: "1.0", defaults: defaults))
+        #expect(!prompt.shouldRequest(uses: 5, activeDays: 2, version: "1.0", defaults: defaults))
+        #expect(prompt.shouldRequest(uses: 5, activeDays: 3, version: "1.0", defaults: defaults))
+    }
+
+    @Test func asksOnceForEachVersionAndNotTooOften() {
+        let prompt = ReviewPrompt()
+        let defaults = freshDefaults()
+        let asked = Date(timeIntervalSinceReferenceDate: 1_000_000)
+        prompt.markRequested(version: "1.0", defaults: defaults, now: asked)
+        #expect(!prompt.shouldRequest(uses: 50, activeDays: 30, version: "1.0", defaults: defaults, now: asked.addingTimeInterval(200 * 86_400)))
+        #expect(!prompt.shouldRequest(uses: 50, activeDays: 30, version: "1.1", defaults: defaults, now: asked.addingTimeInterval(119 * 86_400)))
+        #expect(prompt.shouldRequest(uses: 50, activeDays: 30, version: "1.1", defaults: defaults, now: asked.addingTimeInterval(120 * 86_400)))
+    }
+}
+
+@MainActor
+@Suite("Text entry row")
+struct TextEntryRowTests {
+    @Test func restsAtThreeLinesAndStopsAtSix() {
+        #expect(GlassTextEntryRow.height(fitting: 20, placeholder: 0, line: 20) == 60)
+        #expect(GlassTextEntryRow.height(fitting: 90, placeholder: 0, line: 20) == 90)
+        #expect(GlassTextEntryRow.height(fitting: 400, placeholder: 0, line: 20) == 120)
+        #expect(GlassTextEntryRow.height(fitting: 20, placeholder: 80, line: 20) == 80)
+    }
+
+    @Test func textIsCutToTheLimit() {
+        let row = GlassTextEntryRow(title: "Notes", placeholder: "", maximumLength: 5, identifier: "test.entry")
+        row.text = "123456789"
+        #expect(row.text == "12345")
+    }
+}
