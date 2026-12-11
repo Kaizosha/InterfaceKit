@@ -1,7 +1,5 @@
 {
-  "fill" : {
-    "solid" : "extended-srgb:0.98039,0.98039,0.97255,1.00000"
-  },
+  "fill" : "automatic",
   "groups" : [
     {
       "layers" : [
@@ -12,28 +10,18 @@
               "value" : "system-light"
             }
           ],
-          "image-name" : "Mark.svg",
-          "name" : "Mark"
-        },
-        {
-          "fill-specializations" : [
-            {
-              "appearance" : "dark",
-              "value" : "system-light"
-            }
-          ],
-          "image-name" : "Sheet.svg",
-          "name" : "Sheet"
+          "image-name" : "Pillars.svg",
+          "name" : "Pillars"
         }
       ],
-      "name" : "Start",
+      "name" : "Center",
       "shadow" : {
         "kind" : "neutral",
         "opacity" : 0.5
       },
       "translucency" : {
         "enabled" : true,
-        "value" : 0.3
+        "value" : 0.5
       }
     }
   ],
