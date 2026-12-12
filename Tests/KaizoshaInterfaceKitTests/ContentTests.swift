@@ -31,6 +31,39 @@ struct CreditsMarkupTests {
         #expect(font?.fontDescriptor.symbolicTraits.contains(.traitBold) == true)
         #expect(font?.fontDescriptor.symbolicTraits.contains(.traitMonoSpace) == true)
     }
+
+    @Test func signatureAndFooterAreOptional() {
+        let plain = CreditsContent(title: "Made by Kaizōsha.", paragraphs: ["One."])
+        #expect(plain.signature == nil && plain.footer == nil)
+        let signed = CreditsContent(title: "Made by Kaizōsha.", paragraphs: ["One."], signature: "Kaizō", footer: "From me comes the future")
+        #expect(signed.signature == "Kaizō" && signed.footer == "From me comes the future")
+    }
+
+    @MainActor
+    @Test func signatureIsSetInTheScript() {
+        #expect(UIFont(name: CreditsSignatureView.fontName, size: 20) != nil, "Snell Roundhand ships with iOS.")
+        let font = CreditsSignatureView.font(compatibleWith: UITraitCollection(preferredContentSizeCategory: .large))
+        #expect(font.fontName.hasPrefix("SnellRoundhand"))
+    }
+
+    @Test func inkCrossesTheNameThenDries() {
+        let start = CreditsSignatureView.ink(at: 0)
+        #expect(start.progress == 0 && start.drying == 0)
+        let midway = CreditsSignatureView.ink(at: CreditsSignatureView.writingDuration / 2)
+        #expect(midway.progress > 0.2 && midway.progress < 0.8 && midway.drying == 0)
+        let written = CreditsSignatureView.ink(at: CreditsSignatureView.writingDuration)
+        #expect(abs(written.progress - 1) < 0.001 && written.drying > 0 && written.drying < 1)
+        let dry = CreditsSignatureView.ink(at: CreditsSignatureView.writingDuration + CreditsSignatureView.dryingDuration)
+        #expect(dry.drying == 1)
+    }
+
+    @MainActor
+    @Test func footerIsSetInSpacedCapitals() {
+        #expect(CreditsFooter.displayText("From me comes the future") == "FROM ME COMES THE FUTURE")
+        let text = CreditsFooter.attributedText(for: "From me", compatibleWith: UITraitCollection(preferredContentSizeCategory: .large))
+        #expect(text.string == "FROM ME")
+        #expect(((text.attribute(.kern, at: 0, effectiveRange: nil) as? CGFloat) ?? 0) > 0)
+    }
 }
 
 @MainActor

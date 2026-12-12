@@ -6,10 +6,18 @@ public struct CreditsContent: Sendable, Equatable {
     public var title: String
     /// Justified monospaced paragraphs. Wrap words in `**` for bold and `*` for italic.
     public var paragraphs: [String]
+    /// A name signed beneath the paragraphs in a handwritten script, for credits
+    /// written by one person. It writes itself in the first time it comes into view.
+    public var signature: String?
+    /// A short line at the foot of the sheet, beneath everything else, such as a
+    /// motto. Write it in sentence case; the kit sets it in spaced capitals.
+    public var footer: String?
 
-    public init(title: String, paragraphs: [String]) {
+    public init(title: String, paragraphs: [String], signature: String? = nil, footer: String? = nil) {
         self.title = title
         self.paragraphs = paragraphs
+        self.signature = signature
+        self.footer = footer
     }
 }
 

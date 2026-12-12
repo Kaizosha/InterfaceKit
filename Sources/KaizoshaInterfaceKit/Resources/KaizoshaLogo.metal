@@ -181,3 +181,68 @@ using namespace metal;
 
     return source;
 }
+
+/// Writes a signature in as a pen would. Ink appears behind a nib that leans
+/// with the script and crosses the name, spreads a little where the nib
+/// touches the page, and lies fresh while wet: a deeper blue-black with a gloss
+/// along the edges that face the light, drying to the plain ink color. A faint
+/// change of weight along the line keeps it from reading as type.
+///
+/// `progress` carries the nib from before the name (0) to past it (1);
+/// `drying` takes the whole name from wet (0) to dry (1).
+[[ stitchable ]] half4 kaizoshaSignatureInk(
+    float2 position,
+    SwiftUI::Layer layer,
+    float2 size,
+    float progress,
+    float drying,
+    half4 ink
+) {
+    float2 safeSize = max(size, float2(1.0));
+    float slant = 0.32;
+    float leanReach = safeSize.y * 0.5 * slant;
+    float nibWidth = safeSize.x * 0.05 + 6.0;
+    float travel = safeSize.x + leanReach * 2.0 + nibWidth * 2.0;
+    float nib = -leanReach - nibWidth + travel * saturate(progress);
+    // Higher on the line counts as further along, so the nib's edge leans like the letters.
+    float along = position.x - (safeSize.y * 0.5 - position.y) * slant;
+    float behind = nib - along;
+
+    half written = half(smoothstep(-nibWidth * 0.5, nibWidth * 0.5, behind));
+    if (written <= 0.001h) {
+        return half4(0.0h);
+    }
+
+    // Where the nib is touching, the ink spreads by up to a point.
+    float touching = saturate(1.0 - abs(behind) / (nibWidth * 1.5)) * (1.0 - saturate(drying));
+    half coverage = layer.sample(position).a;
+    if (touching > 0.01) {
+        float radius = 0.9 * touching;
+        for (int i = 0; i < 6; i++) {
+            float angle = float(i) * (M_PI_F / 3.0);
+            coverage = max(coverage, layer.sample(position + float2(cos(angle), sin(angle)) * radius).a * 0.85h);
+        }
+    }
+    if (coverage <= 0.001h) {
+        return half4(0.0h);
+    }
+
+    // Fresh ink trails the nib and dries over a third of the name.
+    float dryLength = safeSize.x * 0.33 + 18.0;
+    half wet = half(exp(-max(behind, 0.0) / dryLength) * (1.0 - saturate(drying)));
+
+    half3 base = ink.rgb / max(ink.a, 0.001h);
+    half lightness = dot(base, half3(0.2126h, 0.7152h, 0.0722h));
+    half3 freshTint = lightness < 0.5h ? half3(0.09h, 0.14h, 0.38h) : half3(0.80h, 0.86h, 1.0h);
+    half3 color = mix(base, freshTint, wet * 0.75h);
+
+    // Gloss on the inside of edges that face the light, above and to the left.
+    half shadowed = layer.sample(position + float2(-0.8, -1.0)).a;
+    half rim = saturate(coverage - shadowed);
+    color = mix(color, half3(1.0h), rim * wet * 0.55h * (1.0h - lightness));
+
+    // A pen presses a little harder and softer as it moves.
+    half pressure = half(0.94 + 0.06 * sin(position.x * 0.19 + sin(position.y * 0.31) * 2.2));
+    half alpha = coverage * written * pressure * ink.a;
+    return half4(color * alpha, alpha);
+}

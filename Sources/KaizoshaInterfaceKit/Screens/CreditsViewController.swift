@@ -1,12 +1,16 @@
 import UIKit
 
 /// Who made the app, opened by pressing and holding the Kaizōsha mark: the
-/// mark, a serif title, and justified monospaced paragraphs.
+/// mark, a serif title, justified monospaced paragraphs, and, when the content
+/// has them, a handwritten signature and a footer in spaced capitals.
 ///
 /// Present it with `presentInterfaceSheet(root:)`.
-public final class CreditsViewController: UIViewController {
+public final class CreditsViewController: UIViewController, UIScrollViewDelegate {
     private let content: CreditsContent
     private var paragraphViews: [UITextView] = []
+    private var signatureView: CreditsSignatureView?
+    private var footerLabel: UILabel?
+    private let scrollView = UIScrollView()
     private let mark = KaizoshaMarkView()
     private let handoff: KaizoshaMarkHandoff?
 
@@ -54,8 +58,27 @@ public final class CreditsViewController: UIViewController {
         stack.spacing = 20
         stack.translatesAutoresizingMaskIntoConstraints = false
 
-        let scrollView = UIScrollView()
+        var constraints: [NSLayoutConstraint] = []
+        if let signature = self.content.signature {
+            // Signed at the end of the letter, on the trailing side of the paragraphs.
+            let signatureView = CreditsSignatureView(signature: signature)
+            signatureView.accessibilityIdentifier = "credits.signature"
+            signatureView.translatesAutoresizingMaskIntoConstraints = false
+            let row = UIView()
+            row.addSubview(signatureView)
+            if let last = paragraphViews.last { paragraphs.setCustomSpacing(2, after: last) }
+            paragraphs.addArrangedSubview(row)
+            constraints += [
+                signatureView.topAnchor.constraint(equalTo: row.topAnchor),
+                signatureView.bottomAnchor.constraint(equalTo: row.bottomAnchor),
+                signatureView.trailingAnchor.constraint(equalTo: row.trailingAnchor),
+                signatureView.leadingAnchor.constraint(greaterThanOrEqualTo: row.leadingAnchor),
+            ]
+            self.signatureView = signatureView
+        }
+
         scrollView.alwaysBounceVertical = false
+        scrollView.delegate = self
         scrollView.topEdgeEffect.style = .soft
         scrollView.bottomEdgeEffect.style = .soft
         scrollView.translatesAutoresizingMaskIntoConstraints = false
@@ -74,7 +97,6 @@ public final class CreditsViewController: UIViewController {
             scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             content.widthAnchor.constraint(equalTo: frame.widthAnchor),
             stack.topAnchor.constraint(equalTo: content.topAnchor, constant: 24),
-            stack.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -24),
             stack.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: inset),
             stack.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -inset),
             mark.widthAnchor.constraint(equalToConstant: KaizoshaMarkView.artworkSize.width),
@@ -83,7 +105,29 @@ public final class CreditsViewController: UIViewController {
             paragraphs.widthAnchor.constraint(lessThanOrEqualToConstant: 520),
             paragraphs.widthAnchor.constraint(lessThanOrEqualTo: stack.widthAnchor),
             fill,
-        ])
+        ] + constraints)
+
+        if let footer = self.content.footer {
+            // The footer rests at the foot of the sheet, or after the last line when the text runs longer.
+            let label = UILabel.interface(alignment: .center)
+            label.accessibilityIdentifier = "credits.footer"
+            label.accessibilityLabel = footer
+            label.translatesAutoresizingMaskIntoConstraints = false
+            scrollView.addSubview(label)
+            let fillsSheet = content.heightAnchor.constraint(equalTo: scrollView.safeAreaLayoutGuide.heightAnchor)
+            fillsSheet.priority = .defaultLow
+            NSLayoutConstraint.activate([
+                label.topAnchor.constraint(greaterThanOrEqualTo: stack.bottomAnchor, constant: 40),
+                label.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -20),
+                label.centerXAnchor.constraint(equalTo: stack.centerXAnchor),
+                label.widthAnchor.constraint(lessThanOrEqualTo: stack.widthAnchor),
+                content.heightAnchor.constraint(greaterThanOrEqualTo: scrollView.safeAreaLayoutGuide.heightAnchor),
+                fillsSheet,
+            ])
+            footerLabel = label
+        } else {
+            stack.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -24).isActive = true
+        }
 
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (controller: CreditsViewController, _) in
             controller.applyText()
@@ -94,6 +138,24 @@ public final class CreditsViewController: UIViewController {
     public override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         if animated, (navigationController ?? self).isBeingPresented { handoff?.open(to: mark) }
+    }
+
+    public override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        revealSignatureIfSeen()
+    }
+
+    public func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        revealSignatureIfSeen()
+    }
+
+    /// The signature writes itself in once most of it is on screen.
+    private func revealSignatureIfSeen() {
+        guard let signatureView, !signatureView.hasRevealed, viewIfLoaded?.window != nil else { return }
+        let frame = signatureView.convert(signatureView.bounds, to: scrollView)
+        let visible = scrollView.bounds.inset(by: scrollView.adjustedContentInset)
+        guard frame.height > 0, visible.intersection(frame).height >= frame.height * 0.6 else { return }
+        signatureView.reveal(animated: !UIAccessibility.isReduceMotionEnabled)
     }
 
     public override func viewWillDisappear(_ animated: Bool) {
@@ -114,6 +176,10 @@ public final class CreditsViewController: UIViewController {
         for (view, source) in zip(paragraphViews, content.paragraphs) {
             view.attributedText = CreditsMarkup.attributedText(for: source, compatibleWith: traitCollection)
             view.accessibilityLabel = CreditsMarkup.plainText(source)
+        }
+        signatureView?.applyFont(compatibleWith: traitCollection)
+        if let footer = content.footer {
+            footerLabel?.attributedText = CreditsFooter.attributedText(for: footer, compatibleWith: traitCollection)
         }
     }
 

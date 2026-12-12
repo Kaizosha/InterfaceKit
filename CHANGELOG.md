@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.6.0
+
+Credits can be signed.
+
+- `CreditsContent` takes a `signature` and a `footer`, both optional. The signature is set in Snell Roundhand on the trailing side beneath the paragraphs, and the `kaizoshaSignatureInk` Metal shader writes it in the first time it comes into view: a nib that leans with the letters crosses the name in a moment and a half, the ink spreading a little where it touches and lying fresh, a glossy blue-black in light mode, before it dries to the label color. With Reduce Motion on, it is simply there, dry.
+- The footer is a short line, such as a motto, set in spaced monospaced capitals at the foot of the sheet, or after the last line when the text runs longer. VoiceOver reads it as written.
+- The signature's shader is built in the background with the mark's, so Credits opens without a pause.
+- The example's Credits is signed.
+
 ## 2.5.3
 
 A smooth hum under every drag, that never goes quiet.

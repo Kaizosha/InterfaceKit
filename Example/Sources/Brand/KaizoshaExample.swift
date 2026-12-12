@@ -28,7 +28,9 @@ enum KaizoshaExample {
         paragraphs: [
             "**Kaizōsha** is a software company. We design and build useful software products for web and mobile platforms, including *open-source* tools.",
             "**InterfaceKit** is the interface Kaizōsha apps share: the mark, the opening, and the sheets around this one. It is drawn with *system glass* and *Metal*, and it is open source.",
-        ]
+        ],
+        signature: "Kaizō",
+        footer: "From me comes the future"
     )
 
     // MARK: How to Use
@@ -99,6 +101,15 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "2.6.0", sections: [
+                .init(title: "Credits", features: [
+                    .init(
+                        id: "signed",
+                        title: "Signed by hand",
+                        detail: "Made by Kaizōsha can end with a signature that writes itself in with Metal ink as you reach it, and a line in spaced capitals at its foot."
+                    ),
+                ]),
+            ]),
             .init(version: "2.5.3", sections: [
                 .init(title: "Haptics", features: [
                     .init(
