@@ -6,3 +6,5 @@ DerivedData/
 xcuserdata/
 *.xcuserstate
 .audit/
+
+__pycache__/
