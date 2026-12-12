@@ -99,6 +99,20 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "2.4.1", sections: [
+                .init(title: "Start", features: [
+                    .init(
+                        id: "duo",
+                        title: "iPhone Duo turns folded",
+                        detail: "A folded iPhone Duo turns like an open one, with Start beside the mark on its side. Other iPhones keep Start upright."
+                    ),
+                    .init(
+                        id: "camera",
+                        title: "The mark by the camera",
+                        detail: "On its side, the mark stands where the camera or Dynamic Island is, and Start on the other side, so pulling Start away always draws the mark into it."
+                    ),
+                ]),
+            ]),
             .init(version: "2.4.0", sections: [
                 .init(title: "Start", features: [
                     .init(

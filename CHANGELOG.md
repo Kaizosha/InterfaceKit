@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.4.1
+
+iPhone Duo turns folded too, and the mark stands by the camera.
+
+- An iPhone that folds turns in every posture, folded or open, Start beside the mark on its side. With `keepsPhonesUpright` on, only an iPhone without a hinge keeps Start upright. A folded iPhone Duo used to keep Start upright like any other iPhone.
+- Beside Start, the mark stands on the side where the camera or Dynamic Island is showing, and Start moves to the other side: on a folded iPhone Duo, or an iPhone on its side, turned either way round. Pulling Start away now always draws the mark into the camera there; it used to fade when Start stood over the camera. Without a camera in the window, Start stays at the trailing edge.
+- **New:** `Scripts/new-app.py` makes a Kaizōsha app from `Template/`: the opening, Start, Preferences, How to Use, App Version and Credits wired to the kit, every orientation listed, a privacy manifest, a Settings page, UI tests for the kit's rules, an `AGENTS.md` and a project generated from `app.json`.
+- **New:** `Scripts/ship.py` ships any Kaizōsha app to TestFlight from its `ship.json`: it checks that the checkout is clean and pushed and the build number unused, archives, runs the app's verifier, uploads, fills What to Test from the repository, adds the build to the TestFlight groups and chooses it for the App Store version. It never submits for review. `Scripts/asc.py` is the App Store Connect client it uses, reading the key from `~/.appstoreconnect/`.
+
 ## 2.4.0
 
 Start stays upright on iPhone, arrows on one line, the mark follows a drag, and sheet taps that always play.

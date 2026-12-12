@@ -32,7 +32,7 @@ final class PlacementViewController: SettingsPageViewController {
         ))
         contentStack.addArrangedSubview(SettingsSectionView(
             title: "Turning",
-            footer: "On by default: an iPhone keeps the opening and Start upright, while the sheets opened above Start turn with it. An iPad and an unfolded iPhone Duo always turn. Turn this off to let Start stand beside the mark on an iPhone held on its side, from iOS 27.",
+            footer: "On by default: an iPhone keeps the opening and Start upright, while the sheets opened above Start turn with it. An iPad and an iPhone Duo, folded or open, always turn. Turn this off to let Start stand beside the mark on an iPhone held on its side, from iOS 27.",
             rows: [uprightRow]
         ))
         contentStack.addArrangedSubview(SettingsSectionView(title: "Try It", rows: [

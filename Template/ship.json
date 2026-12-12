@@ -1,0 +1,7 @@
+{
+  "project": "{{PRODUCT}}.xcodeproj",
+  "scheme": "{{PRODUCT}}",
+  "buildNumberFiles": ["app.json"],
+  "generate": ["python3", "Scripts/generate-project.py"],
+  "whatToTest": "Docs/WHAT-TO-TEST.md"
+}

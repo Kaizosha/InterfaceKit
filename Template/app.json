@@ -1,0 +1,12 @@
+{
+  "name": "{{NAME}}",
+  "product": "{{PRODUCT}}",
+  "bundleId": "{{BUNDLE_ID}}",
+  "team": "{{TEAM}}",
+  "version": "1.0",
+  "build": 1,
+  "category": "{{CATEGORY}}",
+  "statusBarHidden": false,
+  "kitVersion": "{{KIT_VERSION}}",
+  "motionUsage": "{{NAME}} uses device motion to move light across the Kaizōsha logo."
+}

@@ -63,10 +63,35 @@ The Kaizōsha mark sits beneath the last section (`showsLogo`, on by default) an
 - Respect Reduce Motion; the kit's own screens already do.
 - The status bar is hidden during the opening and on Start, and shown while any other sheet is open. `LaunchViewController` does this; do not override it in the app. An app that should never show it sets `launch.keepsStatusBarHidden = true` and `UIStatusBarHidden` in its Info.plist; every kit sheet then keeps it hidden too, also in the side bar an iPhone Duo gives sheets on its outer display.
 - Never disable the vertical bar (`preferredVerticalBarBehavior`). On iPhone Duo it holds the status items and the camera at the side; disabled, the camera's band runs across the top and no sheet can rise past it. Hide things with the visibility APIs instead.
-- Landscape and folding: from iOS 27 `LaunchViewController` puts Start beside the mark in any window wider than it is tall, keeps both clear of the fold and the camera, and draws the mark into the camera or Dynamic Island when one is showing. An iPad and an unfolded iPhone Duo turn. An iPhone keeps the opening and Start upright, while the sheets opened above Start turn with it, and turns Start upright again when the last one closes (`launch.keepsPhonesUpright`, on by default; turn it off only if the app wants Start beside the mark on an iPhone held on its side). List portrait and both landscape orientations in the app's Info.plist and leave the choice to the kit.
+- Landscape and folding: from iOS 27 `LaunchViewController` puts Start beside the mark in any window wider than it is tall, the mark on the camera's side, keeps both clear of the fold and the camera, and draws the mark into the camera or Dynamic Island when one is showing. An iPad and an iPhone Duo, folded or open, turn. Any other iPhone keeps the opening and Start upright, while the sheets opened above Start turn with it, and turns Start upright again when the last one closes (`launch.keepsPhonesUpright`, on by default; turn it off only if the app wants Start beside the mark on an iPhone held on its side). List portrait and both landscape orientations in the app's Info.plist and leave the choice to the kit.
 - Open sheets with `presentInterfaceSheet`. A sheet opened from another kit sheet leaves the one beneath at its size and stands as `launch.sheetPlacement` says for the window. The standard opens it normally: from the bottom of an iPhone where Start rises (`compact`, `.withStart`), and as a centered page on an iPad or an unfolded iPhone Duo, upright (`regular`) or on its side (`beside`, both `.page`). Only while an iPhone Duo is partly folded (`folded`, `.trailing`) does it stand at the right where Start stands, clear of the fold. Change a window's style (`.withStart`, `.page`, `.form`, `.leading`, `.trailing`) or every window's with `.always(_:)`; never place kit sheets by hand or by device.
-- Find room with the window's size, safe areas and `UIView.reservedRegions(kind:)`, never with device names, screen sizes or `UIHingeInteraction`. Read reserved regions during layout, so the system lays out again when they change.
+- Find room with the window's size, safe areas and `UIView.reservedRegions(kind:)`, never with device names, screen sizes or `UIHingeInteraction`. Read reserved regions during layout, so the system lays out again when they change. The kit asks `UIHingeInteraction` one thing only: whether the device folds at all, which decides whether an iPhone turns.
 - Two controls side by side must share a center line. `SegmentActionControl` keeps its toolbar aligned; call `keepAligned()` from a screen's `viewDidLayoutSubviews` when you add one.
+
+## Starting an app
+
+Make every new Kaizōsha app with the kit's template, never from Xcode's:
+
+```sh
+python3 ../InterfaceKit/Scripts/new-app.py "My App" org.kaizosha.MyApp
+```
+
+It makes the folder beside the kit with the opening, Start, Preferences, How to Use, App Version and Credits wired up, every orientation listed, a privacy manifest, a Settings page for appearance and haptics, UI tests for the kit's rules, an `AGENTS.md` that points here, and a `ship.json`. The Xcode project is generated from `app.json` by the app's `Scripts/generate-project.py`; the status bar is one switch there (`statusBarHidden`). Then write the words in `App/AppContent.swift` and say what Start's buttons open in `App/SceneDelegate.swift`.
+
+## Shipping
+
+Every Kaizōsha app ships with `Scripts/ship.py`, run from the app's repository with its `ship.json`:
+
+```sh
+python3 ../InterfaceKit/Scripts/ship.py bump     # next build number; commit and push
+python3 ../InterfaceKit/Scripts/ship.py all      # check, archive, upload, TestFlight
+```
+
+- Only a clean checkout whose HEAD is pushed ships, so every TestFlight build is a commit on `main`. A build number is used once.
+- Before shipping: a CHANGELOG entry, What to Test in `Docs/WHAT-TO-TEST.md` (at most 4,000 characters, steps a tester can follow), the version's What's New in the app's App Version sheet, and the app's checks passing on an iPhone and an iPad simulator.
+- `ship.py` archives into Xcode's Organizer, runs the app's own verifier on the archived app when `ship.json` names one, uploads with the build number unchanged, waits for processing, fills What to Test, adds the build to the TestFlight groups and chooses it for the App Store version of the same number when that version can still be edited.
+- It never submits for App Review, expires builds or changes the App Store listing. Those wait for the person who owns the app.
+- App Store Connect keys stay on the Mac: `~/.appstoreconnect/config.json` holds the key and issuer ids, `~/.appstoreconnect/private_keys/` the `.p8`. `Scripts/asc.py` is a small client for anything else the API does.
 
 ## Reference
 
@@ -78,3 +103,5 @@ The Kaizōsha mark sits beneath the last section (`showsLogo`, on by default) an
 - The example Xcode project is generated. Edit `Scripts/generate-example-project.py` and run it; never edit `project.pbxproj`.
 - New words the kit shows go in `Sources/KaizoshaInterfaceKit/Resources/Localizable.xcstrings` with every existing language filled in.
 - A new component gets a page or row in the example's catalog and a line in the table above.
+- A release: a CHANGELOG entry, the example's What's New and its build number (`python3 Scripts/ship.py bump`), a tag with the version, then raise the version the apps require. The example ships like any app: `Example/WHAT-TO-TEST.md`, then `python3 Scripts/ship.py all`.
+- `Template/` is the app `Scripts/new-app.py` makes. Change it with the kit, and check it by making an app and running that app's UI tests on an iPhone and an iPad simulator.

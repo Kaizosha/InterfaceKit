@@ -75,8 +75,10 @@ final class InterfaceKitUITests: XCTestCase {
             XCUIDevice.shared.orientation = orientation
             let window = app.windows.firstMatch
             let mark = element("launch.kaizosha"), primary = element("start.primary"), secondary = element("start.secondary")
+            // The mark stands on the side where the Dynamic Island is, Start on the other.
             let turned = expectation(for: NSPredicate { _, _ in
-                window.frame.width > window.frame.height && mark.frame.maxX < primary.frame.minX
+                window.frame.width > window.frame.height
+                    && (mark.frame.maxX < primary.frame.minX || mark.frame.minX > primary.frame.maxX)
             }, evaluatedWith: nil)
             wait(for: [turned], timeout: 10)
             // Start may still be moving to its place beside the mark.
@@ -222,7 +224,7 @@ final class InterfaceKitUITests: XCTestCase {
         element("help.close").tap()
 
         tapWhenReady("catalog.version")
-        XCTAssertTrue(element("version.feature.upright").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("version.feature.duo").waitForExistence(timeout: 5))
         XCTAssertTrue(element("version.build").exists)
         attachScreenshot("App Version")
         element("version.close").tap()

@@ -1,0 +1,7 @@
+{
+  "project": "Example/InterfaceKit.xcodeproj",
+  "scheme": "InterfaceKit",
+  "buildNumberFiles": ["Scripts/generate-example-project.py"],
+  "generate": ["python3", "Scripts/generate-example-project.py"],
+  "whatToTest": "Example/WHAT-TO-TEST.md"
+}

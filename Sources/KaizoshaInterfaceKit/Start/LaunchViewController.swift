@@ -2,7 +2,8 @@ import UIKit
 
 /// The opening of a Kaizōsha app, meant to be a window's root: the launch
 /// arrows, then the Kaizōsha mark with the Start sheet beneath it, or beside it
-/// in a window that is wider than it is tall.
+/// in a window that is wider than it is tall. Beside it, the mark stands on the
+/// side where the camera or Dynamic Island is showing, and Start on the other.
 ///
 /// Pulling the Start sheet down draws the mark into the camera or Dynamic
 /// Island when one is showing, and the opening plays again. Dragging the mark
@@ -64,8 +65,8 @@ public final class LaunchViewController: UIViewController {
 
     /// Keeps the opening and Start upright on an iPhone when it is turned.
     /// The sheets opened above Start still turn with it; once the last one
-    /// closes, the iPhone turns Start upright again. A window large both ways,
-    /// as an unfolded iPhone Duo's is, always turns, and so does an iPad. On
+    /// closes, the iPhone turns Start upright again. An iPhone that folds, as
+    /// iPhone Duo does, always turns, folded or open, and so does an iPad. On
     /// by default; turn it off to let Start stand beside the mark on an iPhone
     /// held on its side, from iOS 27.
     public var keepsPhonesUpright = true {
@@ -106,6 +107,14 @@ public final class LaunchViewController: UIViewController {
             subview.frame = view.bounds
             subview.autoresizingMask = [.flexibleWidth, .flexibleHeight]
             view.addSubview(subview)
+        }
+        if #available(iOS 27.1, *) {
+            // Only an iPhone with a hinge reports one; it turns in every posture.
+            view.addInteraction(UIHingeInteraction { [weak self] _, update in
+                guard let self, update.hinge != nil, !self.folds else { return }
+                self.folds = true
+                self.view.setNeedsLayout()
+            })
         }
     }
 
@@ -179,8 +188,9 @@ public final class LaunchViewController: UIViewController {
     /// instead of beneath it.
     private enum Arrangement: Equatable {
         case beneath
-        /// The room for Start, at the trailing edge.
-        case beside(CGSize)
+        /// The room for Start, at the trailing edge, or at the leading edge
+        /// when the camera is at the trailing side.
+        case beside(CGSize, atLeadingEdge: Bool)
     }
 
     private var arrangement: Arrangement {
@@ -188,10 +198,25 @@ public final class LaunchViewController: UIViewController {
         guard #available(iOS 27.0, *) else { return .beneath }
         let size = view.bounds.size
         guard size.width > size.height, size.width >= Self.widthForTwo else { return .beneath }
-        // Half the window each, or one side of the fold each while the device is partly folded.
-        var width = size.width / 2
-        if let fold { width = leftToRight ? size.width - fold.maxX : fold.minX }
-        return .beside(CGSize(width: width, height: size.height))
+        // One side of the fold each while the device is partly folded.
+        if let fold {
+            let width = leftToRight ? size.width - fold.maxX : fold.minX
+            return .beside(CGSize(width: width, height: size.height), atLeadingEdge: false)
+        }
+        // Half the window each, the mark on the camera's side so it can be drawn into it.
+        return .beside(CGSize(width: size.width / 2, height: size.height), atLeadingEdge: cameraIsAtTrailingSide)
+    }
+
+    /// Whether a camera or Dynamic Island showing in the window is in its trailing half,
+    /// as it is on a folded iPhone Duo or an iPhone held on its side one way round.
+    /// Read during layout, so the system lays out again when it moves.
+    private var cameraIsAtTrailingSide: Bool {
+        guard #available(iOS 27.1, *) else { return false }
+        let size = view.bounds.size
+        guard let camera = KaizoshaLaunchLogoMotionPolicy.sensor(
+            among: view.reservedRegions(kind: .occlusion).map(\.frame), in: size
+        ) else { return false }
+        return leftToRight ? camera.midX > size.width / 2 : camera.midX < size.width / 2
     }
 
     private static let widthForTwo: CGFloat = 600
@@ -209,8 +234,8 @@ public final class LaunchViewController: UIViewController {
 
     /// List every orientation in the app's Info.plist; this narrows them. With
     /// `keepsPhonesUpright` on, an iPhone keeps the opening and Start upright
-    /// and turns while a sheet is open above Start, or while its window is
-    /// large both ways, as an unfolded iPhone Duo's is. Before iOS 27, where
+    /// and turns while a sheet is open above Start; an iPhone that folds, or
+    /// one with a window large both ways, always turns. Before iOS 27, where
     /// Start cannot stand beside the mark, an iPhone turns only for a sheet.
     public override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
         guard traitCollection.userInterfaceIdiom == .phone else { return super.supportedInterfaceOrientations }
@@ -218,11 +243,13 @@ public final class LaunchViewController: UIViewController {
     }
 
     private var turnsOnItsSide = false
+    /// Set once the window reports a hinge.
+    private var folds = false
 
     public override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         let size = view.bounds.size
-        var turns = !keepsPhonesUpright || min(size.width, size.height) >= Self.widthForTwo
+        var turns = !keepsPhonesUpright || folds || min(size.width, size.height) >= Self.widthForTwo
         if #unavailable(iOS 27.0) { turns = false }
         if turns != turnsOnItsSide {
             turnsOnItsSide = turns
@@ -275,8 +302,8 @@ public final class LaunchViewController: UIViewController {
                 return min(max(half, start.fittingHeight), context.maximumDetentValue)
             }]
             sheet.largestUndimmedDetentIdentifier = Self.startDetent
-        case .beside(let size):
-            if #available(iOS 27.0, *) { sheet.preferredPlacement = .trailing }
+        case .beside(let size, let atLeadingEdge):
+            if #available(iOS 27.0, *) { sheet.preferredPlacement = atLeadingEdge ? .leading : .trailing }
             sheet.prefersPageSizing = false
             // A window short of height would otherwise fill the screen with the sheet.
             sheet.prefersEdgeAttachedInCompactHeight = true
@@ -332,11 +359,12 @@ public final class LaunchViewController: UIViewController {
     /// Start is leaving, the mark keeps its place and fades with it.
     private func placeLogo() {
         guard let start, !start.isBeingDismissed, start.viewIfLoaded?.window != nil else { return }
-        guard case .beside = laidOut else { logo.roomBesideSheet = nil; return }
+        guard case .beside(_, let atLeadingEdge) = laidOut else { logo.roomBesideSheet = nil; return }
         let sheet = start.view.convert(start.view.bounds, to: view)
         let size = view.bounds.size
         var room = CGRect(origin: .zero, size: size)
-        if leftToRight {
+        let startIsAtRight = leftToRight != atLeadingEdge
+        if startIsAtRight {
             room.size.width = max(0, min(sheet.minX, fold?.minX ?? sheet.minX))
         } else {
             room.origin.x = min(size.width, max(sheet.maxX, fold?.maxX ?? sheet.maxX))

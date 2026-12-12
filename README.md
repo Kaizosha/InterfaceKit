@@ -20,7 +20,7 @@ In Xcode choose **File › Add Package Dependencies** and enter:
 https://github.com/Kaizosha/KaizoshaInterfaceKit
 ```
 
-Choose version **2.4.0** or later and add the **KaizoshaInterfaceKit** product to your app target.
+Choose version **2.4.1** or later and add the **KaizoshaInterfaceKit** product to your app target.
 
 The repository is private and for Kaizōsha's own apps. Xcode needs a GitHub account with access to the Kaizosha organization (Settings, Accounts) to fetch it.
 
@@ -50,7 +50,7 @@ launch.onSecondaryAction = { start in
 window.rootViewController = launch
 ```
 
-Two arrows travel in along the window's diagonal from opposite corners and meet at its center, then the mark appears with the Start sheet beneath it. An iPad and an unfolded iPhone Duo turn: from iOS 27, in a window wider than it is tall, the sheet stands beside the mark instead. An iPhone keeps the opening and Start upright, and lets the sheets opened above Start turn with it. Pulling the sheet down draws the mark into the camera or Dynamic Island when one is showing, and plays the opening again. Dragging the mark stretches it. The mark in Preferences opens Credits when held, and travels into that sheet; dragging Credits away carries it back with your finger.
+Two arrows travel in along the window's diagonal from opposite corners and meet at its center, then the mark appears with the Start sheet beneath it. An iPad and an iPhone Duo, folded or open, turn: from iOS 27, in a window wider than it is tall, the sheet stands beside the mark instead, the mark on the side where the camera or Dynamic Island is. Any other iPhone keeps the opening and Start upright, and lets the sheets opened above Start turn with it. Pulling the sheet down draws the mark into the camera or Dynamic Island when one is showing, and plays the opening again. Dragging the mark stretches it. The mark in Preferences opens Credits when held, and travels into that sheet; dragging Credits away carries it back with your finger.
 
 ### Where sheets stand
 
@@ -119,6 +119,26 @@ Appearance and haptics choices are saved in `UserDefaults.standard`. Set `Interf
 
 Copy `Example/Resources/Settings.bundle` into your app and change the app name in its footers. It shows Appearance, the haptics switches (on iPhone only), the installed version and Reset App, using the keys in `InterfacePreferences.SettingsKey`. Call `InterfacePreferences.synchronizeWithSystemSettings()` at launch and each time a scene becomes active.
 
+## Start a new app
+
+```sh
+python3 Scripts/new-app.py "My App" org.kaizosha.MyApp
+```
+
+makes `../MyApp`: a Kaizōsha app for iPhone and iPad that opens with the arrows, the mark and Start, has Preferences, How to Use, App Version and Credits, its UI tests, and a `ship.json`. Its Xcode project is generated from `app.json`. Write its words in `App/AppContent.swift` and replace the icon in `Resources/`.
+
+## Ship an app
+
+From an app's repository, with this kit checked out beside it:
+
+```sh
+python3 ../InterfaceKit/Scripts/ship.py check    # what would ship, and whether it can
+python3 ../InterfaceKit/Scripts/ship.py bump     # next build number; commit and push it
+python3 ../InterfaceKit/Scripts/ship.py all      # archive, upload, What to Test, TestFlight groups
+```
+
+It ships only a clean checkout that is pushed, takes What to Test from `Docs/WHAT-TO-TEST.md`, and chooses the build for the App Store version when one of that number is still being prepared. It never submits for App Review. The App Store Connect key stays in `~/.appstoreconnect/` (see `Scripts/asc.py`).
+
 ## For AI coding agents
 
 [`AGENTS.md`](AGENTS.md) is the design guide: which component to use for what, the order of Preferences sections, and what not to build by hand. Agents working in this repository read it by themselves. In an app that uses the package, add this line to the app's own `AGENTS.md` or `CLAUDE.md` so they follow it there too:
@@ -141,7 +161,8 @@ This app's interface is built with KaizoshaInterfaceKit. Before adding or changi
 | `Sources/KaizoshaInterfaceKit/Resources` | `KaizoshaLogo.metal` and the string catalog. |
 | `Tests/KaizoshaInterfaceKitTests` | Unit tests for motion, geometry, markup, saved choices and screens. |
 | `Example` | The example app, its UI tests and its generated Xcode project. |
-| `Scripts` | The example project generator and the verifier. |
+| `Template` | The app `Scripts/new-app.py` makes. |
+| `Scripts` | The example project generator, the verifier, `new-app.py`, `ship.py` and `asc.py`. |
 
 ## Run the example
 
@@ -149,16 +170,7 @@ Open `Example/InterfaceKit.xcodeproj`, choose the **InterfaceKit** scheme and an
 
 To install on your own device, select it as the destination and run. The project signs with the Kaizōsha team; change the team under Signing & Capabilities if you are not on it.
 
-To send a build to TestFlight, raise `CURRENT_PROJECT_VERSION` in `Scripts/generate-example-project.py`, regenerate the project, then archive and upload:
-
-```sh
-xcodebuild archive -project Example/InterfaceKit.xcodeproj -scheme InterfaceKit \
-  -destination 'generic/platform=iOS' -archivePath build/InterfaceKit.xcarchive -allowProvisioningUpdates
-xcodebuild -exportArchive -archivePath build/InterfaceKit.xcarchive \
-  -exportOptionsPlist Example/ExportOptions.plist -exportPath build/export -allowProvisioningUpdates
-```
-
-The upload uses the account signed in to Xcode and is limited to internal TestFlight testers.
+To send a build to TestFlight, write `Example/WHAT-TO-TEST.md`, then `python3 Scripts/ship.py bump`, commit and push, and `python3 Scripts/ship.py all`, as for any app.
 
 The project is generated. After adding or removing files under `Example/`, run:
 
