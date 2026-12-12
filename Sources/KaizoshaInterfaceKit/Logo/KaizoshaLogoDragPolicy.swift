@@ -99,13 +99,16 @@ nonisolated enum KaizoshaLogoDragPolicy {
         return 7 + normalizedSpeed * 6
     }
 
+    /// Crisp taps from 0.6, firmer the further and faster the drag. Soft taps
+    /// at a quarter of full strength, as before 2.5.2, could not be felt once
+    /// they were spaced out.
     static func textureFeedbackIntensity(
         translation: CGSize,
         velocity: CGSize
     ) -> CGFloat {
         let tension = min(magnitude(of: translation) / 160, 1)
         let normalizedSpeed = min(magnitude(of: velocity) / 2_200, 1)
-        return min(0.2 + tension * 0.2 + normalizedSpeed * 0.14, 0.54)
+        return min(0.6 + tension * 0.25 + normalizedSpeed * 0.15, 1)
     }
 
     static func releaseFeedbackIntensity(
@@ -114,6 +117,6 @@ nonisolated enum KaizoshaLogoDragPolicy {
     ) -> CGFloat {
         let tension = min(magnitude(of: translation) / 180, 1)
         let normalizedSpeed = min(magnitude(of: velocity) / 2_200, 1)
-        return min(0.42 + tension * 0.24 + normalizedSpeed * 0.18, 0.84)
+        return min(0.75 + tension * 0.15 + normalizedSpeed * 0.1, 1)
     }
 }

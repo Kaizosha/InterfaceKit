@@ -99,6 +99,15 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "2.5.2", sections: [
+                .init(title: "Haptics", features: [
+                    .init(
+                        id: "stronger",
+                        title: "Haptics you can feel",
+                        detail: "Every tap is stronger: a crisp texture as you drag a sheet or the mark, a firm tap as sheets open and close, and a fuller pulse under the opening's arrows."
+                    ),
+                ]),
+            ]),
             .init(version: "2.5.1", sections: [
                 .init(title: "Haptics", features: [
                     .init(

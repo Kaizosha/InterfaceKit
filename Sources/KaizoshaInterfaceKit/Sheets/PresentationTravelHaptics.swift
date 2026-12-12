@@ -76,7 +76,7 @@ import OSLog
         switch evidence {
         case .admitted(let id, let sample):
             if emissionReceiver == nil {
-                if generator == nil { generator = UIImpactFeedbackGenerator(style: .soft, view: window) }
+                if generator == nil { generator = UIImpactFeedbackGenerator(style: .rigid, view: window) }
                 generator?.prepare()
             }
             state = .contact(Path(id: id, latest: sample, location: sample.point))
@@ -103,7 +103,7 @@ import OSLog
             guard case .awaitingNative(let expected, let location) = state, transition == expected else { return }
             state = .idle
             trace(cancelled ? "settled-cancelled" : "settled-committed", location: location)
-            if cancelled { emit(.init(kind: .cancelledSettlement, intensity: 0.2, location: location)) }
+            if cancelled { emit(.init(kind: .cancelledSettlement, intensity: 0.6, location: location)) }
         }
     }
 
@@ -139,7 +139,7 @@ import OSLog
         if let emissionReceiver {
             emissionReceiver(emission, window)
         } else {
-            if generator == nil { generator = UIImpactFeedbackGenerator(style: .soft, view: window) }
+            if generator == nil { generator = UIImpactFeedbackGenerator(style: .rigid, view: window) }
             generator?.impactOccurred(intensity: emission.intensity, at: emission.location)
             generator?.prepare()
         }

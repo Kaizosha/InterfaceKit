@@ -155,8 +155,8 @@ final class KaizoshaLogoHapticDriver {
     func creditsOpened() {
         guard InterfaceHaptics.isEnabled(.logo) else { return }
         ensureFeedbackGenerators()
-        launchGenerator?.impactOccurred(intensity: 0.85)
-        trace("credits", intensity: 0.85, played: launchGenerator != nil)
+        launchGenerator?.impactOccurred(intensity: 1)
+        trace("credits", intensity: 1, played: launchGenerator != nil)
     }
 
     private func trace(_ event: String, intensity: CGFloat, played: Bool) {
@@ -183,8 +183,9 @@ final class KaizoshaLogoHapticDriver {
 
         detachFeedbackGenerators()
         feedbackView = view
+        // Rigid: a crisp tick is felt where a soft one blurs away.
         textureGenerator = UIImpactFeedbackGenerator(
-            style: .soft,
+            style: .rigid,
             view: view
         )
         releaseGenerator = UIImpactFeedbackGenerator(

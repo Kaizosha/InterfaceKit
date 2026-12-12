@@ -50,7 +50,7 @@ struct LogoDragTests {
         #expect(tracker.feedback(translation: CGSize(width: 2, height: 0), velocity: .zero, timestamp: 0) == nil)
         let feedback = tracker.feedback(translation: CGSize(width: 12, height: 0), velocity: .zero, timestamp: 0.016)
         #expect(feedback != nil)
-        #expect((feedback?.intensity ?? 0) <= 0.54)
+        #expect((feedback?.intensity ?? 0) >= 0.6 && (feedback?.intensity ?? 0) <= 1)
     }
 
     @Test func textureTapsLeaveRoomBetweenThem() {

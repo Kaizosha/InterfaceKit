@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.2
+
+Haptics you can feel.
+
+- The texture as you drag a sheet, the mark or Credits is a crisp tap from 60% of full strength up to full, firmer the further and faster you drag. It was a soft tap at 20 to 54%, which could not be felt once 2.5.1 spaced the taps out.
+- The mark settling home after a drag taps at 75% to full strength (it was 42 to 84%); opening Credits taps at full strength.
+- Sheets tap with a medium tap as they open and close instead of a light one, and a drag that lets a sheet spring back taps at 60% instead of 20%.
+- The opening's pulse under the arrows builds to 85% of full strength instead of 48%, a little sharper.
+
 ## 2.5.1
 
 Haptics that keep up with a drag, and Start that follows a half turn.
