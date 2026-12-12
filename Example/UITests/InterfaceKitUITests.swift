@@ -7,6 +7,9 @@ final class InterfaceKitUITests: XCTestCase {
 
     override func setUp() async throws {
         continueAfterFailure = false
+        // Each test starts from the standard sheet placement, whatever an earlier one chose.
+        app.launchArguments += ["-ResetPlacement", "YES"]
+        if name.contains("CanStayUpright") { app.launchArguments += ["-KeepPhonesUpright", "YES"] }
         app.launch()
     }
 
@@ -31,8 +34,8 @@ final class InterfaceKitUITests: XCTestCase {
         XCTAssertTrue(element("start.primary").isHittable)
     }
 
-    /// An iPhone keeps the opening upright when it is turned on its side.
-    func testIPhoneStaysUpright() throws {
+    /// Asked to, an iPhone keeps the opening upright when it is turned on its side.
+    func testIPhoneCanStayUpright() throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .phone, "Only an iPhone stays upright.")
         let window = app.windows.firstMatch
         XCTAssertTrue(element("start.primary").waitForExistence(timeout: 10))
@@ -59,6 +62,9 @@ final class InterfaceKitUITests: XCTestCase {
                 window.frame.width > window.frame.height && mark.frame.maxX < primary.frame.minX
             }, evaluatedWith: nil)
             wait(for: [turned], timeout: 10)
+            // Start may still be moving to its place beside the mark.
+            wait(for: [expectation(for: NSPredicate { _, _ in primary.isHittable && secondary.isHittable }, evaluatedWith: nil)],
+                 timeout: 5)
             XCTAssertEqual(mark.frame.midY, window.frame.midY, accuracy: 12)
             XCTAssertEqual(primary.frame.midY, secondary.frame.midY, accuracy: 0.5)
             XCTAssertLessThan(element("start.header").frame.minY, window.frame.height * 0.2)
@@ -72,12 +78,8 @@ final class InterfaceKitUITests: XCTestCase {
 
         element("start.secondary").tap()
         XCTAssertTrue(element("preferences.status").waitForExistence(timeout: 5))
-        // On iPad, Preferences keeps the page style, in the middle of the window.
-        let window = app.windows.firstMatch
-        let centered = expectation(for: NSPredicate { _, _ in
-            abs(self.app.navigationBars.firstMatch.frame.midX - window.frame.midX) < 2
-        }, evaluatedWith: nil)
-        wait(for: [centered], timeout: 5)
+        // On its side, Preferences opens normally, in the middle of the window.
+        waitUntilSheetIsCentered()
         XCTAssertFalse(element("start.primary").exists, "Start is hidden from VoiceOver while covered.")
         attachScreenshot("Preferences Landscape")
         element("preferences.close").tap()
@@ -88,6 +90,68 @@ final class InterfaceKitUITests: XCTestCase {
         let upright = expectation(for: NSPredicate { _, _ in mark.frame.maxY < primary.frame.minY }, evaluatedWith: nil)
         wait(for: [upright], timeout: 10)
         attachScreenshot("Start Upright Again")
+    }
+
+    /// Upright, Preferences is centered: across the bottom of an iPhone, and a
+    /// page in the middle of an iPad.
+    func testUprightPreferencesIsCentered() {
+        XCTAssertTrue(element("start.secondary").waitForExistence(timeout: 10))
+        element("start.secondary").tap()
+        XCTAssertTrue(element("preferences.status").waitForExistence(timeout: 5))
+        waitUntilSheetIsCentered()
+        attachScreenshot("Preferences Upright")
+    }
+
+    /// A choice on the Sheet Placement page moves the sheets already open.
+    func testPlacementChoicesMoveOpenSheets() throws {
+        try skipUnlessItTurns()
+        XCTAssertTrue(element("start.primary").waitForExistence(timeout: 10))
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let window = app.windows.firstMatch
+        wait(for: [expectation(for: NSPredicate { _, _ in window.frame.width > window.frame.height }, evaluatedWith: nil)], timeout: 10)
+        openCatalog()
+        waitUntilSheetIsCentered()
+        element("catalog.placement").tap()
+        XCTAssertTrue(element("placement.beside").waitForExistence(timeout: 5))
+        XCTAssertEqual(element("placement.preset").label, "Use, Standard")
+
+        choose("Trailing Edge", from: "placement.beside")
+        waitUntilSheetStandsBesideTheMark()
+        XCTAssertEqual(element("placement.preset").label, "Use, Your Own")
+        attachScreenshot("Catalog Beside the Mark")
+
+        choose("Standard", from: "placement.preset")
+        waitUntilSheetIsCentered()
+        attachScreenshot("Catalog as a Page")
+    }
+
+    /// A sheet that opens normally is centered: across an iPhone, a page on an iPad.
+    private func waitUntilSheetIsCentered() {
+        let window = app.windows.firstMatch
+        let centered = expectation(for: NSPredicate { _, _ in
+            abs(self.app.navigationBars.firstMatch.frame.midX - window.frame.midX) < 2
+        }, evaluatedWith: nil)
+        wait(for: [centered], timeout: 5)
+    }
+
+    /// The top sheet stands in the trailing half of a turned window, clear of
+    /// the mark. On an iPhone it stops at the safe area, short of the edge.
+    private func waitUntilSheetStandsBesideTheMark() {
+        let window = app.windows.firstMatch, mark = element("launch.kaizosha")
+        let beside = expectation(for: NSPredicate { _, _ in
+            let bar = self.app.navigationBars.firstMatch.frame
+            return window.frame.width > window.frame.height
+                && bar.midX > window.frame.midX + window.frame.width * 0.15 && mark.frame.maxX < bar.minX
+        }, evaluatedWith: nil)
+        wait(for: [beside], timeout: 5)
+    }
+
+    private func choose(_ title: String, from row: String) {
+        element(row).tap()
+        let choice = app.buttons[title].firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: 5))
+        choice.tap()
     }
 
     /// Pulling Start away takes the mark with it, and the opening plays again.
@@ -141,7 +205,7 @@ final class InterfaceKitUITests: XCTestCase {
         element("help.close").tap()
 
         tapWhenReady("catalog.version")
-        XCTAssertTrue(element("version.feature.entry").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("version.feature.placement").waitForExistence(timeout: 5))
         XCTAssertTrue(element("version.build").exists)
         attachScreenshot("App Version")
         element("version.close").tap()
@@ -237,10 +301,10 @@ final class InterfaceKitUITests: XCTestCase {
     /// Start has a landscape layout from iOS 27. The iPhone Duo simulator turns
     /// only from its own window, not from a test, so turn and fold it by hand.
     private func skipUnlessItTurns() throws {
-        guard #available(iOS 27.0, *) else { throw XCTSkip("Sheets can stand at the side from iOS 27.") }
+        guard #available(iOS 27.0, *) else { throw XCTSkip("Start stands beside the mark from iOS 27.") }
         try XCTSkipIf(
-            UIDevice.current.userInterfaceIdiom == .phone,
-            "An iPhone stays upright. Turn the unfolded iPhone Duo simulator by hand."
+            ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.contains("Duo") == true,
+            "The iPhone Duo simulator turns only from Device Hub. Turn it there by hand."
         )
     }
 

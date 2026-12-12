@@ -50,6 +50,28 @@ public final class LaunchViewController: UIViewController {
         }
     }
 
+    /// Where the sheets opened above Start stand, in each kind of window.
+    /// `.standard` by default: a normal sheet, rising where Start does on an
+    /// iPhone and a centered page on an iPad, and at the right with Start
+    /// while the device is partly folded. Sheets already open move when it
+    /// changes.
+    public var sheetPlacement = SheetPlacement.standard {
+        didSet {
+            guard sheetPlacement != oldValue, let start else { return }
+            standSheetsAbove(start)
+        }
+    }
+
+    /// Keeps an iPhone upright when it is turned, unless its window is large
+    /// both ways, as an unfolded iPhone Duo's is. Off by default: from iOS 27
+    /// every iPhone turns, with Start beside the mark on its side.
+    public var keepsPhonesUpright = false {
+        didSet {
+            guard keepsPhonesUpright != oldValue else { return }
+            viewIfLoaded?.setNeedsLayout()
+        }
+    }
+
     /// The status bar stays out of the way of the opening and of Start, and
     /// returns while any other sheet is open above Start, unless
     /// `keepsStatusBarHidden` is on.
@@ -181,9 +203,9 @@ public final class LaunchViewController: UIViewController {
     }
 
     /// List every orientation in the app's Info.plist; this narrows them. An
-    /// iPhone stays upright: it turns on its side only while its window is
-    /// large both ways, as an unfolded iPhone's is, and only from iOS 27,
-    /// where Start can stand beside the mark.
+    /// iPhone turns from iOS 27, where Start can stand beside the mark, and
+    /// stays upright before that. With `keepsPhonesUpright` on it turns only
+    /// while its window is large both ways, as an unfolded iPhone Duo's is.
     public override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
         guard traitCollection.userInterfaceIdiom == .phone else { return super.supportedInterfaceOrientations }
         return turnsOnItsSide ? super.supportedInterfaceOrientations : .portrait
@@ -194,18 +216,17 @@ public final class LaunchViewController: UIViewController {
     public override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         let size = view.bounds.size
-        var roomy = min(size.width, size.height) >= Self.widthForTwo
-        if #unavailable(iOS 27.0) { roomy = false }
-        if roomy != turnsOnItsSide {
-            turnsOnItsSide = roomy
+        var turns = !keepsPhonesUpright || min(size.width, size.height) >= Self.widthForTwo
+        if #unavailable(iOS 27.0) { turns = false }
+        if turns != turnsOnItsSide {
+            turnsOnItsSide = turns
             setNeedsUpdateOfSupportedInterfaceOrientations()
         }
-        let arrangement = arrangement
-        if let start, let laidOut, laidOut != arrangement, let sheet = start.sheetPresentationController {
-            sheet.animateChanges {
-                configure(sheet, for: start)
-                standSheetsAbove(start)
+        if let start, let sheet = start.sheetPresentationController {
+            if let laidOut, laidOut != arrangement {
+                sheet.animateChanges { configure(sheet, for: start) }
             }
+            if sheetWindow != stoodIn { standSheetsAbove(start) }
         }
         placeLogo()
     }
@@ -260,15 +281,45 @@ public final class LaunchViewController: UIViewController {
         }
     }
 
-    /// Kit sheets open above Start stand where Start stands, so they move with it.
+    /// The window as the sheets above Start see it: compact or regular while
+    /// Start is beneath the mark, or beside it, and the room at each edge.
+    var sheetWindow: SheetWindow {
+        let size = view.bounds.size
+        var leading = CGSize(width: size.width / 2, height: size.height), trailing = leading
+        if let fold {
+            let left = fold.minX, right = size.width - fold.maxX
+            leading.width = leftToRight ? left : right
+            trailing.width = leftToRight ? right : left
+        }
+        let kind: SheetWindow.Kind = switch arrangement {
+        case .beside: fold == nil ? .beside : .folded
+        case .beneath: traitCollection.horizontalSizeClass == .regular ? .regular : .compact
+        }
+        return SheetWindow(kind: kind, leadingRoom: leading, trailingRoom: trailing)
+    }
+
+    /// The window the sheets above Start were last placed for.
+    private var stoodIn: SheetWindow?
+
+    /// Places a sheet opening above `below` as `sheetPlacement` says for the window now.
+    func stand(_ sheet: UISheetPresentationController, over below: UISheetPresentationController) {
+        let window = sheetWindow
+        stoodIn = window
+        sheet.stand(over: below, as: sheetPlacement.style(in: window), in: window)
+    }
+
+    /// The kit sheets open above Start move to their places for the window
+    /// now, as it turns, unfolds or changes size.
     private func standSheetsAbove(_ start: StartViewController) {
         guard var below = start.sheetPresentationController else { return }
         var next = start.presentedViewController
         while let above = next as? InterfaceSheet, let sheet = above.sheetPresentationController {
-            sheet.stand(over: below)
+            let lower = below
+            sheet.animateChanges { stand(sheet, over: lower) }
             below = sheet
             next = above.presentedViewController
         }
+        stoodIn = sheetWindow
     }
 
     /// Beside Start, the mark sits in the middle of the room left over. While

@@ -258,22 +258,49 @@ struct LaunchStatusBarTests {
 @MainActor
 @Suite("Stacked sheets")
 struct StackedSheetTests {
-    /// In a compact window a sheet opened from Start takes Start's place, and
-    /// Start stays its size beneath it.
-    @available(iOS 27.0, *)
-    @Test func sheetAboveStandsWhereTheSheetBelowStands() throws {
+    private let halves = SheetWindow(
+        kind: .beside, leadingRoom: CGSize(width: 688, height: 1032), trailingRoom: CGSize(width: 688, height: 1032)
+    )
+
+    private func sheets() throws -> (start: UIViewController, below: UISheetPresentationController,
+                                     preferences: UIViewController, above: UISheetPresentationController) {
         let start = UIViewController(), preferences = UIViewController()
         start.modalPresentationStyle = .pageSheet
         preferences.modalPresentationStyle = .pageSheet
-        let below = try #require(start.sheetPresentationController)
-        let above = try #require(preferences.sheetPresentationController)
+        return (start, try #require(start.sheetPresentationController),
+                preferences, try #require(preferences.sheetPresentationController))
+    }
+
+    /// By default a sheet opens normally: where Start rises in a compact
+    /// window and as a centered page in a regular one, upright or on its side.
+    /// Only beside a fold does it stand at the right with Start.
+    @Test func standardPlacementFollowsTheWindow() {
+        func window(_ kind: SheetWindow.Kind) -> SheetWindow { SheetWindow(kind: kind, leadingRoom: .zero, trailingRoom: .zero) }
+        let standard = SheetPlacement.standard
+        #expect(standard.style(in: window(.compact)) == .withStart)
+        #expect(standard.style(in: window(.regular)) == .page)
+        #expect(standard.style(in: window(.beside)) == .page)
+        #expect(standard.style(in: window(.folded)) == .trailing)
+        #expect(SheetPlacement() == .standard)
+
+        var custom = SheetPlacement.always(.form)
+        #expect(custom.style(in: window(.folded)) == .form)
+        custom.beside = .leading
+        #expect(custom == SheetPlacement(compact: .form, regular: .form, beside: .leading, folded: .form))
+    }
+
+    /// With Start, a sheet takes Start's place at the same edge and size, and
+    /// Start stays its size beneath it.
+    @available(iOS 27.0, *)
+    @Test func withStartStandsWhereTheSheetBelowStands() throws {
+        let (start, below, preferences, above) = try sheets()
         below.preferredPlacement = .trailing
         below.prefersPageSizing = false
         below.prefersEdgeAttachedInCompactHeight = true
         below.widthFollowsPreferredContentSizeWhenEdgeAttached = true
         start.preferredContentSize = CGSize(width: 339, height: 466)
 
-        above.stand(over: below, in: .compact)
+        above.stand(over: below, as: .withStart, in: halves)
         #expect(above.preferredPlacement == .trailing)
         #expect(!above.prefersPageSizing)
         #expect(above.prefersEdgeAttachedInCompactHeight)
@@ -286,33 +313,56 @@ struct StackedSheetTests {
         below.prefersPageSizing = true
         below.prefersEdgeAttachedInCompactHeight = false
         below.widthFollowsPreferredContentSizeWhenEdgeAttached = false
-        above.stand(over: below, in: .compact)
+        above.stand(over: below, as: .withStart, in: halves)
         #expect(above.preferredPlacement == .automatic)
         #expect(above.prefersPageSizing)
         #expect(preferences.preferredContentSize == .zero)
         #expect(above.largestUndimmedDetentIdentifier == .large)
     }
 
-    /// In a regular-width window, as on iPad, a sheet opened from Start keeps
-    /// the page style even while Start stands beside the mark, and dims Start.
+    /// At an edge, a sheet stands the full height of the window, as wide as
+    /// the room on that side of the fold, and leaves the mark undimmed.
     @available(iOS 27.0, *)
-    @Test func sheetAboveKeepsThePageStyleInARegularWindow() throws {
-        let start = UIViewController(), preferences = UIViewController()
-        start.modalPresentationStyle = .pageSheet
-        preferences.modalPresentationStyle = .pageSheet
-        let below = try #require(start.sheetPresentationController)
-        let above = try #require(preferences.sheetPresentationController)
+    @Test func edgeSheetsTakeTheRoomOnTheirSide() throws {
+        let (_, below, preferences, above) = try sheets()
+        let folded = SheetWindow(
+            kind: .beside, leadingRoom: CGSize(width: 470, height: 900), trailingRoom: CGSize(width: 490, height: 900)
+        )
+        above.stand(over: below, as: .trailing, in: folded)
+        #expect(above.preferredPlacement == .trailing)
+        #expect(!above.prefersPageSizing)
+        #expect(above.prefersEdgeAttachedInCompactHeight)
+        #expect(above.widthFollowsPreferredContentSizeWhenEdgeAttached)
+        #expect(preferences.preferredContentSize == folded.trailingRoom)
+        #expect(above.largestUndimmedDetentIdentifier == .large)
+
+        above.stand(over: below, as: .leading, in: folded)
+        #expect(above.preferredPlacement == .leading)
+        #expect(preferences.preferredContentSize == folded.leadingRoom)
+    }
+
+    /// A page or a form is centered and dims what is behind it, as sheets do
+    /// on iPad, even while Start stands beside the mark.
+    @available(iOS 27.0, *)
+    @Test func pagesAndFormsAreCenteredAndDim() throws {
+        let (start, below, preferences, above) = try sheets()
         below.preferredPlacement = .trailing
         below.prefersPageSizing = false
         below.widthFollowsPreferredContentSizeWhenEdgeAttached = true
         start.preferredContentSize = CGSize(width: 688, height: 1032)
 
-        above.stand(over: below, in: .regular)
+        above.stand(over: below, as: .page, in: halves)
         #expect(above.preferredPlacement == .automatic)
         #expect(above.prefersPageSizing)
+        #expect(!above.prefersEdgeAttachedInCompactHeight)
         #expect(!above.widthFollowsPreferredContentSizeWhenEdgeAttached)
         #expect(preferences.preferredContentSize == .zero)
         #expect(above.largestUndimmedDetentIdentifier == nil, "A page dims what is behind it, as on iPad.")
+
+        above.stand(over: below, as: .form, in: halves)
+        #expect(above.preferredPlacement == .automatic)
+        #expect(!above.prefersPageSizing)
+        #expect(above.largestUndimmedDetentIdentifier == nil)
     }
 }
 

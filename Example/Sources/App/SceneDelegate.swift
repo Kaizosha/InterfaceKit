@@ -21,6 +21,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         )
         // Launch with `-KeepStatusBarHidden YES` to see an app that never shows the status bar.
         launch.keepsStatusBarHidden = UserDefaults.standard.bool(forKey: "KeepStatusBarHidden")
+        // Where sheets stand above Start, as chosen in Components > Sheet Placement.
+        // UI tests launch with `-ResetPlacement YES` to start from the standard.
+        if UserDefaults.standard.bool(forKey: "ResetPlacement") {
+            ExamplePlacement.sheets = .standard
+            ExamplePlacement.keepsPhonesUpright = false
+        }
+        ExamplePlacement.apply(to: launch)
         launch.onPrimaryAction = { start in
             start.presentInterfaceSheet(root: CatalogViewController())
         }
@@ -29,12 +36,19 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
 
         // Runs each time Start has risen: at launch, and after each replay of the opening.
+        // Launch with `-OpenAtLaunch preferences` or `catalog` to open that sheet the first time.
         var openings = 0
-        launch.onStartShown = { [weak launch] _ in
+        launch.onStartShown = { [weak launch] start in
             openings += 1
             var preferences = KaizoshaExample.start.secondaryAction
             preferences.value = "Opened \(openings)"
             launch?.setSecondaryAction(preferences)
+            guard openings == 1 else { return }
+            switch UserDefaults.standard.string(forKey: "OpenAtLaunch") {
+            case "preferences": launch?.onSecondaryAction?(start)
+            case "catalog": launch?.onPrimaryAction?(start)
+            default: break
+            }
         }
 
         let window = UIWindow(windowScene: scene)

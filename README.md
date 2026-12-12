@@ -20,7 +20,7 @@ In Xcode choose **File › Add Package Dependencies** and enter:
 https://github.com/Kaizosha/KaizoshaInterfaceKit
 ```
 
-Choose version **2.2.0** or later and add the **KaizoshaInterfaceKit** product to your app target.
+Choose version **2.3.0** or later and add the **KaizoshaInterfaceKit** product to your app target.
 
 The repository is private and for Kaizōsha's own apps. Xcode needs a GitHub account with access to the Kaizosha organization (Settings, Accounts) to fetch it.
 
@@ -50,7 +50,28 @@ launch.onSecondaryAction = { start in
 window.rootViewController = launch
 ```
 
-Two arrows meet, then the mark appears with the Start sheet beneath it. In a window wider than it is tall, such as an iPad, an unfolded iPhone Duo or any iPhone in landscape, the sheet stands beside the mark instead (iOS 27 and later). Pulling the sheet down draws the mark into the camera or Dynamic Island when one is showing, and plays the opening again. Dragging the mark stretches it. The mark in Preferences opens Credits when held, and travels into that sheet.
+Two arrows meet, then the mark appears with the Start sheet beneath it. Every device turns from iOS 27: in a window wider than it is tall, on an iPhone, an iPad or an unfolded iPhone Duo, the sheet stands beside the mark instead. Pulling the sheet down draws the mark into the camera or Dynamic Island when one is showing, and plays the opening again. Dragging the mark stretches it. The mark in Preferences opens Credits when held, and travels into that sheet.
+
+### Where sheets stand
+
+Sheets opened above Start follow `launch.sheetPlacement`, one style for each kind of window. The standard needs no code, and opens sheets normally:
+
+| Window | Standard | Looks like |
+|---|---|---|
+| `compact`: an iPhone or a folded iPhone Duo, upright | `.withStart` | Rises from the bottom where Start does, leaving Start its size |
+| `regular`: an iPad or an unfolded iPhone Duo, upright | `.page` | A centered page that dims what is behind it |
+| `beside`: any of them on its side | `.page` | A centered page; on an iPhone it fills the window |
+| `folded`: an iPhone Duo partly folded (iOS 27.1) | `.trailing` | At the right with Start, full height, clear of the fold |
+
+Change one window, or all of them, and the open sheets move at once:
+
+```swift
+launch.sheetPlacement.beside = .trailing     // at the right with Start on its side too
+launch.sheetPlacement = .always(.page)       // a centered page everywhere
+launch.keepsPhonesUpright = true             // an iPhone stays upright
+```
+
+The styles are `.withStart`, `.page`, `.form`, `.leading` and `.trailing`. In the example app, **Browse Components > Sheet Placement** tries each one.
 
 ## What is in the kit
 

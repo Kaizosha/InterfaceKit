@@ -99,6 +99,25 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "2.3.0", sections: [
+                .init(title: "Sheets", features: [
+                    .init(
+                        id: "placement",
+                        title: "Sheets open normally",
+                        detail: "Sheets opened from Start rise from the bottom of an iPhone and open as centered pages on an iPad or an unfolded iPhone Duo, upright or on its side. While an iPhone Duo is partly folded they stand at the right, where Start stands."
+                    ),
+                    .init(
+                        id: "rotation",
+                        title: "Start in every rotation",
+                        detail: "Every device turns from iOS 27. On its side, Start stands beside the mark."
+                    ),
+                    .init(
+                        id: "choices",
+                        title: "Sheet Placement",
+                        detail: "Browse Components, then Sheet Placement, chooses where sheets stand in each kind of window, and whether an iPhone stays upright."
+                    ),
+                ]),
+            ]),
             .init(version: "1.1", sections: [
                 .init(title: "Rows", features: [
                     .init(

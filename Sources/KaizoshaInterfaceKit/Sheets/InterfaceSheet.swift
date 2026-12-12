@@ -129,9 +129,11 @@ public extension UIViewController {
 
     /// Presents a page-sized sheet. `configure` can change detents and dimming.
     ///
-    /// Opened from another kit sheet, it leaves that sheet at its size. In a
-    /// regular-width window (an iPad, an unfolded iPhone Duo) it keeps the page
-    /// style; in a compact one it stands where that sheet stands.
+    /// Opened from another kit sheet, it leaves that sheet at its size and
+    /// stands as `LaunchViewController.sheetPlacement` says for the window:
+    /// by default a normal sheet, rising where Start does on an iPhone and a
+    /// centered page on an iPad, and at the right with Start while the device
+    /// is partly folded.
     func presentInterfaceSheet(
         _ sheet: InterfaceSheet,
         configure: (UISheetPresentationController) -> Void = { _ in },
@@ -145,7 +147,12 @@ public extension UIViewController {
             presentation.detents = [.large()]
             presentation.prefersGrabberVisible = false
             if let below = enclosingInterfaceSheet?.sheetPresentationController {
-                presentation.stand(over: below)
+                if let launch = presentingLaunch {
+                    launch.stand(presentation, over: below)
+                } else {
+                    let window = SheetWindow(view: viewIfLoaded)
+                    presentation.stand(over: below, as: SheetPlacement.standard.style(in: window), in: window)
+                }
             }
             configure(presentation)
         }
@@ -176,32 +183,14 @@ public extension UIViewController {
     }
 }
 
-extension UISheetPresentationController {
-    /// Opens above `below` and leaves it at its size instead of shrinking it
-    /// back. In a regular-width window the sheet keeps the page style, as
-    /// sheets do on iPad, and dims what is behind it; in a compact one it
-    /// stands where `below` stands, at the same edge and width, undimmed.
-    func stand(over below: UISheetPresentationController) {
-        let window = below.containerView?.window ?? below.presentingViewController.viewIfLoaded?.window
-        stand(over: below, in: window?.traitCollection.horizontalSizeClass ?? .compact)
-    }
-
-    func stand(over below: UISheetPresentationController, in sizeClass: UIUserInterfaceSizeClass) {
-        if sizeClass == .regular {
-            if #available(iOS 27.0, *) { preferredPlacement = .automatic }
-            prefersPageSizing = true
-            prefersEdgeAttachedInCompactHeight = false
-            widthFollowsPreferredContentSizeWhenEdgeAttached = false
-            presentedViewController.preferredContentSize = .zero
-        } else {
-            if #available(iOS 27.0, *) { preferredPlacement = below.preferredPlacement }
-            prefersPageSizing = below.prefersPageSizing
-            prefersEdgeAttachedInCompactHeight = below.prefersEdgeAttachedInCompactHeight
-            widthFollowsPreferredContentSizeWhenEdgeAttached = below.widthFollowsPreferredContentSizeWhenEdgeAttached
-            presentedViewController.preferredContentSize = below.widthFollowsPreferredContentSizeWhenEdgeAttached
-                ? below.presentedViewController.preferredContentSize
-                : .zero
+extension UIViewController {
+    /// The opening this controller's sheets were opened above, if any.
+    var presentingLaunch: LaunchViewController? {
+        var candidate = presentingViewController
+        while let controller = candidate {
+            if let launch = controller as? LaunchViewController { return launch }
+            candidate = controller.presentingViewController
         }
-        largestUndimmedDetentIdentifier = sizeClass == .regular ? nil : .large
+        return nil
     }
 }

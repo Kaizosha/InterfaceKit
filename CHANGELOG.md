@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.3.0
+
+Every rotation on every device, sheets that open normally, and one setting for where they stand.
+
+- Every device turns from iOS 27, iPhone included, with Start beside the mark on its side. **New:** `LaunchViewController.keepsPhonesUpright` brings back the 2.2.0 rule, an iPhone upright unless its window is large both ways.
+- Sheets opened above Start open normally: from the bottom of an iPhone, leaving Start its size, and as a centered page on an iPad or an unfolded iPhone Duo, upright or on its side. While an iPhone Duo is partly folded they stand at the right where Start stands, the full height of the window and clear of the fold.
+- **New:** `LaunchViewController.sheetPlacement` says where those sheets stand in each kind of window: `compact`, `regular`, `beside` and `folded`, each `.withStart`, `.page`, `.form`, `.leading` or `.trailing`. `.always(_:)` uses one style everywhere. Open sheets move as soon as it changes, and as the device turns, folds or resizes.
+- The example app's catalog has a Sheet Placement page to try each style and the iPhone upright switch.
+
 ## 2.2.0
 
 An iPhone stays upright, and sheets on iPad keep the page style.
