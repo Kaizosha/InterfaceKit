@@ -127,7 +127,8 @@ import OSLog
         path.translation.height += delta.height
         if followsContact { path.location = sample.point }
         let feedback = path.tracker.feedback(translation: path.translation,
-            velocity: CGSize(width: delta.width / duration, height: delta.height / duration))
+            velocity: CGSize(width: delta.width / duration, height: delta.height / duration),
+            timestamp: sample.timestamp)
         if let feedback, !suppress {
             emit(.init(kind: .texture, intensity: feedback.intensity, location: path.location))
         }

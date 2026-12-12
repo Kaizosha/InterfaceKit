@@ -88,6 +88,12 @@ nonisolated enum KaizoshaLogoDragPolicy {
         return Double(min(max(normalized, -4), 4))
     }
 
+    /// The shortest time between two texture taps. A drag reports every
+    /// frame, 120 times a second on ProMotion, and taps closer than this run
+    /// together on the Taptic Engine or are dropped, so a long quick drag felt
+    /// like it stopped.
+    static let textureFeedbackMinimumInterval: TimeInterval = 0.05
+
     static func textureFeedbackSpacing(velocity: CGSize) -> CGFloat {
         let normalizedSpeed = min(magnitude(of: velocity) / 2_200, 1)
         return 7 + normalizedSpeed * 6

@@ -61,6 +61,7 @@ public final class KaizoshaMarkView: UIView {
     private let host: UIHostingController<Content>
 
     public override init(frame: CGRect) {
+        KaizoshaGlassShaders.prepare()
         model.material.reduceMotion = UIAccessibility.isReduceMotionEnabled
         model.material.reduceTransparency = UIAccessibility.isReduceTransparencyEnabled
         host = UIHostingController(rootView: Content(model: model))

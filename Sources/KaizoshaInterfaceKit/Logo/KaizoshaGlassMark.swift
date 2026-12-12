@@ -85,3 +85,25 @@ struct KaizoshaGlassMark: View {
         )
     }
 }
+
+/// SwiftUI builds a shader the first time it draws with one, and the mark
+/// draws its stretch only once a finger pulls it, so that first drag waited on
+/// the build and lost its opening moments, haptics included. Any mark that is
+/// made builds all three in the background.
+@MainActor enum KaizoshaGlassShaders {
+    private static var isPrepared = false
+
+    static func prepare() {
+        guard !isPrepared else { return }
+        isPrepared = true
+        let library = ShaderLibrary.bundle(.module)
+        let shaders: [(Shader, Shader.UsageType)] = [
+            (library.kaizoshaGlassRefraction(.float2(0, 0), .float2(0, 0), .float(0), .float(0), .float(1)), .layerEffect),
+            (library.kaizoshaElasticWarp(.float2(0, 0), .float2(0, 0), .float(0), .float(0)), .distortionEffect),
+            (library.kaizoshaSingularityWarp(.float2(0, 0), .float(0), .float(0)), .distortionEffect),
+        ]
+        for (shader, usage) in shaders {
+            Task.detached(priority: .utility) { try? await shader.compile(as: usage) }
+        }
+    }
+}

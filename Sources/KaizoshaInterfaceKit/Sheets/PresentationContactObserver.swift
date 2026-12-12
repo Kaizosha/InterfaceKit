@@ -27,7 +27,13 @@ final class PresentationContactObserver: UIGestureRecognizer {
 
     public override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesBegan(touches, with: event)
-        guard trackedTouch == nil, touches.count == 1, let touch = touches.first,
+        // Another finger landing mid-drag, such as a thumb at the edge of the
+        // screen, leaves the drag's texture playing instead of ending it.
+        if trackedTouch != nil {
+            for touch in touches { ignore(touch, for: event) }
+            return
+        }
+        guard touches.count == 1, let touch = touches.first,
               shouldObserve(touch.location(in: view), touch.view) else {
             onEnd(true)
             state = .failed

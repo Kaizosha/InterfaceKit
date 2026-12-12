@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.1
+
+Haptics that keep up with a drag, and Start that follows a half turn.
+
+- The texture as you drag a sheet, the mark or Credits leaves at least 50 milliseconds between taps. A drag reports every frame, up to 120 times a second, and taps that close together run into each other on the Taptic Engine or are dropped, so a long quick drag could feel as if its texture had stopped. A second finger touching the screen during a drag, such as a thumb at its edge, no longer ends the drag's texture.
+- The mark's shaders are built in the background as soon as a mark is made. The first drag of the mark used to wait for them and lose its first moments, haptics included.
+- Turned straight over from one side to the other, an iPhone moves the mark to the side of the Dynamic Island and Start to the other side. A half turn keeps the window's size, so nothing laid Start out again: it stayed over the Dynamic Island, the mark on the wrong side, and pulling Start down there could fail.
+- Upright again after a turn, Start chooses its resting height again instead of keeping the full height it had beside the mark.
+
 ## 2.5.0
 
 Start turns on every device, iPhone included.

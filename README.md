@@ -20,7 +20,7 @@ In Xcode choose **File › Add Package Dependencies** and enter:
 https://github.com/Kaizosha/KaizoshaInterfaceKit
 ```
 
-Choose version **2.5.0** or later and add the **KaizoshaInterfaceKit** product to your app target.
+Choose version **2.5.1** or later and add the **KaizoshaInterfaceKit** product to your app target.
 
 The repository is private and for Kaizōsha's own apps. Xcode needs a GitHub account with access to the Kaizosha organization (Settings, Accounts) to fetch it.
 

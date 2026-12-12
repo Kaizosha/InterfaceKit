@@ -247,6 +247,10 @@ public final class LaunchViewController: UIViewController {
         logo.beginTurn()
         coordinator.animate { [weak self, weak start] _ in
             guard let self, let start else { return }
+            // A half turn, from one side straight over to the other, keeps the
+            // window's size, so nothing would lay it out again; the camera has
+            // moved to the other side all the same.
+            self.view.setNeedsLayout()
             self.view.layoutIfNeeded()
             start.presentationController?.containerView?.layoutIfNeeded()
             self.placeLogo()
@@ -257,6 +261,8 @@ public final class LaunchViewController: UIViewController {
                 ))
         } completion: { [weak self] _ in
             self?.logo.endTurn()
+            // Where the camera is may only be known once the turn is over.
+            self?.view.setNeedsLayout()
         }
     }
 
@@ -278,6 +284,8 @@ public final class LaunchViewController: UIViewController {
                 return min(max(half, start.fittingHeight), context.maximumDetentValue)
             }]
             sheet.largestUndimmedDetentIdentifier = Self.startDetent
+            // Chosen again each time: a size kept from beside the mark is not one of these.
+            sheet.selectedDetentIdentifier = Self.startDetent
         case .beside(let size, let atLeadingEdge):
             if #available(iOS 27.0, *) { sheet.preferredPlacement = atLeadingEdge ? .leading : .trailing }
             sheet.prefersPageSizing = false
@@ -287,6 +295,7 @@ public final class LaunchViewController: UIViewController {
             start.preferredContentSize = size
             sheet.detents = [.large()]
             sheet.largestUndimmedDetentIdentifier = .large
+            sheet.selectedDetentIdentifier = .large
         }
     }
 

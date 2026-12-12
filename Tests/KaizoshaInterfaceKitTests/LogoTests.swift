@@ -47,10 +47,36 @@ struct LogoDragTests {
     @Test func textureArrivesOnlyAfterEnoughTravel() {
         var tracker = KaizoshaLogoHapticTextureTracker()
         tracker.begin()
-        #expect(tracker.feedback(translation: CGSize(width: 2, height: 0), velocity: .zero) == nil)
-        let feedback = tracker.feedback(translation: CGSize(width: 12, height: 0), velocity: .zero)
+        #expect(tracker.feedback(translation: CGSize(width: 2, height: 0), velocity: .zero, timestamp: 0) == nil)
+        let feedback = tracker.feedback(translation: CGSize(width: 12, height: 0), velocity: .zero, timestamp: 0.016)
         #expect(feedback != nil)
         #expect((feedback?.intensity ?? 0) <= 0.54)
+    }
+
+    @Test func textureTapsLeaveRoomBetweenThem() {
+        // A quick drag on ProMotion: 20 points every 1/120 s for half a second.
+        var tracker = KaizoshaLogoHapticTextureTracker()
+        tracker.begin()
+        let velocity = CGSize(width: 0, height: 2_400)
+        var taps: [Double] = []
+        for frame in 1...60 {
+            let time = Double(frame) / 120
+            if tracker.feedback(translation: CGSize(width: 0, height: Double(frame) * 20), velocity: velocity, timestamp: time) != nil {
+                taps.append(time)
+            }
+        }
+        let gaps = zip(taps.dropFirst(), taps).map { $0 - $1 }
+        #expect(taps.count >= 8)
+        #expect(gaps.allSatisfy { $0 >= KaizoshaLogoDragPolicy.textureFeedbackMinimumInterval - 1e-9 })
+        // Slow enough that travel, not time, sets the pace: every 7 points.
+        tracker.begin()
+        var slowTaps = 0
+        for frame in 1...120 {
+            if tracker.feedback(translation: CGSize(width: Double(frame), height: 0), velocity: CGSize(width: 120, height: 0), timestamp: Double(frame) / 120) != nil {
+                slowTaps += 1
+            }
+        }
+        #expect(slowTaps >= 15)
     }
 
     @Test func lightFilterMovesTowardItsTarget() {

@@ -1,9 +1,10 @@
 # What to Test
 
-InterfaceKit 2.5.0: Start turns on every device, iPhone included.
+InterfaceKit 2.5.1: haptics that keep up with a drag, and Start that follows a half turn.
 
-- On an iPhone, turn it on its side: Start should stand beside the mark, the mark on the side where the Dynamic Island is. Turn it the other way round: they should swap sides.
-- Open Preferences, turn the iPhone on its side, then close Preferences: Start should already be beside the mark, and should not turn upright and back.
-- On its side, pull Start down: the mark should be drawn into the Dynamic Island.
-- On an iPhone Duo, folded or open, and on iPad: the same, Start beside the mark on its side.
-- Preferences, then App Version: 2.5.0 should list "Start turns on iPhone".
+- Drag the Start sheet up and down without letting go, slowly and then quickly: the texture should keep playing the whole time, as an even beat, and stop when you let go.
+- Do the same with the mark on Start, with Preferences, and with Credits (hold the mark in Preferences): the texture should keep up there too. Try the very first drag after opening the app.
+- Rest a thumb on the edge of the screen and drag a sheet with another finger: the texture should keep playing.
+- Turn an iPhone on its side, then straight over to the other side: the mark should move to the side of the Dynamic Island and Start to the other side. Pull Start down there: it should leave.
+- Turn it to one side, the other, then upright: Start should rest beneath the mark at its usual height, and pull down to leave.
+- Preferences, then App Version: 2.5.1 should list "Haptics keep up" and "Turned straight over".

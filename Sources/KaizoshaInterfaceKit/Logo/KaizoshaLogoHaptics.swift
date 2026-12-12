@@ -1,4 +1,7 @@
 import UIKit
+#if DEBUG
+import OSLog
+#endif
 
 nonisolated struct KaizoshaLogoHapticTextureFeedback: Equatable {
     let intensity: CGFloat
@@ -9,17 +12,20 @@ nonisolated struct KaizoshaLogoHapticTextureFeedback: Equatable {
 nonisolated struct KaizoshaLogoHapticTextureTracker {
     private var lastTranslation = CGSize.zero
     private var accumulatedTravel: CGFloat = 0
+    private var lastFeedbackTimestamp: TimeInterval?
     private var isTracking = false
 
     mutating func begin() {
         lastTranslation = .zero
         accumulatedTravel = 0
+        lastFeedbackTimestamp = nil
         isTracking = true
     }
 
     mutating func feedback(
         translation: CGSize,
-        velocity: CGSize
+        velocity: CGSize,
+        timestamp: TimeInterval
     ) -> KaizoshaLogoHapticTextureFeedback? {
         if !isTracking {
             begin()
@@ -38,7 +44,14 @@ nonisolated struct KaizoshaLogoHapticTextureTracker {
         guard accumulatedTravel >= spacing else {
             return nil
         }
+        // The travel waits for the next tap rather than piling up behind it.
+        if let lastFeedbackTimestamp,
+            timestamp - lastFeedbackTimestamp < KaizoshaLogoDragPolicy.textureFeedbackMinimumInterval
+        {
+            return nil
+        }
 
+        lastFeedbackTimestamp = timestamp
         accumulatedTravel.formTruncatingRemainder(dividingBy: spacing)
         return KaizoshaLogoHapticTextureFeedback(
             intensity: KaizoshaLogoDragPolicy.textureFeedbackIntensity(
@@ -51,6 +64,7 @@ nonisolated struct KaizoshaLogoHapticTextureTracker {
     mutating func reset() {
         lastTranslation = .zero
         accumulatedTravel = 0
+        lastFeedbackTimestamp = nil
         isTracking = false
     }
 }
@@ -90,7 +104,8 @@ final class KaizoshaLogoHapticDriver {
         guard
             let feedback = textureTracker.feedback(
                 translation: translation,
-                velocity: velocity
+                velocity: velocity,
+                timestamp: CACurrentMediaTime()
             )
         else {
             return
@@ -101,6 +116,7 @@ final class KaizoshaLogoHapticDriver {
             at: resolvedLocation(location)
         )
         textureGenerator?.prepare()
+        trace("texture", intensity: feedback.intensity, played: textureGenerator != nil)
     }
 
     func dragEnded(
@@ -125,6 +141,7 @@ final class KaizoshaLogoHapticDriver {
                 intensity: intensity,
                 at: feedbackLocation
             )
+            trace("release", intensity: intensity, played: releaseGenerator != nil)
         }
 
         cancelDrag()
@@ -139,6 +156,16 @@ final class KaizoshaLogoHapticDriver {
         guard InterfaceHaptics.isEnabled(.logo) else { return }
         ensureFeedbackGenerators()
         launchGenerator?.impactOccurred(intensity: 0.85)
+        trace("credits", intensity: 0.85, played: launchGenerator != nil)
+    }
+
+    private func trace(_ event: String, intensity: CGFloat, played: Bool) {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["KAIZOSHA_PRESENTATION_TRAVEL_TRACE"] == "1" {
+            let message = "surface=logo event=\(event) t=\(ProcessInfo.processInfo.systemUptime) intensity=\(intensity) played=\(played)"
+            Logger(subsystem: "org.kaizosha.InterfaceKit", category: "PresentationTravel").debug("\(message, privacy: .public)")
+        }
+        #endif
     }
 
     func invalidate() {

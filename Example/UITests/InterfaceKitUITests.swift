@@ -180,6 +180,87 @@ final class InterfaceKitUITests: XCTestCase {
         pullStartAway()
     }
 
+    /// Turned on its side and upright again, Start still closes when pulled
+    /// down, however many times it has turned.
+    func testPullingStartAwayAfterTurningBackUpright() throws {
+        try skipUnlessItTurns()
+        XCTAssertTrue(element("start.header").waitForExistence(timeout: 10))
+        let window = app.windows.firstMatch, mark = element("launch.kaizosha"), primary = element("start.primary")
+        defer { XCUIDevice.shared.orientation = .portrait }
+        // On one side, on the other, and turned straight over from one side to the other first.
+        let journeys: [[UIDeviceOrientation]] = [[.landscapeLeft], [.landscapeRight], [.landscapeLeft, .landscapeRight], [.landscapeRight, .landscapeLeft]]
+        for journey in journeys {
+            for orientation in journey {
+                XCUIDevice.shared.orientation = orientation
+                wait(for: [expectation(for: NSPredicate { _, _ in window.frame.width > window.frame.height }, evaluatedWith: nil)],
+                     timeout: 10)
+                // A half turn keeps the window's size, so give it time to finish.
+                sleep(1)
+            }
+            XCUIDevice.shared.orientation = .portrait
+            wait(for: [expectation(for: NSPredicate { _, _ in
+                window.frame.height > window.frame.width && mark.frame.maxY < primary.frame.minY && primary.isHittable
+            }, evaluatedWith: nil)], timeout: 10)
+            pullStartAway()
+        }
+        // A quick wobble: back upright before the turn to the side has finished.
+        XCUIDevice.shared.orientation = .landscapeRight
+        XCUIDevice.shared.orientation = .portrait
+        wait(for: [expectation(for: NSPredicate { _, _ in
+            window.frame.height > window.frame.width && mark.frame.maxY < primary.frame.minY && primary.isHittable
+        }, evaluatedWith: nil)], timeout: 10)
+        sleep(1)
+        pullStartAway()
+    }
+
+    /// On an iPhone on its side, the mark stands on the side of the Dynamic
+    /// Island and Start on the other, however the iPhone was turned there:
+    /// from upright, or straight over from the other side.
+    func testMarkStandsBesideTheDynamicIsland() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .phone, "An iPad has no Dynamic Island.")
+        try skipUnlessItTurns()
+        XCTAssertTrue(element("start.primary").waitForExistence(timeout: 10))
+        let window = app.windows.firstMatch, mark = element("launch.kaizosha"), primary = element("start.primary")
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let turns: [UIDeviceOrientation] = [.landscapeLeft, .landscapeRight, .landscapeLeft, .portrait, .landscapeRight, .portrait, .landscapeLeft]
+        for orientation in turns {
+            XCUIDevice.shared.orientation = orientation
+            let placed: NSPredicate
+            switch orientation {
+            // Turned left, the Dynamic Island is on the left; turned right, on the right.
+            case .landscapeLeft:
+                placed = NSPredicate { _, _ in
+                    window.frame.width > window.frame.height && mark.frame.maxX < primary.frame.minX && primary.isHittable
+                }
+            case .landscapeRight:
+                placed = NSPredicate { _, _ in
+                    window.frame.width > window.frame.height && mark.frame.minX > primary.frame.maxX && primary.isHittable
+                }
+            default:
+                placed = NSPredicate { _, _ in window.frame.height > window.frame.width && mark.frame.maxY < primary.frame.minY }
+            }
+            wait(for: [expectation(for: placed, evaluatedWith: nil)], timeout: 10)
+            // It stays there once the turn has settled.
+            sleep(1)
+            XCTAssertTrue(placed.evaluate(with: nil), "The mark moved off the Dynamic Island's side after turning \(orientation.rawValue).")
+            attachScreenshot("Turned \(orientation.rawValue)")
+        }
+    }
+
+    /// On its side, pulling Start away closes it too, with the mark beside it.
+    func testPullingStartAwayOnEachSide() throws {
+        try skipUnlessItTurns()
+        XCTAssertTrue(element("start.header").waitForExistence(timeout: 10))
+        let window = app.windows.firstMatch
+        defer { XCUIDevice.shared.orientation = .portrait }
+        for orientation in [UIDeviceOrientation.landscapeRight, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            wait(for: [expectation(for: NSPredicate { _, _ in window.frame.width > window.frame.height }, evaluatedWith: nil)],
+                 timeout: 10)
+            pullStartAway()
+        }
+    }
+
     private func pullStartAway() {
         let openings = openingCount
         XCTAssertGreaterThan(openings, 0)
@@ -218,7 +299,7 @@ final class InterfaceKitUITests: XCTestCase {
         element("help.close").tap()
 
         tapWhenReady("catalog.version")
-        XCTAssertTrue(element("version.feature.turns").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("version.feature.texture").waitForExistence(timeout: 5))
         XCTAssertTrue(element("version.build").exists)
         attachScreenshot("App Version")
         element("version.close").tap()

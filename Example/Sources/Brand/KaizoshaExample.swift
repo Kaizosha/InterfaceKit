@@ -99,6 +99,22 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "2.5.1", sections: [
+                .init(title: "Haptics", features: [
+                    .init(
+                        id: "texture",
+                        title: "Haptics keep up",
+                        detail: "Drag a sheet or the mark as fast as you like and the texture keeps its beat to the end, from the very first drag, also with a thumb resting on the screen."
+                    ),
+                ]),
+                .init(title: "Start", features: [
+                    .init(
+                        id: "halfturn",
+                        title: "Turned straight over",
+                        detail: "Turn an iPhone from one side straight over to the other: the mark moves to the side of the Dynamic Island and Start to the other side, and Start still pulls away."
+                    ),
+                ]),
+            ]),
             .init(version: "2.5.0", sections: [
                 .init(title: "Start", features: [
                     .init(
