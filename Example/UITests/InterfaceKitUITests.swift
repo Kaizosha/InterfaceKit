@@ -9,7 +9,8 @@ final class InterfaceKitUITests: XCTestCase {
         continueAfterFailure = false
         // Each test starts from the standard sheet placement, whatever an earlier one chose.
         app.launchArguments += ["-ResetPlacement", "YES"]
-        if name.contains("CanStayUpright") { app.launchArguments += ["-KeepPhonesUpright", "YES"] }
+        // These turn Start itself on its side, which an iPhone does only when asked to.
+        if name.contains("Landscape") || name.contains("PlacementChoices") { app.launchArguments += ["-KeepPhonesUpright", "NO"] }
         app.launch()
     }
 
@@ -34,9 +35,12 @@ final class InterfaceKitUITests: XCTestCase {
         XCTAssertTrue(element("start.primary").isHittable)
     }
 
-    /// Asked to, an iPhone keeps the opening upright when it is turned on its side.
-    func testIPhoneCanStayUpright() throws {
-        try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .phone, "Only an iPhone stays upright.")
+    /// An iPhone keeps Start upright when it is turned on its side, but a
+    /// sheet opened above Start turns with it, and Start is upright again
+    /// once the sheet closes.
+    func testIPhoneKeepsStartUprightAndTurnsForSheets() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .phone, "Only an iPhone keeps Start upright.")
+        try skipUnlessItTurns()
         let window = app.windows.firstMatch
         XCTAssertTrue(element("start.primary").waitForExistence(timeout: 10))
         let size = window.frame.size
@@ -47,6 +51,19 @@ final class InterfaceKitUITests: XCTestCase {
         turned.isInverted = true
         wait(for: [turned], timeout: 3)
         XCTAssertLessThan(element("launch.kaizosha").frame.maxY, element("start.primary").frame.minY)
+
+        element("start.secondary").tap()
+        XCTAssertTrue(element("preferences.status").waitForExistence(timeout: 5))
+        let sheetTurned = expectation(for: NSPredicate { _, _ in window.frame.width > window.frame.height }, evaluatedWith: nil)
+        wait(for: [sheetTurned], timeout: 10)
+        attachScreenshot("Preferences on Its Side")
+        element("preferences.close").tap()
+        let mark = element("launch.kaizosha"), primary = element("start.primary")
+        let upright = expectation(for: NSPredicate { _, _ in
+            window.frame.height > window.frame.width && mark.frame.maxY < primary.frame.minY
+        }, evaluatedWith: nil)
+        wait(for: [upright], timeout: 10)
+        attachScreenshot("Start Upright Again")
     }
 
     /// Turned on its side, the window shows Start beside the mark with its words at the top.
@@ -205,7 +222,7 @@ final class InterfaceKitUITests: XCTestCase {
         element("help.close").tap()
 
         tapWhenReady("catalog.version")
-        XCTAssertTrue(element("version.feature.placement").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("version.feature.upright").waitForExistence(timeout: 5))
         XCTAssertTrue(element("version.build").exists)
         attachScreenshot("App Version")
         element("version.close").tap()

@@ -75,7 +75,71 @@ final class KaizoshaMarkHandoff {
         }
     }
 
-    /// Puts both marks back at once, for a dismissal that is dragged rather than animated.
+    /// Carries the mark home with the Credits sheet while it is dragged away:
+    /// the further the sheet is pulled, the nearer the mark is to the place it
+    /// was pressed. Letting go flies it the rest of the way, or back into the
+    /// sheet when the sheet springs back up.
+    func follow(_ sheet: UIView, through coordinator: any UIViewControllerTransitionCoordinator) {
+        guard isOpen, !UIAccessibility.isReduceMotionEnabled,
+              let source, let destination, let window = destination.window ?? source.window,
+              let start = Self.center(of: destination, in: window),
+              let restingTop = Self.frame(of: sheet, in: window)?.minY else {
+            restore()
+            return
+        }
+        animation?.cancel()
+        animation = nil
+        clearTraveller()
+        let traveller = makeTraveller(like: destination, at: start, in: window)
+        destination.alpha = 0
+        source.alpha = 0
+
+        // The sheet leaves through the bottom of the window.
+        let travel = max(window.bounds.height - restingTop, 1)
+        var home = Self.center(of: source, in: window) ?? start
+        var inSheet = start
+        var release: (springsBack: Bool, from: CGPoint)?
+        var releasedAt: CFTimeInterval?
+        coordinator.notifyWhenInteractionChanges { context in
+            release = (context.isCancelled, traveller.center)
+        }
+        coordinator.animate(alongsideTransition: nil) { context in
+            if release == nil { release = (context.isCancelled, traveller.center) }
+        }
+        let duration = 0.4
+        let curve = MotionCurve.bezier(0.4, 0, 0.2, 1)
+        let animation = FrameAnimation { [self, weak sheet, weak source, weak destination, weak window] elapsed in
+            guard let window else { self.restore(); return true }
+            if let source, let point = Self.center(of: source, in: window) { home = point }
+            if let destination, let point = Self.center(of: destination, in: window) { inSheet = point }
+            guard let release else {
+                let top = sheet.flatMap { Self.frame(of: $0, in: window)?.minY } ?? restingTop
+                let pulled = min(max((top - restingTop) / travel, 0), 1)
+                // The opening flight's curve, run by the finger instead of the clock.
+                traveller.center = Self.point(from: inSheet, to: home, progress: curve(Double(pulled)))
+                return false
+            }
+            let began = releasedAt ?? elapsed
+            releasedAt = began
+            let time = elapsed - began
+            let end = release.springsBack ? inSheet : home
+            traveller.center = Self.point(from: release.from, to: end, progress: curve(min(time / duration, 1)))
+            guard time >= duration else { return false }
+            if release.springsBack {
+                destination?.alpha = 1
+            } else {
+                self.isOpen = false
+                source?.alpha = 1
+            }
+            self.animation = nil
+            self.retire(traveller)
+            return true
+        }
+        self.animation = animation
+        animation.start()
+    }
+
+    /// Puts both marks back at once, for a dismissal with no animation.
     func restore() {
         isOpen = false
         animation?.cancel()
@@ -139,6 +203,16 @@ final class KaizoshaMarkHandoff {
             if point.x.isFinite, point.y.isFinite { return point }
         }
         return mark.convert(middle, to: window)
+    }
+
+    /// Where a view is drawn right now, in the window's coordinates.
+    private static func frame(of view: UIView, in window: UIWindow) -> CGRect? {
+        guard view.window === window else { return nil }
+        if let visual = view.layer.presentation(), let visualWindow = window.layer.presentation() {
+            let frame = visual.convert(visual.bounds, to: visualWindow)
+            if frame.minY.isFinite, frame.height.isFinite { return frame }
+        }
+        return view.convert(view.bounds, to: window)
     }
 
     private static func point(from start: CGPoint, to end: CGPoint, progress: Double) -> CGPoint {

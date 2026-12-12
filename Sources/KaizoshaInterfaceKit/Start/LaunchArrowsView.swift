@@ -77,8 +77,7 @@ final class LaunchArrowsView: UIView {
                 progress: progress,
                 viewport: bounds.size,
                 arrowSize: size,
-                meetHorizontalOffset: title.scaledValue(for: LaunchArrowGeometry.meetHorizontalOffset),
-                meetVerticalOffset: title.scaledValue(for: LaunchArrowGeometry.meetVerticalOffset)
+                meetDistance: title.scaledValue(for: LaunchArrowGeometry.meetDistance)
             )
             arrow.transform = .identity
             arrow.bounds = CGRect(x: 0, y: 0, width: size, height: size)

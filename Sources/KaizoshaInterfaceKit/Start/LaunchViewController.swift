@@ -62,10 +62,13 @@ public final class LaunchViewController: UIViewController {
         }
     }
 
-    /// Keeps an iPhone upright when it is turned, unless its window is large
-    /// both ways, as an unfolded iPhone Duo's is. Off by default: from iOS 27
-    /// every iPhone turns, with Start beside the mark on its side.
-    public var keepsPhonesUpright = false {
+    /// Keeps the opening and Start upright on an iPhone when it is turned.
+    /// The sheets opened above Start still turn with it; once the last one
+    /// closes, the iPhone turns Start upright again. A window large both ways,
+    /// as an unfolded iPhone Duo's is, always turns, and so does an iPad. On
+    /// by default; turn it off to let Start stand beside the mark on an iPhone
+    /// held on its side, from iOS 27.
+    public var keepsPhonesUpright = true {
         didSet {
             guard keepsPhonesUpright != oldValue else { return }
             viewIfLoaded?.setNeedsLayout()
@@ -90,6 +93,8 @@ public final class LaunchViewController: UIViewController {
             self.start?.isCovered = covered
             self.setNeedsStatusBarAppearanceUpdate()
         }
+        // A sheet above Start may turn when Start itself may not.
+        if !turnsOnItsSide { setNeedsUpdateOfSupportedInterfaceOrientations() }
     }
 
     public override func viewDidLoad() {
@@ -202,13 +207,14 @@ public final class LaunchViewController: UIViewController {
         return view.reservedRegions(kind: .division).map(\.frame).first { $0.height > $0.width }
     }
 
-    /// List every orientation in the app's Info.plist; this narrows them. An
-    /// iPhone turns from iOS 27, where Start can stand beside the mark, and
-    /// stays upright before that. With `keepsPhonesUpright` on it turns only
-    /// while its window is large both ways, as an unfolded iPhone Duo's is.
+    /// List every orientation in the app's Info.plist; this narrows them. With
+    /// `keepsPhonesUpright` on, an iPhone keeps the opening and Start upright
+    /// and turns while a sheet is open above Start, or while its window is
+    /// large both ways, as an unfolded iPhone Duo's is. Before iOS 27, where
+    /// Start cannot stand beside the mark, an iPhone turns only for a sheet.
     public override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
         guard traitCollection.userInterfaceIdiom == .phone else { return super.supportedInterfaceOrientations }
-        return turnsOnItsSide ? super.supportedInterfaceOrientations : .portrait
+        return turnsOnItsSide || startIsCovered ? super.supportedInterfaceOrientations : .portrait
     }
 
     private var turnsOnItsSide = false

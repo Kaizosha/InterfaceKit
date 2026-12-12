@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.4.0
+
+Start stays upright on iPhone, arrows on one line, the mark follows a drag, and sheet taps that always play.
+
+- An iPhone keeps the opening and Start upright again, and now lets the sheets opened above Start turn with it: Preferences turns on its side, and Start is upright again once it closes. An iPad and an unfolded iPhone Duo still turn, Start beside the mark on their side. `keepsPhonesUpright` is now on by default; turn it off for the 2.3.0 behavior.
+- The launch arrows travel along the window's diagonal and meet at its center, so the two arrows and the corners they come from are on one line in a window of any shape, upright or on its side. They used to meet at a fixed offset, which was on the diagonal only on an upright iPhone.
+- Dragging Credits away carries the mark home with the finger, the further the sheet is pulled the nearer it is to the place it was pressed. Letting go flies it the rest of the way, or back into the sheet if the sheet springs back. It used to jump home as soon as the drag began.
+- The light tap as a kit sheet opens or closes comes from a generator that belongs to the window and stays prepared, instead of one made on the spot with no view, which could play late or not at all. Closing taps as the sheet starts to leave, or as the finger lets go of a drag that carries it off, instead of after it has gone; a drag that springs back plays nothing, and sheets that close together tap once.
+- The example app's Preferences has a Sheet Style page that opens Preferences in each of UIKit's presentation styles, to compare them on iPad.
+
 ## 2.3.0
 
 Every rotation on every device, sheets that open normally, and one setting for where they stand.

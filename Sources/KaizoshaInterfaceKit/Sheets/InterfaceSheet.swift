@@ -1,4 +1,7 @@
 import UIKit
+#if DEBUG
+import OSLog
+#endif
 
 /// What every kit sheet shares: page sizing, a light tap as it opens and
 /// closes, travel haptics while it is dragged, and a callback once it is gone.
@@ -7,6 +10,10 @@ public final class SheetBehavior: NSObject {
     var onDismissed: (() -> Void)?
     /// Called when another sheet covers this one, and again when it is uncovered.
     var onCoveredChange: ((Bool) -> Void)?
+    /// Whether closing the sheet plays a light tap, as every sheet opened with
+    /// `presentInterfaceSheet` does.
+    var tapsWhenClosing = false
+    private var tappedForClosing = false
 
     private let travelObserver = PresentationTravelObserver(surface: .sheet)
     private weak var controller: UIViewController?
@@ -36,6 +43,26 @@ public final class SheetBehavior: NSObject {
             center.addObserver(self, selector: #selector(updateTravelObservation), name: name, object: nil)
         }
         updateTravelObservation()
+    }
+
+    /// Call from `viewWillDisappear`. The closing tap plays as the sheet
+    /// starts to leave, or, when it is dragged away, as the finger lets go of
+    /// a drag that carries it off. A drag that springs back plays nothing.
+    public func viewWillDisappear(animated: Bool) {
+        guard tapsWhenClosing, animated, !tappedForClosing, let controller, controller.isBeingDismissed else { return }
+        guard let coordinator = controller.transitionCoordinator, coordinator.isInteractive else {
+            tapForClosing()
+            return
+        }
+        coordinator.notifyWhenInteractionChanges { [weak self] context in
+            if !context.isCancelled { self?.tapForClosing() }
+        }
+    }
+
+    private func tapForClosing() {
+        guard !tappedForClosing else { return }
+        tappedForClosing = true
+        Self.playTransitionFeedback(in: controller?.viewIfLoaded?.window, closing: true)
     }
 
     /// Call from `viewDidDisappear`.
@@ -70,10 +97,33 @@ public final class SheetBehavior: NSObject {
             && UIApplication.shared.applicationState == .active
     }
 
-    static func playTransitionFeedback() {
-        guard !UIAccessibility.isReduceMotionEnabled, InterfaceHaptics.isEnabled(.sheets) else { return }
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    /// A light tap as a sheet opens or closes. It comes from a generator that
+    /// belongs to the window and is prepared again after every tap, so the next
+    /// one plays at once; a generator made on the spot, with no view, can play
+    /// late or not at all.
+    static func playTransitionFeedback(in window: UIWindow?, closing: Bool) {
+        guard let window, !UIAccessibility.isReduceMotionEnabled, InterfaceHaptics.isEnabled(.sheets) else { return }
+        // Sheets that open or close together, as when everything above Start closes at once, tap once.
+        let now = ProcessInfo.processInfo.systemUptime
+        if let last = lastTap, last.window == ObjectIdentifier(window), now - last.time < 0.1 { return }
+        lastTap = (ObjectIdentifier(window), now)
+        let generator = tapGenerators.object(forKey: window) ?? {
+            let generator = UIImpactFeedbackGenerator(style: .light, view: window)
+            tapGenerators.setObject(generator, forKey: window)
+            return generator
+        }()
+        generator.impactOccurred()
+        generator.prepare()
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["KAIZOSHA_PRESENTATION_TRAVEL_TRACE"] == "1" {
+            let message = "surface=sheet event=\(closing ? "closing-tap" : "opening-tap") t=\(ProcessInfo.processInfo.systemUptime) intensity=1 x=0 y=0"
+            Logger(subsystem: "org.kaizosha.InterfaceKit", category: "PresentationTravel").debug("\(message, privacy: .public)")
+        }
+        #endif
     }
+
+    private static let tapGenerators = NSMapTable<UIWindow, UIImpactFeedbackGenerator>.weakToStrongObjects()
+    private static var lastTap: (window: ObjectIdentifier, time: TimeInterval)?
 }
 
 @MainActor
@@ -92,6 +142,11 @@ open class SheetViewController: UIViewController, InterfaceSheet {
         sheetBehavior.install()
     }
 
+    open override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        sheetBehavior.viewWillDisappear(animated: animated)
+    }
+
     open override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
         sheetBehavior.viewDidDisappear()
@@ -108,6 +163,11 @@ public final class SheetNavigationController: UINavigationController, InterfaceS
     public override func viewDidLoad() {
         super.viewDidLoad()
         sheetBehavior.install()
+    }
+
+    public override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        sheetBehavior.viewWillDisappear(animated: animated)
     }
 
     public override func viewDidDisappear(_ animated: Bool) {
@@ -158,12 +218,12 @@ public extension UIViewController {
         }
         let presenter = enclosingInterfaceSheet
         presenter?.sheetBehavior.setCovered(true)
+        sheet.sheetBehavior.tapsWhenClosing = true
         sheet.sheetBehavior.onDismissed = { [weak presenter] in
-            SheetBehavior.playTransitionFeedback()
             presenter?.sheetBehavior.setCovered(false)
             onDismiss?()
         }
-        SheetBehavior.playTransitionFeedback()
+        SheetBehavior.playTransitionFeedback(in: viewIfLoaded?.window, closing: false)
         present(sheet, animated: true)
     }
 

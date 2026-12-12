@@ -99,6 +99,37 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "2.4.0", sections: [
+                .init(title: "Start", features: [
+                    .init(
+                        id: "upright",
+                        title: "Start stays upright on iPhone",
+                        detail: "An iPhone keeps Start upright, while Preferences and the other sheets turn with it. An iPad and an unfolded iPhone Duo still turn."
+                    ),
+                    .init(
+                        id: "arrows",
+                        title: "Arrows on one line",
+                        detail: "The opening's arrows travel along the diagonal from corner to corner and meet in the middle, upright or on its side."
+                    ),
+                ]),
+                .init(title: "Sheets", features: [
+                    .init(
+                        id: "credits",
+                        title: "The mark follows a drag",
+                        detail: "Drag Credits away and the mark travels home with your finger."
+                    ),
+                    .init(
+                        id: "taps",
+                        title: "Steadier sheet taps",
+                        detail: "The tap as a sheet opens or closes always plays, and plays as you let go of a sheet you drag away."
+                    ),
+                    .init(
+                        id: "styles",
+                        title: "Sheet Style",
+                        detail: "Preferences, then Sheet Style, opens Preferences in each of UIKit's presentation styles."
+                    ),
+                ]),
+            ]),
             .init(version: "2.3.0", sections: [
                 .init(title: "Sheets", features: [
                     .init(

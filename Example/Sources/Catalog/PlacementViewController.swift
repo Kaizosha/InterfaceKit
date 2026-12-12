@@ -2,7 +2,7 @@ import KaizoshaInterfaceKit
 import UIKit
 
 /// Where the sheets above Start stand in each kind of window, and whether an
-/// iPhone stays upright. The open sheets move as soon as a choice changes, and the
+/// iPhone keeps Start upright. The open sheets move as soon as a choice changes, and the
 /// choices are kept for the next launch.
 final class PlacementViewController: SettingsPageViewController {
     private lazy var compactRow = GlassRowButton(title: "Compact Window", destination: .menu, identifier: "placement.compact")
@@ -10,7 +10,7 @@ final class PlacementViewController: SettingsPageViewController {
     private lazy var besideRow = GlassRowButton(title: "On Its Side", destination: .menu, identifier: "placement.beside")
     private lazy var foldedRow = GlassRowButton(title: "Partly Folded", destination: .menu, identifier: "placement.folded")
     private lazy var presetRow = GlassRowButton(title: "Use", destination: .menu, identifier: "placement.preset")
-    private lazy var uprightRow = GlassSwitchRow(title: "Keep iPhone Upright", identifier: "placement.upright") { [weak self] isOn in
+    private lazy var uprightRow = GlassSwitchRow(title: "Keep Start Upright on iPhone", identifier: "placement.upright") { [weak self] isOn in
         ExamplePlacement.keepsPhonesUpright = isOn
         self?.apply()
     }
@@ -32,7 +32,7 @@ final class PlacementViewController: SettingsPageViewController {
         ))
         contentStack.addArrangedSubview(SettingsSectionView(
             title: "Turning",
-            footer: "Every device turns from iOS 27, with Start beside the mark on its side. Turn this on to keep an iPhone upright unless its window is large both ways, as an unfolded iPhone Duo's is.",
+            footer: "On by default: an iPhone keeps the opening and Start upright, while the sheets opened above Start turn with it. An iPad and an unfolded iPhone Duo always turn. Turn this off to let Start stand beside the mark on an iPhone held on its side, from iOS 27.",
             rows: [uprightRow]
         ))
         contentStack.addArrangedSubview(SettingsSectionView(title: "Try It", rows: [
@@ -108,7 +108,8 @@ enum ExamplePlacement {
     }
 
     static var keepsPhonesUpright: Bool {
-        get { defaults.bool(forKey: "KeepPhonesUpright") }
+        // On unless chosen otherwise; a launch argument arrives as the text YES or NO.
+        get { defaults.object(forKey: "KeepPhonesUpright") == nil || defaults.bool(forKey: "KeepPhonesUpright") }
         set { defaults.set(newValue, forKey: "KeepPhonesUpright") }
     }
 

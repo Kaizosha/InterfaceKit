@@ -98,9 +98,16 @@ public final class CreditsViewController: UIViewController {
 
     public override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
-        guard (navigationController ?? self).isBeingDismissed else { return }
-        // A dragged dismissal can stop anywhere, so only an animated one carries the mark back.
-        if animated, transitionCoordinator?.isInteractive != true { handoff?.close() } else { handoff?.restore() }
+        let sheet = navigationController ?? self
+        guard sheet.isBeingDismissed else { return }
+        // Dragged away, the mark follows the finger home; closed, it flies there.
+        if animated, let coordinator = transitionCoordinator, coordinator.isInteractive {
+            handoff?.follow(sheet.view, through: coordinator)
+        } else if animated {
+            handoff?.close()
+        } else {
+            handoff?.restore()
+        }
     }
 
     private func applyText() {

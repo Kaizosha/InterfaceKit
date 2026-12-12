@@ -4,6 +4,13 @@ import Testing
 import UIKit
 @testable import KaizoshaInterfaceKit
 
+/// Upright and on its side, on iPhone, iPad and an unfolded iPhone Duo.
+private let arrowWindows: [CGSize] = [
+    CGSize(width: 402, height: 874), CGSize(width: 874, height: 402),
+    CGSize(width: 1032, height: 1376), CGSize(width: 1376, height: 1032),
+    CGSize(width: 744, height: 1133), CGSize(width: 900, height: 900),
+]
+
 @Suite("Start motion")
 struct StartMotionTests {
     private static let resting = KaizoshaLaunchLogoMotionPolicy.restingCenter(aboveSheetAt: 440, windowWidth: 402)
@@ -104,32 +111,41 @@ struct StartMotionTests {
         ) == nil)
     }
 
-    @Test func arrowsMeetBesideTheCenter() {
-        let viewport = CGSize(width: 402, height: 874)
-        let upper = LaunchArrowGeometry.placement(
-            direction: 1, progress: 1, viewport: viewport, arrowSize: 45, meetHorizontalOffset: 22, meetVerticalOffset: 50
-        )
-        let lower = LaunchArrowGeometry.placement(
-            direction: -1, progress: 1, viewport: viewport, arrowSize: 45, meetHorizontalOffset: 22, meetVerticalOffset: 50
-        )
-        #expect(abs(upper.x - 22) < 0.001 && abs(upper.y + 50) < 0.001)
-        #expect(abs(lower.x + upper.x) < 0.001 && abs(lower.y + upper.y) < 0.001)
+    @Test(arguments: arrowWindows) func arrowsTravelTheDiagonalFromCornerToCorner(window: CGSize) {
+        let corner = CGPoint(x: window.width / 2, y: -window.height / 2)
+        for progress in stride(from: CGFloat(0), through: 1, by: 0.25) {
+            let upper = LaunchArrowGeometry.placement(direction: 1, progress: progress, viewport: window, arrowSize: 45, meetDistance: 55)
+            let lower = LaunchArrowGeometry.placement(direction: -1, progress: progress, viewport: window, arrowSize: 45, meetDistance: 55)
+            // Both arrows lie on the line through the center and the top trailing corner.
+            #expect(abs(upper.x * corner.y - upper.y * corner.x) < 0.001)
+            #expect(abs(lower.x * corner.y - lower.y * corner.x) < 0.001)
+            // Opposite each other, the same distance from the center.
+            #expect(abs(lower.x + upper.x) < 0.001 && abs(lower.y + upper.y) < 0.001)
+            // Each points along that line: a 45° symbol turned onto this diagonal.
+            #expect(abs(.pi / 4 - upper.rotation - atan2(window.height, window.width)) < 0.001)
+        }
     }
 
-    @Test func arrowsStartOffScreen() {
-        let viewport = CGSize(width: 402, height: 874)
-        let start = LaunchArrowGeometry.placement(
-            direction: 1, progress: 0, viewport: viewport, arrowSize: 45, meetHorizontalOffset: 22, meetVerticalOffset: 50
-        )
-        #expect(start.x > viewport.width / 2)
-        #expect(start.y < -viewport.height / 2)
+    @Test(arguments: arrowWindows) func arrowsMeetAtTheCenter(window: CGSize) {
+        let upper = LaunchArrowGeometry.placement(direction: 1, progress: 1, viewport: window, arrowSize: 45, meetDistance: 55)
+        #expect(abs(hypot(upper.x, upper.y) - 55) < 0.001)
+        #expect(upper.x > 0 && upper.y < 0)
+    }
+
+    @Test(arguments: arrowWindows) func arrowsStartOffScreen(window: CGSize) {
+        let start = LaunchArrowGeometry.placement(direction: 1, progress: 0, viewport: window, arrowSize: 45, meetDistance: 55)
+        // Past the corner along the diagonal far enough that no part of a 45-point arrow shows.
+        let pastCorner = max(start.x - window.width / 2, -start.y - window.height / 2)
+        #expect(pastCorner >= 45 / 2.0.squareRoot() - 0.001)
     }
 
     @Test func arrowGeometryStaysFiniteInATinyWindow() {
-        let placement = LaunchArrowGeometry.placement(
-            direction: 1, progress: 0.5, viewport: CGSize(width: 10, height: 10), arrowSize: 45, meetHorizontalOffset: 22, meetVerticalOffset: 50
-        )
-        #expect(placement.x.isFinite && placement.y.isFinite && placement.rotation.isFinite)
+        for window in [CGSize(width: 10, height: 10), .zero] {
+            let placement = LaunchArrowGeometry.placement(
+                direction: 1, progress: 0.5, viewport: window, arrowSize: 45, meetDistance: 55
+            )
+            #expect(placement.x.isFinite && placement.y.isFinite && placement.rotation.isFinite)
+        }
     }
 
     @Test func launchHapticStopsBeforeTheArrowsMeet() throws {

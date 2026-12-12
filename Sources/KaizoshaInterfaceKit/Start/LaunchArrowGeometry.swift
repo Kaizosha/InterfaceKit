@@ -2,11 +2,14 @@ import CoreGraphics
 import Foundation
 
 /// Where one launch arrow sits as the pair travels in from opposite corners
-/// and meets beside the center of the window.
+/// and meets at the center of the window. Both travel along the window's
+/// diagonal, from the top trailing corner and the bottom leading corner, so
+/// the two arrows and the corners stay on one straight line in a window of
+/// any shape, upright or on its side.
 nonisolated enum LaunchArrowGeometry {
     static let arrowSize: CGFloat = 45
-    static let meetHorizontalOffset: CGFloat = 22
-    static let meetVerticalOffset: CGFloat = 50
+    /// How far from the center each arrow stops.
+    static let meetDistance: CGFloat = 55
 
     struct Placement: Equatable {
         /// Offset from the center of the window.
@@ -23,19 +26,23 @@ nonisolated enum LaunchArrowGeometry {
         progress: CGFloat,
         viewport: CGSize,
         arrowSize: CGFloat,
-        meetHorizontalOffset: CGFloat,
-        meetVerticalOffset: CGFloat
+        meetDistance: CGFloat
     ) -> Placement {
-        let horizontalTravel = viewport.width / 2 - meetHorizontalOffset
-        let verticalTravel = viewport.height / 2 - meetVerticalOffset
-        // A window smaller than the meeting point has no travel; keep the geometry finite.
-        let offscreenScale = 1 + arrowSize * 0.75 / max(min(horizontalTravel, verticalTravel), 1)
-        let startHorizontalOffset = meetHorizontalOffset + horizontalTravel * offscreenScale
-        let startVerticalOffset = meetVerticalOffset + verticalTravel * offscreenScale
+        let halfWidth = max(viewport.width, 0) / 2
+        let halfHeight = max(viewport.height, 0) / 2
+        let corner = hypot(halfWidth, halfHeight)
+        // An empty window has no diagonal; keep the geometry finite.
+        guard corner > 0 else { return Placement(x: 0, y: 0, rotation: 0) }
+        let along = (x: halfWidth / corner, y: halfHeight / corner)
+        // Past the corner by the arrow's size, so it begins wholly off screen.
+        let start = corner + arrowSize
+        let meet = min(meetDistance, corner)
+        let distance = start + (meet - start) * progress
         return Placement(
-            x: direction * (startHorizontalOffset + (meetHorizontalOffset - startHorizontalOffset) * progress),
-            y: -direction * (startVerticalOffset + (meetVerticalOffset - startVerticalOffset) * progress),
-            rotation: .pi / 4 - atan2(verticalTravel, horizontalTravel)
+            x: direction * along.x * distance,
+            y: -direction * along.y * distance,
+            // The symbols point at 45°; turn them onto this window's diagonal.
+            rotation: .pi / 4 - atan2(halfHeight, halfWidth)
         )
     }
 }
