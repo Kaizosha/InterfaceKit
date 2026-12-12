@@ -26,14 +26,14 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         if UserDefaults.standard.bool(forKey: "ResetPlacement") {
             ExamplePlacement.sheets = .standard
             ExamplePlacement.keepsPhonesUpright = false
+            ExampleSheetStyle.chosen = .standard
         }
         ExamplePlacement.apply(to: launch)
         launch.onPrimaryAction = { start in
             start.presentInterfaceSheet(root: CatalogViewController())
         }
-        launch.onSecondaryAction = { start in
-            start.presentInterfaceSheet(root: PreferencesViewController(content: KaizoshaExample.preferences()))
-        }
+        // Preferences opens in the style chosen in Preferences > Sheet Style.
+        launch.onSecondaryAction = { start in ExampleSheetStyle.presentPreferences(from: start) }
 
         // Runs each time Start has risen: at launch, and after each replay of the opening.
         // Launch with `-OpenAtLaunch preferences` or `catalog` to open that sheet the first time.

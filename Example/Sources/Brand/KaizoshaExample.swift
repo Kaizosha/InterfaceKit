@@ -203,6 +203,15 @@ enum KaizoshaExample {
                         onChange: { InterfaceHaptics.setEnabled($0, for: .logo) }
                     ),
                     .note("A switch row. This one turns the texture of the mark on or off."),
+                    .link(
+                        title: "Sheet Style",
+                        value: ExampleSheetStyle.chosen.title,
+                        destination: .pushedPage,
+                        identifier: "preferences.sheetStyle"
+                    ) { preferences in
+                        preferences.navigationController?.pushViewController(SheetStyleViewController(), animated: true)
+                    },
+                    .note("How Preferences opens from Start: try each style UIKit offers."),
                 ]),
                 .appearance(footer: "Use your device’s appearance, or keep \(productName) light or dark."),
                 // Haptics appears here on iPhone only; System Settings is always there.
