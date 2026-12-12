@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.7.0
+
+Credits signed in Kon's own hand, and ways to reach Kon.
+
+- A signature of "kon" is no longer set in a script: the `kaizoshaHandwriting` Metal shader draws it as Kon signs it, a rushed scrawl with a spike for a k, a squashed o, an n that trails off and a slash underneath. The pen follows the strokes in the order they were written, slowing into turns and lifting between strokes, in a little over a second, and the ink lies fresh before it dries. Any other name is still set in Snell Roundhand and written in as before.
+- `CreditsContent` takes a `contact`: a name and the places to reach its owner. Wherever the name is written in the paragraphs it is set in the primary color with a dotted underline, and tapping it opens a popover that points at it, on iPhone too, listing each place with the username beneath in monospace. Tapping one opens it. VoiceOver reads the name as a button and each place as a link with its username.
+- `KaizoshaBrand.founder` is Kon's contact: email, GitHub, X and the Kaizōsha website. "Email" and "Website" are translated into the kit's 22 languages.
+- The handwriting shader is built in the background with the others.
+- The example's Credits is signed "kon" and names Kaizō Konpaku.
+
 ## 2.6.0
 
 Credits can be signed.

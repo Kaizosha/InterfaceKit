@@ -246,3 +246,79 @@ using namespace metal;
     half alpha = coverage * written * pressure * ink.a;
     return half4(color * alpha, alpha);
 }
+
+/// Draws Kon's signature as the pen wrote it. `points` holds the pen's path
+/// from `KaizoshaHandwriting`: x, y, width and the length of ink laid down
+/// before each point, with a negative width where the pen came down again.
+/// Ink covers the path up to `drawn`, swells a little at the nib, and lies
+/// fresh, a deeper blue-black, before `drying` takes it to the plain ink.
+[[ stitchable ]] half4 kaizoshaHandwriting(
+    float2 position,
+    half4 color,
+    float2 size,
+    float2 box,
+    device const float *points,
+    int count,
+    float drawn,
+    float drying,
+    half4 ink,
+    float displayScale
+) {
+    float scale = size.x / max(box.x, 1.0);
+    float2 p = position / max(scale, 0.0001);
+    float soften = 0.7 / max(displayScale * scale, 0.0001);
+    float fresh = 1.0 - saturate(drying);
+    int samples = count / 4;
+
+    half coverage = 0.0h;
+    float coveredAt = 0.0;
+    for (int i = 1; i < samples; i++) {
+        float aLength = points[(i - 1) * 4 + 3];
+        if (aLength >= drawn) {
+            break;
+        }
+        float bWidth = points[i * 4 + 2];
+        if (bWidth < 0.0) {
+            continue;
+        }
+        float2 a = float2(points[(i - 1) * 4], points[(i - 1) * 4 + 1]);
+        float2 b = float2(points[i * 4], points[i * 4 + 1]);
+        float aWidth = abs(points[(i - 1) * 4 + 2]);
+        float bLength = points[i * 4 + 3];
+        if (bLength > drawn) {
+            float t = (drawn - aLength) / max(bLength - aLength, 0.0001);
+            b = mix(a, b, t);
+            bWidth = mix(aWidth, bWidth, t);
+            bLength = drawn;
+        }
+        float reach = max(aWidth, bWidth) * 0.8 + soften + 1.0;
+        if (p.x < min(a.x, b.x) - reach || p.x > max(a.x, b.x) + reach
+            || p.y < min(a.y, b.y) - reach || p.y > max(a.y, b.y) + reach) {
+            continue;
+        }
+        float2 pa = p - a;
+        float2 ba = b - a;
+        float h = saturate(dot(pa, ba) / max(dot(ba, ba), 0.000001));
+        float along = mix(aLength, bLength, h);
+        // Ink pools a little where the nib is touching.
+        float pool = 1.0 + 0.28 * exp(-(drawn - along) / 3.0) * fresh;
+        float radius = mix(aWidth, bWidth, h) * 0.5 * pool;
+        half covered = half(smoothstep(radius + soften, radius - soften, length(pa - ba * h)));
+        if (covered > coverage) {
+            coverage = covered;
+            coveredAt = along;
+        }
+    }
+    if (coverage <= 0.001h) {
+        return half4(0.0h);
+    }
+
+    // Fresh ink trails the nib and dries over the last part of the name.
+    half wet = half(exp(-max(drawn - coveredAt, 0.0) / 120.0) * fresh);
+    half3 base = ink.rgb / max(ink.a, 0.001h);
+    half lightness = dot(base, half3(0.2126h, 0.7152h, 0.0722h));
+    half3 freshTint = lightness < 0.5h ? half3(0.09h, 0.14h, 0.38h) : half3(0.80h, 0.86h, 1.0h);
+    half3 inked = mix(base, freshTint, wet * 0.75h);
+    half alpha = coverage * ink.a;
+    return half4(inked * alpha, alpha);
+}

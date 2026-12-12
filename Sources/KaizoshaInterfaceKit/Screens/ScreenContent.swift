@@ -12,12 +12,52 @@ public struct CreditsContent: Sendable, Equatable {
     /// A short line at the foot of the sheet, beneath everything else, such as a
     /// motto. Write it in sentence case; the kit sets it in spaced capitals.
     public var footer: String?
+    /// Where to reach the person who wrote the credits. Wherever their name
+    /// appears in the paragraphs it is underlined, and tapping it opens a
+    /// popover of these links, each with its username beneath.
+    public var contact: Contact?
 
-    public init(title: String, paragraphs: [String], signature: String? = nil, footer: String? = nil) {
+    public init(
+        title: String,
+        paragraphs: [String],
+        signature: String? = nil,
+        footer: String? = nil,
+        contact: Contact? = nil
+    ) {
         self.title = title
         self.paragraphs = paragraphs
         self.signature = signature
         self.footer = footer
+        self.contact = contact
+    }
+
+    /// A person's name and the places they can be reached.
+    public struct Contact: Sendable, Equatable {
+        /// One way to reach them: a title such as "GitHub", the username they
+        /// go by there, and where tapping it goes.
+        public struct Link: Sendable, Equatable {
+            public var title: String
+            public var username: String
+            public var url: URL
+            /// An SF Symbol shown beside the title.
+            public var systemImage: String
+
+            public init(title: String, username: String, url: URL, systemImage: String) {
+                self.title = title
+                self.username = username
+                self.url = url
+                self.systemImage = systemImage
+            }
+        }
+
+        /// The name as the paragraphs spell it, for example "Kaizō Konpaku".
+        public var name: String
+        public var links: [Link]
+
+        public init(name: String, links: [Link]) {
+            self.name = name
+            self.links = links
+        }
     }
 }
 

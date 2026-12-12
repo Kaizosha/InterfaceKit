@@ -290,7 +290,7 @@ final class InterfaceKitUITests: XCTestCase {
         XCTAssertTrue(element("credits.title").waitForExistence(timeout: 5))
         XCTAssertTrue(element("credits.logo").exists)
         XCTAssertTrue(element("credits.signature").exists, "The signature should sit beneath the paragraphs.")
-        XCTAssertEqual(element("credits.signature").label, "Kaizō")
+        XCTAssertEqual(element("credits.signature").label, "kon")
         XCTAssertEqual(element("credits.footer").label, "From me comes the future", "VoiceOver should read the footer in sentence case.")
         XCTAssertGreaterThan(element("credits.footer").frame.minY, element("credits.signature").frame.maxY)
         // The signature writes itself in over a moment and a half, then dries.
@@ -298,6 +298,24 @@ final class InterfaceKitUITests: XCTestCase {
         attachScreenshot("Credits signing")
         Thread.sleep(forTimeInterval: 2.4)
         attachScreenshot("Credits")
+
+        // The name in brackets opens a menu of ways to reach its owner, usernames beneath.
+        let name = element("credits.contact")
+        XCTAssertTrue(name.waitForExistence(timeout: 2))
+        XCTAssertEqual(name.label, "Kaizō Konpaku")
+        let paragraph = element("credits.paragraph.2").frame
+        XCTAssertTrue(paragraph.contains(CGPoint(x: name.frame.midX, y: name.frame.midY)), "The button should lie over the name in its paragraph.")
+        name.tap()
+        XCTAssertTrue(element("credits.contact.popover").waitForExistence(timeout: 3), "A tap on the name should open the popover.")
+        XCTAssertEqual(element("credits.contact.0").label, "Email")
+        XCTAssertEqual(element("credits.contact.0").value as? String, "contact@kaizosha.org", "Each link should show its username beneath.")
+        XCTAssertEqual(element("credits.contact.1").label, "GitHub")
+        XCTAssertEqual(element("credits.contact.1").value as? String, "@KaizoKonpaku")
+        XCTAssertLessThan(element("credits.contact.popover").frame.width, app.frame.width, "On iPhone too it should stay a popover, not a sheet.")
+        Thread.sleep(forTimeInterval: 0.6)
+        attachScreenshot("Credits contact")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(element("credits.contact.popover").waitForNonExistence(timeout: 3))
         element("credits.close").tap()
 
         tapWhenReady("catalog.help")
@@ -307,7 +325,7 @@ final class InterfaceKitUITests: XCTestCase {
         element("help.close").tap()
 
         tapWhenReady("catalog.version")
-        XCTAssertTrue(element("version.feature.signed").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("version.feature.kon").waitForExistence(timeout: 5))
         XCTAssertTrue(element("version.build").exists)
         attachScreenshot("App Version")
         element("version.close").tap()

@@ -1,15 +1,20 @@
 import SwiftUI
 import UIKit
 
-/// A name signed in a handwritten script at the end of Credits, drawn by the
-/// `kaizoshaSignatureInk` Metal shader. It stays blank until it comes into
-/// view, then a nib crosses the name and writes it in, the ink spreading a
-/// little where the nib touches and lying fresh and glossy before it dries.
+/// A name signed at the end of Credits. It stays blank until it comes into
+/// view, then writes itself in with Metal ink that lies fresh before it dries.
+///
+/// Kon's own name, "kon", is drawn in Kon's hand: the `kaizoshaHandwriting`
+/// shader follows the pen along `KaizoshaHandwriting`'s strokes, in the order
+/// and at the pace they were written. Any other name is set in a script, and
+/// the `kaizoshaSignatureInk` shader writes it in behind a nib that crosses it.
 final class CreditsSignatureView: UIView {
-    /// The script the signature is set in, with a serif italic if it is ever missing.
+    /// The script any other name is set in, with a serif italic if it is ever missing.
     static let fontName = "SnellRoundhand"
-    /// How long the nib takes to cross the name.
+    /// How long the nib takes to cross a name set in the script.
     static let writingDuration: TimeInterval = 1.5
+    /// How long Kon's pen takes to sign: quickly, as a signature is dashed off.
+    static let handwritingDuration: TimeInterval = 1.2
     /// How long the ink stays fresh once the name is written.
     static let dryingDuration: TimeInterval = 1.1
 
@@ -19,6 +24,7 @@ final class CreditsSignatureView: UIView {
 
     init(signature: String) {
         model.text = signature
+        model.isHandwritten = signature.lowercased() == KaizoshaHandwriting.name
         host = UIHostingController(rootView: Content(model: model))
         super.init(frame: .zero)
         backgroundColor = .clear
@@ -81,7 +87,8 @@ final class CreditsSignatureView: UIView {
             return
         }
         model.phase = .writing(since: .now)
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.writingDuration + Self.dryingDuration) { [weak self] in
+        let writing = model.isHandwritten ? Self.handwritingDuration : Self.writingDuration
+        DispatchQueue.main.asyncAfter(deadline: .now() + writing + Self.dryingDuration) { [weak self] in
             self?.model.phase = .written
         }
     }
@@ -104,6 +111,7 @@ final class CreditsSignatureView: UIView {
         }
 
         var text = ""
+        var isHandwritten = false
         var font = UIFont.systemFont(ofSize: 34)
         var phase = Phase.blank
     }
@@ -117,10 +125,58 @@ final class CreditsSignatureView: UIView {
         return (progress, drying)
     }
 
+    /// How much of Kon's signature is inked, and how dry, a given time into the signing.
+    nonisolated static func handwriting(at elapsed: TimeInterval) -> (drawn: CGFloat, drying: Double) {
+        let drawn = KaizoshaHandwriting.drawnLength(at: elapsed / handwritingDuration)
+        let drying = min(max((elapsed - handwritingDuration * 0.75) / dryingDuration, 0), 1)
+        return (drawn, drying)
+    }
+
     struct Content: View {
         let model: Model
+        @Environment(\.displayScale) private var displayScale
 
         var body: some View {
+            if model.isHandwritten {
+                handwriting
+            } else {
+                script
+            }
+        }
+
+        /// Kon's hand, about twice as tall as the script's letters so its loops have room.
+        private var handwriting: some View {
+            let box = KaizoshaHandwriting.box
+            let height = model.font.pointSize * 2
+            let size = CGSize(width: height * box.width / box.height, height: height)
+            return TimelineView(.animation(paused: !isWriting)) { context in
+                let pen = penState(at: context.date)
+                Rectangle()
+                    .fill(Color.white)
+                    .frame(width: size.width, height: size.height)
+                    .colorEffect(
+                        ShaderLibrary.bundle(.module).kaizoshaHandwriting(
+                            .float2(size),
+                            .float2(box),
+                            .floatArray(KaizoshaHandwriting.shaderPoints),
+                            .float(Float(pen.drawn)),
+                            .float(Float(pen.drying)),
+                            .color(Color(uiColor: .label)),
+                            .float(Float(displayScale))
+                        )
+                    )
+            }
+        }
+
+        private func penState(at date: Date) -> (drawn: CGFloat, drying: Double) {
+            switch model.phase {
+            case .blank: return (0, 0)
+            case .written: return (KaizoshaHandwriting.totalLength + 1, 1)
+            case .writing(let since): return CreditsSignatureView.handwriting(at: date.timeIntervalSince(since))
+            }
+        }
+
+        @ViewBuilder private var script: some View {
             let size = model.font.pointSize
             // A script's swashes reach past the box its letters measure.
             let room = EdgeInsets(top: size * 0.12, leading: size * 0.3, bottom: size * 0.22, trailing: size * 0.3)

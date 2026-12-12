@@ -32,9 +32,36 @@ struct CreditsMarkupTests {
         #expect(font?.fontDescriptor.symbolicTraits.contains(.traitMonoSpace) == true)
     }
 
+    @MainActor
+    @Test func contactNameIsUnderlinedWhereverItIsWritten() {
+        let name = "Kaizō Konpaku"
+        let text = CreditsMarkup.attributedText(
+            for: "I’m **kon** (Kaizō Konpaku). Write to *Kaizō Konpaku* any time.",
+            naming: name,
+            compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)
+        )
+        let ranges = CreditsMarkup.ranges(of: name, in: text.string)
+        #expect(ranges.count == 2)
+        for range in ranges {
+            #expect(text.attribute(.underlineStyle, at: range.location, effectiveRange: nil) != nil)
+            #expect(text.attribute(.foregroundColor, at: range.upperBound - 1, effectiveRange: nil) as? UIColor == .label)
+        }
+        #expect(text.attribute(.underlineStyle, at: 0, effectiveRange: nil) == nil, "Only the name is underlined.")
+        #expect(CreditsMarkup.ranges(of: "", in: text.string).isEmpty)
+        #expect(CreditsMarkup.ranges(of: name, in: "No name here.").isEmpty)
+    }
+
+    @Test func founderCanBeReachedByName() {
+        let founder = KaizoshaBrand.founder
+        #expect(founder.name == "Kaizō Konpaku")
+        #expect(founder.links.map(\.username) == ["contact@kaizosha.org", "@KaizoKonpaku", "@KaizoshaX", "kaizosha.org"])
+        #expect(founder.links[0].url.absoluteString == "mailto:contact@kaizosha.org")
+        #expect(founder.links.allSatisfy { UIImage(systemName: $0.systemImage) != nil }, "Every link needs a real symbol.")
+    }
+
     @Test func signatureAndFooterAreOptional() {
         let plain = CreditsContent(title: "Made by Kaizōsha.", paragraphs: ["One."])
-        #expect(plain.signature == nil && plain.footer == nil)
+        #expect(plain.signature == nil && plain.footer == nil && plain.contact == nil)
         let signed = CreditsContent(title: "Made by Kaizōsha.", paragraphs: ["One."], signature: "Kaizō", footer: "From me comes the future")
         #expect(signed.signature == "Kaizō" && signed.footer == "From me comes the future")
     }
@@ -44,6 +71,30 @@ struct CreditsMarkupTests {
         #expect(UIFont(name: CreditsSignatureView.fontName, size: 20) != nil, "Snell Roundhand ships with iOS.")
         let font = CreditsSignatureView.font(compatibleWith: UITraitCollection(preferredContentSizeCategory: .large))
         #expect(font.fontName.hasPrefix("SnellRoundhand"))
+    }
+
+    @Test func konsHandIsOnePathOfInk() {
+        let samples = KaizoshaHandwriting.samples
+        #expect(samples.count > 100)
+        #expect(samples.first?.startsStroke == true)
+        #expect(zip(samples, samples.dropFirst()).allSatisfy { $1.length >= $0.length }, "Ink only accumulates.")
+        #expect(samples.allSatisfy { $0.width > 0.5 && $0.width < 8 })
+        let box = CGRect(origin: .zero, size: KaizoshaHandwriting.box)
+        #expect(samples.allSatisfy { box.insetBy(dx: 2, dy: 2).contains($0.point) }, "The pen stays inside its box.")
+        #expect(KaizoshaHandwriting.shaderPoints.count == samples.count * 4)
+        #expect(KaizoshaHandwriting.shaderPoints[2] < 0, "The first point is where the pen comes down.")
+    }
+
+    @Test func konSignsAtAPensPace() {
+        #expect(KaizoshaHandwriting.drawnLength(at: 0) == 0)
+        let total = KaizoshaHandwriting.totalLength
+        #expect(abs(KaizoshaHandwriting.drawnLength(at: 1) - total) < 0.001)
+        let steps = (0...40).map { KaizoshaHandwriting.drawnLength(at: Double($0) / 40) }
+        #expect(zip(steps, steps.dropFirst()).allSatisfy { $1 >= $0 })
+        let start = CreditsSignatureView.handwriting(at: 0)
+        #expect(start.drawn == 0 && start.drying == 0)
+        let signed = CreditsSignatureView.handwriting(at: CreditsSignatureView.handwritingDuration + CreditsSignatureView.dryingDuration)
+        #expect(abs(signed.drawn - total) < 0.001 && signed.drying == 1)
     }
 
     @Test func inkCrossesTheNameThenDries() {

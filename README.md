@@ -20,7 +20,7 @@ In Xcode choose **File › Add Package Dependencies** and enter:
 https://github.com/Kaizosha/KaizoshaInterfaceKit
 ```
 
-Choose version **2.6.0** or later and add the **KaizoshaInterfaceKit** product to your app target.
+Choose version **2.7.0** or later and add the **KaizoshaInterfaceKit** product to your app target.
 
 The repository is private and for Kaizōsha's own apps. Xcode needs a GitHub account with access to the Kaizosha organization (Settings, Accounts) to fetch it.
 
@@ -110,7 +110,7 @@ let preferences = PreferencesContent(
 
 `.appearance()` and `.system()` are sections the kit fills in, in its own translated words. System holds what the device supports: Haptics on iPhone only, then System Settings.
 
-Credits paragraphs use `**bold**` and `*italic*`. Credits written by one person can carry a `signature`, which a Metal shader writes in by hand as it comes into view, and a `footer`, a short line such as a motto, set in spaced capitals at the foot of the sheet. Present every kit screen with `presentInterfaceSheet(root:)` so it gets the sheet haptics and a close button that works.
+Credits paragraphs use `**bold**` and `*italic*`. Credits written by one person can carry a `signature`, which a Metal shader writes in by hand as it comes into view ("kon" in Kon's own rushed hand), and a `footer`, a short line such as a motto, set in spaced capitals at the foot of the sheet. Present every kit screen with `presentInterfaceSheet(root:)` so it gets the sheet haptics and a close button that works.
 
 Appearance and haptics choices are saved in `UserDefaults.standard`. Set `InterfacePreferences.defaults` before showing any interface to keep them somewhere else, such as an app group.
 

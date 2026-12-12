@@ -103,6 +103,7 @@ struct KaizoshaGlassMark: View {
             (library.kaizoshaSingularityWarp(.float2(0, 0), .float(0), .float(0)), .distortionEffect),
             // Credits opens from a mark, so its signature's ink is ready by then too.
             (library.kaizoshaSignatureInk(.float2(0, 0), .float(0), .float(0), .color(.black)), .layerEffect),
+            (library.kaizoshaHandwriting(.float2(0, 0), .float2(0, 0), .floatArray([0, 0, 0, 0]), .float(0), .float(0), .color(.black), .float(1)), .colorEffect),
         ]
         for (shader, usage) in shaders {
             Task.detached(priority: .utility) { try? await shader.compile(as: usage) }

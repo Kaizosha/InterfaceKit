@@ -12,7 +12,7 @@ Use the kit's screens and rows. Do not rebuild them, restyle them, or write a Sw
 |---|---|---|
 | The first screen | `LaunchViewController(content:opening:)` as the window's root | Write a splash or onboarding screen |
 | Settings | `PreferencesViewController(content:)` | Build a `UITableView` or SwiftUI `Form` |
-| About / credits | `CreditsViewController(content:)`, opened by holding the mark in Preferences; `signature` and `footer` for a personal note | Add an About row or screen; open it from the mark on Start; draw a signature yourself |
+| About / credits | `CreditsViewController(content:)`, opened by holding the mark in Preferences; `signature` and `footer` for a personal note, `contact` (such as `KaizoshaBrand.founder`) for a name that opens ways to reach its owner | Add an About row or screen; open it from the mark on Start; draw a signature yourself; build your own contact menu |
 | Help / FAQ | `HelpViewController(content:)` via `PreferencesRow.help` | Link to a web FAQ |
 | Release notes | `VersionViewController(content:)` via `PreferencesRow.version` | Show an alert with what's new |
 | A page of your own | Subclass `SettingsPageViewController` (or `SearchablePageViewController` for search) and fill `contentStack` with `SettingsSectionView`s | Lay out a scroll view by hand |

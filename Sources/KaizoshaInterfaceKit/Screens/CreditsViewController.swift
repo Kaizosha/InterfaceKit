@@ -2,12 +2,16 @@ import UIKit
 
 /// Who made the app, opened by pressing and holding the Kaizōsha mark: the
 /// mark, a serif title, justified monospaced paragraphs, and, when the content
-/// has them, a handwritten signature and a footer in spaced capitals.
+/// has them, a handwritten signature and a footer in spaced capitals. A
+/// contact's name in the paragraphs opens a popover of ways to reach them.
 ///
 /// Present it with `presentInterfaceSheet(root:)`.
 public final class CreditsViewController: UIViewController, UIScrollViewDelegate {
     private let content: CreditsContent
     private var paragraphViews: [UITextView] = []
+    private let paragraphStack = UIStackView()
+    /// Clear buttons over each place the contact's name is written.
+    private var contactButtons: [UIButton] = []
     private var signatureView: CreditsSignatureView?
     private var footerLabel: UILabel?
     private let scrollView = UIScrollView()
@@ -48,7 +52,8 @@ public final class CreditsViewController: UIViewController, UIScrollViewDelegate
         title.accessibilityIdentifier = "credits.title"
 
         paragraphViews = content.paragraphs.indices.map { Self.paragraph(identifier: "credits.paragraph.\($0)") }
-        let paragraphs = UIStackView(arrangedSubviews: paragraphViews)
+        let paragraphs = paragraphStack
+        paragraphViews.forEach(paragraphs.addArrangedSubview)
         paragraphs.axis = .vertical
         paragraphs.spacing = 12
 
@@ -135,6 +140,11 @@ public final class CreditsViewController: UIViewController, UIScrollViewDelegate
         applyText()
     }
 
+    public override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        layoutContactButtons()
+    }
+
     public override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         if animated, (navigationController ?? self).isBeingPresented { handoff?.open(to: mark) }
@@ -174,13 +184,63 @@ public final class CreditsViewController: UIViewController, UIScrollViewDelegate
 
     private func applyText() {
         for (view, source) in zip(paragraphViews, content.paragraphs) {
-            view.attributedText = CreditsMarkup.attributedText(for: source, compatibleWith: traitCollection)
+            view.attributedText = CreditsMarkup.attributedText(
+                for: source,
+                naming: content.contact?.name,
+                compatibleWith: traitCollection
+            )
             view.accessibilityLabel = CreditsMarkup.plainText(source)
         }
         signatureView?.applyFont(compatibleWith: traitCollection)
         if let footer = content.footer {
             footerLabel?.attributedText = CreditsFooter.attributedText(for: footer, compatibleWith: traitCollection)
         }
+        view.setNeedsLayout()
+    }
+
+    // MARK: Contact
+
+    /// Lays a clear button over each line the contact's name is written on, so a
+    /// tap on the name opens the popover. Only the first is read by VoiceOver.
+    private func layoutContactButtons() {
+        guard let contact = content.contact else { return }
+        var frames: [CGRect] = []
+        for view in paragraphViews {
+            for range in CreditsMarkup.ranges(of: contact.name, in: view.attributedText.string) {
+                guard let start = view.position(from: view.beginningOfDocument, offset: range.location),
+                      let end = view.position(from: start, offset: range.length),
+                      let name = view.textRange(from: start, to: end) else { continue }
+                frames += view.selectionRects(for: name).map(\.rect)
+                    .filter { $0.width > 1 && $0.height > 1 }
+                    .map { view.convert($0, to: paragraphStack).insetBy(dx: -4, dy: -6) }
+            }
+        }
+        while contactButtons.count < frames.count {
+            let button = contactButton(for: contact)
+            button.isAccessibilityElement = contactButtons.isEmpty
+            paragraphStack.addSubview(button)
+            contactButtons.append(button)
+        }
+        for (index, button) in contactButtons.enumerated() {
+            button.isHidden = index >= frames.count
+            if index < frames.count { button.frame = frames[index] }
+        }
+    }
+
+    private func contactButton(for contact: CreditsContent.Contact) -> UIButton {
+        var configuration = UIButton.Configuration.plain()
+        configuration.background.cornerRadius = 6
+        let button = UIButton(configuration: configuration)
+        button.configurationUpdateHandler = { button in
+            button.configuration?.background.backgroundColor = button.isHighlighted ? .tertiarySystemFill : .clear
+        }
+        button.addAction(UIAction { [weak self, weak button] _ in
+            guard let self, let button else { return }
+            self.present(CreditsContactViewController(contact: contact, from: button), animated: true)
+        }, for: .primaryActionTriggered)
+        button.accessibilityLabel = contact.name
+        button.accessibilityIdentifier = "credits.contact"
+        return button
     }
 
     /// Justified monospace body copy. One read-only text view owns the paragraph style.
@@ -228,14 +288,33 @@ enum CreditsMarkup {
         return runs
     }
 
+    /// Where a name is written in a paragraph's text.
+    static func ranges(of name: String, in text: String) -> [NSRange] {
+        guard !name.isEmpty else { return [] }
+        let text = text as NSString
+        var ranges: [NSRange] = []
+        var searched = NSRange(location: 0, length: text.length)
+        while case let found = text.range(of: name, range: searched), found.location != NSNotFound {
+            ranges.append(found)
+            searched = NSRange(location: found.upperBound, length: text.length - found.upperBound)
+        }
+        return ranges
+    }
+
     /// The paragraph without its markers, as VoiceOver should read it.
     static func plainText(_ source: String) -> String {
         runs(in: source).map(\.text).joined()
     }
 
     /// Justified, monospaced, secondary-colored body text with bold and italic carried into font traits.
+    /// Where a name is given, each place it is written is set in the primary
+    /// color with a dotted underline, to show it can be tapped.
     @MainActor
-    static func attributedText(for source: String, compatibleWith traits: UITraitCollection) -> NSAttributedString {
+    static func attributedText(
+        for source: String,
+        naming name: String? = nil,
+        compatibleWith traits: UITraitCollection
+    ) -> NSAttributedString {
         let baseSize = UIFont.preferredFont(forTextStyle: .body, compatibleWith: traits).pointSize
         let baseFont = UIFont.monospacedSystemFont(ofSize: baseSize, weight: .regular)
         let paragraphStyle = NSMutableParagraphStyle()
@@ -252,6 +331,12 @@ enum CreditsMarkup {
                 .foregroundColor: UIColor.secondaryLabel,
                 .paragraphStyle: paragraphStyle,
             ]))
+        }
+        for range in ranges(of: name ?? "", in: result.string) {
+            result.addAttributes([
+                .foregroundColor: UIColor.label,
+                .underlineStyle: NSUnderlineStyle.single.union(.patternDot).rawValue,
+            ], range: range)
         }
         return result
     }
