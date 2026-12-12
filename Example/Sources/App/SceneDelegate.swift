@@ -25,7 +25,6 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // UI tests launch with `-ResetPlacement YES` to start from the standard.
         if UserDefaults.standard.bool(forKey: "ResetPlacement") {
             ExamplePlacement.sheets = .standard
-            ExamplePlacement.keepsPhonesUpright = true
             ExampleSheetStyle.chosen = .standard
         }
         ExamplePlacement.apply(to: launch)

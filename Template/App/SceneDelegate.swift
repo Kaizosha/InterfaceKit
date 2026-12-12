@@ -16,8 +16,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // One switch for the status bar: statusBarHidden in app.json sets
         // UIStatusBarHidden, and the kit then keeps it hidden in every sheet too.
         launch.keepsStatusBarHidden = Bundle.main.object(forInfoDictionaryKey: "UIStatusBarHidden") as? Bool ?? false
-        // The kit's defaults decide everything else: iPhones keep Start upright
-        // while sheets turn, iPad and iPhone Duo turn, and sheets open normally.
+        // The kit's defaults decide everything else: every device turns, Start
+        // beside the mark on its side, and sheets open normally.
         launch.onPrimaryAction = { start in
             // The app's main action. How to Use stands in until there is one.
             start.presentInterfaceSheet(root: HelpViewController(content: AppContent.help))

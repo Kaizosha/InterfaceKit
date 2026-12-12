@@ -28,7 +28,7 @@ final class CatalogViewController: SettingsPageViewController {
             GlassRowButton(title: "Sheet Placement", destination: .pushedPage, identifier: "catalog.placement") { [weak self] in
                 self?.navigationController?.pushViewController(PlacementViewController(), animated: true)
             },
-            SupportingTextView("Where sheets stand above Start in each kind of window, and whether an iPhone keeps Start upright."),
+            SupportingTextView("Where sheets stand above Start in each kind of window."),
         ]))
         contentStack.addArrangedSubview(SettingsSectionView(title: "Sheets", rows: [
             GlassRowButton(title: "Preferences", destination: .sheet, identifier: "catalog.preferences") { [weak self] in

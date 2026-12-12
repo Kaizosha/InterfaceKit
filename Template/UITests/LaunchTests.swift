@@ -48,28 +48,22 @@ final class LaunchTests: XCTestCase {
         XCTAssertTrue(element("start.primary").waitForExistence(timeout: 5))
     }
 
-    /// An iPhone keeps Start upright and turns for Preferences; an iPad turns, Start beside the mark.
+    /// Every device turns: on its side Start stands beside the mark, and it is
+    /// still there after Preferences opens and closes.
     func testTurningFollowsTheKit() {
         let mark = element("launch.kaizosha"), primary = element("start.primary")
         XCTAssertTrue(primary.waitForExistence(timeout: 10))
+        defer { XCUIDevice.shared.orientation = .portrait }
         XCUIDevice.shared.orientation = .landscapeLeft
         let window = app.windows.firstMatch
-        if isPad {
-            let beside = NSPredicate { _, _ in
-                window.frame.width > window.frame.height
-                    && (mark.frame.maxX < primary.frame.minX || mark.frame.minX > primary.frame.maxX)
-            }
-            wait(for: [expectation(for: beside, evaluatedWith: nil)], timeout: 10)
-        } else {
-            sleep(2)
-            XCTAssertLessThan(window.frame.width, window.frame.height, "Start stays upright on iPhone.")
-            element("start.secondary").tap()
-            XCTAssertTrue(element("preferences.close").waitForExistence(timeout: 5))
-            let turned = NSPredicate { _, _ in window.frame.width > window.frame.height }
-            wait(for: [expectation(for: turned, evaluatedWith: nil)], timeout: 10)
-            element("preferences.close").tap()
-            let upright = NSPredicate { _, _ in window.frame.width < window.frame.height }
-            wait(for: [expectation(for: upright, evaluatedWith: nil)], timeout: 10)
+        let beside = NSPredicate { _, _ in
+            window.frame.width > window.frame.height
+                && (mark.frame.maxX < primary.frame.minX || mark.frame.minX > primary.frame.maxX)
         }
+        wait(for: [expectation(for: beside, evaluatedWith: nil)], timeout: 10)
+        element("start.secondary").tap()
+        XCTAssertTrue(element("preferences.close").waitForExistence(timeout: 5))
+        element("preferences.close").tap()
+        wait(for: [expectation(for: beside, evaluatedWith: nil)], timeout: 10)
     }
 }

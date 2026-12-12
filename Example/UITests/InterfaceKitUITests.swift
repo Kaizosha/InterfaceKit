@@ -9,8 +9,6 @@ final class InterfaceKitUITests: XCTestCase {
         continueAfterFailure = false
         // Each test starts from the standard sheet placement, whatever an earlier one chose.
         app.launchArguments += ["-ResetPlacement", "YES"]
-        // These turn Start itself on its side, which an iPhone does only when asked to.
-        if name.contains("Landscape") || name.contains("PlacementChoices") { app.launchArguments += ["-KeepPhonesUpright", "NO"] }
         app.launch()
     }
 
@@ -35,35 +33,31 @@ final class InterfaceKitUITests: XCTestCase {
         XCTAssertTrue(element("start.primary").isHittable)
     }
 
-    /// An iPhone keeps Start upright when it is turned on its side, but a
-    /// sheet opened above Start turns with it, and Start is upright again
-    /// once the sheet closes.
-    func testIPhoneKeepsStartUprightAndTurnsForSheets() throws {
-        try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .phone, "Only an iPhone keeps Start upright.")
+    /// Turned while Preferences is open, Start is already on its side beside
+    /// the mark when Preferences closes, and stays there: it never shows on its
+    /// side for a moment and turns back upright.
+    func testClosingASheetOnItsSideLeavesStartBesideTheMark() throws {
         try skipUnlessItTurns()
         let window = app.windows.firstMatch
-        XCTAssertTrue(element("start.primary").waitForExistence(timeout: 10))
-        let size = window.frame.size
-        try XCTSkipIf(min(size.width, size.height) >= 600, "An unfolded iPhone turns with the device.")
+        XCTAssertTrue(element("start.secondary").waitForExistence(timeout: 10))
         defer { XCUIDevice.shared.orientation = .portrait }
-        XCUIDevice.shared.orientation = .landscapeLeft
-        let turned = expectation(for: NSPredicate { _, _ in window.frame.width > window.frame.height }, evaluatedWith: nil)
-        turned.isInverted = true
-        wait(for: [turned], timeout: 3)
-        XCTAssertLessThan(element("launch.kaizosha").frame.maxY, element("start.primary").frame.minY)
-
         element("start.secondary").tap()
         XCTAssertTrue(element("preferences.status").waitForExistence(timeout: 5))
-        let sheetTurned = expectation(for: NSPredicate { _, _ in window.frame.width > window.frame.height }, evaluatedWith: nil)
-        wait(for: [sheetTurned], timeout: 10)
+        XCUIDevice.shared.orientation = .landscapeLeft
+        wait(for: [expectation(for: NSPredicate { _, _ in window.frame.width > window.frame.height }, evaluatedWith: nil)],
+             timeout: 10)
         attachScreenshot("Preferences on Its Side")
         element("preferences.close").tap()
         let mark = element("launch.kaizosha"), primary = element("start.primary")
-        let upright = expectation(for: NSPredicate { _, _ in
-            window.frame.height > window.frame.width && mark.frame.maxY < primary.frame.minY
-        }, evaluatedWith: nil)
-        wait(for: [upright], timeout: 10)
-        attachScreenshot("Start Upright Again")
+        let beside = NSPredicate { _, _ in
+            window.frame.width > window.frame.height
+                && (mark.frame.maxX < primary.frame.minX || mark.frame.minX > primary.frame.maxX)
+        }
+        wait(for: [expectation(for: beside, evaluatedWith: nil)], timeout: 10)
+        let turnedBack = expectation(for: NSPredicate { _, _ in window.frame.height > window.frame.width }, evaluatedWith: nil)
+        turnedBack.isInverted = true
+        wait(for: [turnedBack], timeout: 3)
+        attachScreenshot("Start on Its Side")
     }
 
     /// Turned on its side, the window shows Start beside the mark with its words at the top.
@@ -224,7 +218,7 @@ final class InterfaceKitUITests: XCTestCase {
         element("help.close").tap()
 
         tapWhenReady("catalog.version")
-        XCTAssertTrue(element("version.feature.duo").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("version.feature.turns").waitForExistence(timeout: 5))
         XCTAssertTrue(element("version.build").exists)
         attachScreenshot("App Version")
         element("version.close").tap()

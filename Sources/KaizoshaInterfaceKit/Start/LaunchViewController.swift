@@ -63,17 +63,12 @@ public final class LaunchViewController: UIViewController {
         }
     }
 
-    /// Keeps the opening and Start upright on an iPhone when it is turned.
-    /// The sheets opened above Start still turn with it; once the last one
-    /// closes, the iPhone turns Start upright again. An iPhone that folds, as
-    /// iPhone Duo does, always turns, folded or open, and so does an iPad. On
-    /// by default; turn it off to let Start stand beside the mark on an iPhone
-    /// held on its side, from iOS 27.
-    public var keepsPhonesUpright = true {
-        didSet {
-            guard keepsPhonesUpright != oldValue else { return }
-            viewIfLoaded?.setNeedsLayout()
-        }
+    /// Start turns with every device from iOS 27, iPhone included, and stands
+    /// beside the mark on its side. This no longer changes anything.
+    @available(*, deprecated, message: "Start turns with every device from iOS 27; this does nothing.")
+    public var keepsPhonesUpright: Bool {
+        get { false }
+        set {}
     }
 
     /// The status bar stays out of the way of the opening and of Start, and
@@ -94,8 +89,8 @@ public final class LaunchViewController: UIViewController {
             self.start?.isCovered = covered
             self.setNeedsStatusBarAppearanceUpdate()
         }
-        // A sheet above Start may turn when Start itself may not.
-        if !turnsOnItsSide { setNeedsUpdateOfSupportedInterfaceOrientations() }
+        // Before iOS 27 an iPhone turns only while a sheet is open above Start.
+        if #unavailable(iOS 27.0) { setNeedsUpdateOfSupportedInterfaceOrientations() }
     }
 
     public override func viewDidLoad() {
@@ -107,14 +102,6 @@ public final class LaunchViewController: UIViewController {
             subview.frame = view.bounds
             subview.autoresizingMask = [.flexibleWidth, .flexibleHeight]
             view.addSubview(subview)
-        }
-        if #available(iOS 27.1, *) {
-            // Only an iPhone with a hinge reports one; it turns in every posture.
-            view.addInteraction(UIHingeInteraction { [weak self] _, update in
-                guard let self, update.hinge != nil, !self.folds else { return }
-                self.folds = true
-                self.view.setNeedsLayout()
-            })
         }
     }
 
@@ -232,29 +219,18 @@ public final class LaunchViewController: UIViewController {
         return view.reservedRegions(kind: .division).map(\.frame).first { $0.height > $0.width }
     }
 
-    /// List every orientation in the app's Info.plist; this narrows them. With
-    /// `keepsPhonesUpright` on, an iPhone keeps the opening and Start upright
-    /// and turns while a sheet is open above Start; an iPhone that folds, or
-    /// one with a window large both ways, always turns. Before iOS 27, where
-    /// Start cannot stand beside the mark, an iPhone turns only for a sheet.
+    /// List every orientation in the app's Info.plist. From iOS 27 every device
+    /// turns, Start beside the mark on its side. Before iOS 27, where Start
+    /// cannot stand beside the mark, an iPhone turns only for a sheet above Start.
     public override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
-        guard traitCollection.userInterfaceIdiom == .phone else { return super.supportedInterfaceOrientations }
-        return turnsOnItsSide || startIsCovered ? super.supportedInterfaceOrientations : .portrait
+        if #unavailable(iOS 27.0) {
+            if traitCollection.userInterfaceIdiom == .phone, !startIsCovered { return .portrait }
+        }
+        return super.supportedInterfaceOrientations
     }
-
-    private var turnsOnItsSide = false
-    /// Set once the window reports a hinge.
-    private var folds = false
 
     public override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        let size = view.bounds.size
-        var turns = !keepsPhonesUpright || folds || min(size.width, size.height) >= Self.widthForTwo
-        if #unavailable(iOS 27.0) { turns = false }
-        if turns != turnsOnItsSide {
-            turnsOnItsSide = turns
-            setNeedsUpdateOfSupportedInterfaceOrientations()
-        }
         if let start, let sheet = start.sheetPresentationController {
             if let laidOut, laidOut != arrangement {
                 sheet.animateChanges { configure(sheet, for: start) }

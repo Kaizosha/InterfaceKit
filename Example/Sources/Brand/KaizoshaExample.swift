@@ -99,6 +99,15 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "2.5.0", sections: [
+                .init(title: "Start", features: [
+                    .init(
+                        id: "turns",
+                        title: "Start turns on iPhone",
+                        detail: "Every device turns now, iPhone included: on its side, Start stands beside the mark. Close a sheet on its side and Start is already there, with no turn back upright."
+                    ),
+                ]),
+            ]),
             .init(version: "2.4.1", sections: [
                 .init(title: "Start", features: [
                     .init(
@@ -159,7 +168,7 @@ enum KaizoshaExample {
                     .init(
                         id: "choices",
                         title: "Sheet Placement",
-                        detail: "Browse Components, then Sheet Placement, chooses where sheets stand in each kind of window, and whether an iPhone stays upright."
+                        detail: "Browse Components, then Sheet Placement, chooses where sheets stand in each kind of window."
                     ),
                 ]),
             ]),

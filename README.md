@@ -20,7 +20,7 @@ In Xcode choose **File › Add Package Dependencies** and enter:
 https://github.com/Kaizosha/KaizoshaInterfaceKit
 ```
 
-Choose version **2.4.1** or later and add the **KaizoshaInterfaceKit** product to your app target.
+Choose version **2.5.0** or later and add the **KaizoshaInterfaceKit** product to your app target.
 
 The repository is private and for Kaizōsha's own apps. Xcode needs a GitHub account with access to the Kaizosha organization (Settings, Accounts) to fetch it.
 
@@ -50,7 +50,7 @@ launch.onSecondaryAction = { start in
 window.rootViewController = launch
 ```
 
-Two arrows travel in along the window's diagonal from opposite corners and meet at its center, then the mark appears with the Start sheet beneath it. An iPad and an iPhone Duo, folded or open, turn: from iOS 27, in a window wider than it is tall, the sheet stands beside the mark instead, the mark on the side where the camera or Dynamic Island is. Any other iPhone keeps the opening and Start upright, and lets the sheets opened above Start turn with it. Pulling the sheet down draws the mark into the camera or Dynamic Island when one is showing, and plays the opening again. Dragging the mark stretches it. The mark in Preferences opens Credits when held, and travels into that sheet; dragging Credits away carries it back with your finger.
+Two arrows travel in along the window's diagonal from opposite corners and meet at its center, then the mark appears with the Start sheet beneath it. Every device turns, iPhone included: from iOS 27, in a window wider than it is tall, the sheet stands beside the mark instead, the mark on the side where the camera or Dynamic Island is. Before iOS 27 an iPhone keeps Start upright and turns only for the sheets opened above it. Pulling the sheet down draws the mark into the camera or Dynamic Island when one is showing, and plays the opening again. Dragging the mark stretches it. The mark in Preferences opens Credits when held, and travels into that sheet; dragging Credits away carries it back with your finger.
 
 ### Where sheets stand
 
@@ -68,7 +68,6 @@ Change one window, or all of them, and the open sheets move at once:
 ```swift
 launch.sheetPlacement.beside = .trailing     // at the right with Start on its side too
 launch.sheetPlacement = .always(.page)       // a centered page everywhere
-launch.keepsPhonesUpright = false            // Start turns on an iPhone too, beside the mark on its side
 ```
 
 The styles are `.withStart`, `.page`, `.form`, `.leading` and `.trailing`. In the example app, **Browse Components > Sheet Placement** tries each one, and **Preferences > Sheet Style** opens Preferences in each of UIKit's presentation styles to compare them.

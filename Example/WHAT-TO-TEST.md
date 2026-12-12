@@ -1,8 +1,9 @@
 # What to Test
 
-InterfaceKit 2.4.1: iPhone Duo turns folded, the mark stands by the camera, and new apps start from a template.
+InterfaceKit 2.5.0: Start turns on every device, iPhone included.
 
-- On an iPhone Duo, close it and turn it on its side: Start should stand beside the mark. Turn it the other way round: the mark should move to the side where the camera is, and Start to the other side.
-- On its side, pull Start down: the mark should be drawn into the camera.
-- On any other iPhone, Start should stay upright when you turn it, while Preferences turns. On iPad, Start should stand beside the mark.
-- Preferences, then App Version: 2.4.1 should list both changes.
+- On an iPhone, turn it on its side: Start should stand beside the mark, the mark on the side where the Dynamic Island is. Turn it the other way round: they should swap sides.
+- Open Preferences, turn the iPhone on its side, then close Preferences: Start should already be beside the mark, and should not turn upright and back.
+- On its side, pull Start down: the mark should be drawn into the Dynamic Island.
+- On an iPhone Duo, folded or open, and on iPad: the same, Start beside the mark on its side.
+- Preferences, then App Version: 2.5.0 should list "Start turns on iPhone".

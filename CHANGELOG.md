@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.0
+
+Start turns on every device, iPhone included.
+
+- From iOS 27 an iPhone turns Start with it, like an iPad and an iPhone Duo: on its side, Start stands beside the mark, the mark on the side of the Dynamic Island. Closing a sheet on its side leaves Start beside the mark; it used to show Start on its side for a moment and then turn it upright. Before iOS 27 an iPhone still keeps Start upright and turns only for a sheet above it.
+- `LaunchViewController.keepsPhonesUpright` is deprecated and does nothing. The kit no longer asks `UIHingeInteraction` whether the device folds.
+- The example's Sheet Placement page loses its upright switch.
+
 ## 2.4.1
 
 iPhone Duo turns folded too, and the mark stands by the camera.
