@@ -88,27 +88,32 @@ nonisolated enum KaizoshaLogoDragPolicy {
         return Double(min(max(normalized, -4), 4))
     }
 
-    /// The shortest time between two texture taps. A drag reports every
-    /// frame, 120 times a second on ProMotion, and taps closer than this run
-    /// together on the Taptic Engine or are dropped, so a long quick drag felt
-    /// like it stopped.
-    static let textureFeedbackMinimumInterval: TimeInterval = 0.05
-
     static func textureFeedbackSpacing(velocity: CGSize) -> CGFloat {
         let normalizedSpeed = min(magnitude(of: velocity) / 2_200, 1)
         return 7 + normalizedSpeed * 6
     }
 
-    /// Crisp taps from 0.6, firmer the further and faster the drag. Soft taps
-    /// at a quarter of full strength, as before 2.5.2, could not be felt once
-    /// they were spaced out.
+    /// How strongly the hum under a drag plays: nothing while the finger is
+    /// still, a soft hum as it moves, swelling with speed and a little with
+    /// how far it has been pulled.
+    static func glideIntensity(
+        translation: CGSize,
+        velocity: CGSize
+    ) -> CGFloat {
+        let speed = magnitude(of: velocity)
+        guard speed.isFinite, speed > 12 else { return 0 }
+        let normalizedSpeed = min(speed / 1_400, 1)
+        let tension = min(magnitude(of: translation) / 160, 1)
+        return min(0.16 + normalizedSpeed.squareRoot() * 0.2 + tension * 0.04, 0.4)
+    }
+
     static func textureFeedbackIntensity(
         translation: CGSize,
         velocity: CGSize
     ) -> CGFloat {
         let tension = min(magnitude(of: translation) / 160, 1)
         let normalizedSpeed = min(magnitude(of: velocity) / 2_200, 1)
-        return min(0.6 + tension * 0.25 + normalizedSpeed * 0.15, 1)
+        return min(0.2 + tension * 0.2 + normalizedSpeed * 0.14, 0.54)
     }
 
     static func releaseFeedbackIntensity(
@@ -117,6 +122,6 @@ nonisolated enum KaizoshaLogoDragPolicy {
     ) -> CGFloat {
         let tension = min(magnitude(of: translation) / 180, 1)
         let normalizedSpeed = min(magnitude(of: velocity) / 2_200, 1)
-        return min(0.75 + tension * 0.15 + normalizedSpeed * 0.1, 1)
+        return min(0.42 + tension * 0.24 + normalizedSpeed * 0.18, 0.84)
     }
 }

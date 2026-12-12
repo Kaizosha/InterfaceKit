@@ -1,10 +1,10 @@
 # What to Test
 
-InterfaceKit 2.5.2: haptics you can feel.
+InterfaceKit 2.5.3: a smooth hum under every drag.
 
-- Drag the Start sheet up and down without letting go, slowly and then quickly: you should feel a clear, crisp beat the whole time, firmer the further you pull, and it should stop when you let go.
-- Do the same with the mark on Start, with Preferences, and with Credits (hold the mark in Preferences). Let the mark go: it should tap firmly as it settles home. Holding the mark in Preferences should open Credits with a strong tap.
-- Open and close Preferences: each should tap firmly. Pull a sheet a little and let it spring back: a lighter tap.
-- Open the app: the pulse under the arrows should be easy to feel.
-- Preferences, then Haptics: turn each switch off and check that its haptics stop.
-- Preferences, then App Version: 2.5.2 should list "Haptics you can feel".
+- Drag the Start sheet up and down without letting go, slowly and then quickly: you should feel one soft hum that swells as you speed up and fades as you slow down, not a row of taps.
+- Drag down and stop, drag down and stop, again and again, then drag up and down for half a minute: the hum should never go quiet.
+- Do the same with the mark on Start, with Preferences, and with Credits (hold the mark in Preferences).
+- Let go of a sheet partway: the hum should follow it gently as it travels back, then stop.
+- Sheets should still tap lightly as they open and close, and the mark should tap as it settles home.
+- Preferences, then App Version: 2.5.3 should list "A smooth hum under every drag".

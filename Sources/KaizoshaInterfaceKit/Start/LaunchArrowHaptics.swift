@@ -8,7 +8,7 @@ nonisolated enum LaunchActivity: Sendable {
 
 nonisolated enum LaunchArrowHapticPattern {
     private static let envelope: [(time: Double, intensity: Float)] = [
-        (0, 0.12), (0.3, 0.34), (0.7, 0.62), (0.94, 0.85), (0.98, 0)
+        (0, 0.06), (0.3, 0.18), (0.7, 0.36), (0.94, 0.48), (0.98, 0)
     ]
 
     static func make(duration: TimeInterval, elapsed: TimeInterval) throws -> CHHapticPattern? {
@@ -32,7 +32,7 @@ nonisolated enum LaunchArrowHapticPattern {
             eventType: .hapticContinuous,
             parameters: [
                 CHHapticEventParameter(parameterID: .hapticIntensity, value: 1),
-                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.3),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.15),
                 CHHapticEventParameter(parameterID: .attackTime, value: 0.025)
             ],
             relativeTime: 0,

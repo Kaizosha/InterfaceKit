@@ -47,7 +47,6 @@ import OSLog
     private var attachment: Attachment?
     private weak var window: UIWindow?
     private weak var presentation: UIViewController?
-    private var generator: UIImpactFeedbackGenerator?
     private let surface: Surface
     private let emissionReceiver: ((Emission, UIWindow) -> Void)?
 
@@ -75,10 +74,7 @@ import OSLog
               window.windowScene?.activationState == .foregroundActive else { invalidate(); return }
         switch evidence {
         case .admitted(let id, let sample):
-            if emissionReceiver == nil {
-                if generator == nil { generator = UIImpactFeedbackGenerator(style: .rigid, view: window) }
-                generator?.prepare()
-            }
+            if emissionReceiver == nil { TextureHaptics.shared.prepare() }
             state = .contact(Path(id: id, latest: sample, location: sample.point))
             trace("admitted", location: sample.point)
         case .moved(let id, let sample, let suppress):
@@ -103,15 +99,14 @@ import OSLog
             guard case .awaitingNative(let expected, let location) = state, transition == expected else { return }
             state = .idle
             trace(cancelled ? "settled-cancelled" : "settled-committed", location: location)
-            if cancelled { emit(.init(kind: .cancelledSettlement, intensity: 0.6, location: location)) }
+            if cancelled { emit(.init(kind: .cancelledSettlement, intensity: 0.2, location: location)) }
         }
     }
 
     func invalidate() {
+        if emissionReceiver == nil, attachment != nil { TextureHaptics.shared.settle() }
         state = .idle
         attachment = nil
-        if let generator { window?.removeInteraction(generator) }
-        generator = nil
         window = nil
         presentation = nil
     }
@@ -126,9 +121,14 @@ import OSLog
         path.translation.width += delta.width
         path.translation.height += delta.height
         if followsContact { path.location = sample.point }
-        let feedback = path.tracker.feedback(translation: path.translation,
-            velocity: CGSize(width: delta.width / duration, height: delta.height / duration),
-            timestamp: sample.timestamp)
+        let velocity = CGSize(width: delta.width / duration, height: delta.height / duration)
+        // The hum follows every movement; the texture's spaced emissions
+        // still mark the distance travelled for tests and the trace.
+        if emissionReceiver == nil, !suppress {
+            TextureHaptics.shared.glide(intensity: KaizoshaLogoDragPolicy.glideIntensity(
+                translation: path.translation, velocity: velocity))
+        }
+        let feedback = path.tracker.feedback(translation: path.translation, velocity: velocity)
         if let feedback, !suppress {
             emit(.init(kind: .texture, intensity: feedback.intensity, location: path.location))
         }
@@ -138,10 +138,8 @@ import OSLog
         guard let window else { return }
         if let emissionReceiver {
             emissionReceiver(emission, window)
-        } else {
-            if generator == nil { generator = UIImpactFeedbackGenerator(style: .rigid, view: window) }
-            generator?.impactOccurred(intensity: emission.intensity, at: emission.location)
-            generator?.prepare()
+        } else if emission.kind == .cancelledSettlement {
+            TextureHaptics.shared.tap(intensity: emission.intensity + 0.15)
         }
         trace(String(describing: emission.kind), location: emission.location, intensity: emission.intensity)
     }

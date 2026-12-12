@@ -20,7 +20,7 @@ In Xcode choose **File › Add Package Dependencies** and enter:
 https://github.com/Kaizosha/KaizoshaInterfaceKit
 ```
 
-Choose version **2.5.2** or later and add the **KaizoshaInterfaceKit** product to your app target.
+Choose version **2.5.3** or later and add the **KaizoshaInterfaceKit** product to your app target.
 
 The repository is private and for Kaizōsha's own apps. Xcode needs a GitHub account with access to the Kaizosha organization (Settings, Accounts) to fetch it.
 
@@ -156,7 +156,7 @@ This app's interface is built with KaizoshaInterfaceKit. Before adding or changi
 | `Sources/KaizoshaInterfaceKit/Sheets` | Sheet presentation, travel haptics and the web page sheet. |
 | `Sources/KaizoshaInterfaceKit/Interface` | Layout constants, glass rows, pages and controls. |
 | `Sources/KaizoshaInterfaceKit/Motion` | Frame animation, timing curves and the immediate pan gesture. |
-| `Sources/KaizoshaInterfaceKit/Support` | Saved choices, installed version, brand facts and strings. |
+| `Sources/KaizoshaInterfaceKit/Support` | Saved choices, installed version, brand facts, strings and the hum under a drag. |
 | `Sources/KaizoshaInterfaceKit/Resources` | `KaizoshaLogo.metal` and the string catalog. |
 | `Tests/KaizoshaInterfaceKitTests` | Unit tests for motion, geometry, markup, saved choices and screens. |
 | `Example` | The example app, its UI tests and its generated Xcode project. |

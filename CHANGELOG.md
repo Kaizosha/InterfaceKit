@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.3
+
+A smooth hum under every drag, that never goes quiet.
+
+- Dragging a sheet, the mark or Credits plays one soft, continuous hum instead of a row of taps. It starts as the finger moves, swells as the drag speeds up, fades within a moment of the finger stopping or letting go, and goes on humming gently as a released sheet travels back. It plays at 16 to 40% of full strength.
+- The hum comes from a haptic engine of its own. Earlier versions played a separate tap every 7 to 13 points through a UIKit feedback generator, and each tap held a player in the app's shared haptic engine that it gave back only after a few seconds' rest. On an iPhone, dragging up and down used them all within seconds (even at 40 taps a second), and every haptic in the drag went silent, into the next drag too.
+- Every other haptic is as it was in 2.5.0: the light tap as sheets open and close, the medium tap as the mark settles, the heavy tap as Credits opens and the opening's pulse under the arrows. 2.5.2's stronger taps are gone.
+- Kept from 2.5.1: the mark's shaders are built before its first drag, a second finger on the screen no longer ends a drag's hum, and Start follows an iPhone turned straight over and pulls away after any turn.
+
 ## 2.5.2
 
 Haptics you can feel.

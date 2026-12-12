@@ -3,14 +3,14 @@ import UIKit
 import OSLog
 #endif
 
-/// What every kit sheet shares: page sizing, a firm tap as it opens and
+/// What every kit sheet shares: page sizing, a light tap as it opens and
 /// closes, travel haptics while it is dragged, and a callback once it is gone.
 @MainActor
 public final class SheetBehavior: NSObject {
     var onDismissed: (() -> Void)?
     /// Called when another sheet covers this one, and again when it is uncovered.
     var onCoveredChange: ((Bool) -> Void)?
-    /// Whether closing the sheet plays a firm tap, as every sheet opened with
+    /// Whether closing the sheet plays a light tap, as every sheet opened with
     /// `presentInterfaceSheet` does.
     var tapsWhenClosing = false
     private var tappedForClosing = false
@@ -97,7 +97,7 @@ public final class SheetBehavior: NSObject {
             && UIApplication.shared.applicationState == .active
     }
 
-    /// A firm tap as a sheet opens or closes. It comes from a generator that
+    /// A light tap as a sheet opens or closes. It comes from a generator that
     /// belongs to the window and is prepared again after every tap, so the next
     /// one plays at once; a generator made on the spot, with no view, can play
     /// late or not at all.
@@ -108,7 +108,7 @@ public final class SheetBehavior: NSObject {
         if let last = lastTap, last.window == ObjectIdentifier(window), now - last.time < 0.1 { return }
         lastTap = (ObjectIdentifier(window), now)
         let generator = tapGenerators.object(forKey: window) ?? {
-            let generator = UIImpactFeedbackGenerator(style: .medium, view: window)
+            let generator = UIImpactFeedbackGenerator(style: .light, view: window)
             tapGenerators.setObject(generator, forKey: window)
             return generator
         }()
