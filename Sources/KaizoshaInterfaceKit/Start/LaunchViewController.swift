@@ -26,7 +26,16 @@ public final class LaunchViewController: UIViewController {
     public private(set) var content: StartContent
     private let opening: LaunchOpening
     private let motionState = StartSheetMotionState()
-    private let arrows = LaunchArrowsView()
+    private lazy var openingView: (any LaunchOpeningView)? = switch opening {
+    case .arrows(let label): Self.labeled(LaunchArrowsView(), label)
+    case .quotation(let label): Self.labeled(LaunchQuotationView(), label)
+    case .none: nil
+    }
+
+    private static func labeled(_ view: any LaunchOpeningView, _ label: String) -> any LaunchOpeningView {
+        view.accessibilityLabel = label
+        return view
+    }
     private lazy var logo = LaunchLogoView(motionState: motionState)
     private var hasStarted = false
     private var pendingWork: ((StartViewController) -> Void)?
@@ -91,14 +100,27 @@ public final class LaunchViewController: UIViewController {
         }
         // Before iOS 27 an iPhone turns only while a sheet is open above Start.
         if #unavailable(iOS 27.0) { setNeedsUpdateOfSupportedInterfaceOrientations() }
+        restLogoWhileHidden()
+    }
+
+    /// Rests the mark's light once the sheet above Start has settled over it.
+    private func restLogoWhileHidden() {
+        guard startIsCovered else { logo.isHiddenBySheet = false; return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+            guard let self, self.startIsCovered, let window = self.viewIfLoaded?.window else { return }
+            var top: UIViewController = self
+            while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
+            guard top !== self, let cover = top.viewIfLoaded, cover.window === window else { return }
+            self.logo.isHiddenBySheet = cover.convert(cover.bounds, to: nil).contains(self.logo.markFrameInWindow)
+        }
     }
 
     public override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
-        if case .arrows(let label) = opening { arrows.accessibilityLabel = label }
-        arrows.isHidden = true
-        for subview in [arrows, logo] {
+        openingView?.isHidden = true
+        let layers: [UIView] = (openingView.map { [$0 as UIView] } ?? []) + [logo]
+        for subview in layers {
             subview.frame = view.bounds
             subview.autoresizingMask = [.flexibleWidth, .flexibleHeight]
             view.addSubview(subview)
@@ -135,13 +157,13 @@ public final class LaunchViewController: UIViewController {
     }
 
     private func playOpening() {
-        guard case .arrows = opening else { showStart(); return }
-        arrows.isHidden = false
-        arrows.play { [weak self] in self?.showStart() }
+        guard let openingView else { showStart(); return }
+        openingView.isHidden = false
+        openingView.play { [weak self] in self?.showStart() }
     }
 
     private func showStart() {
-        arrows.isHidden = true
+        openingView?.isHidden = true
         let start = StartViewController(content: content, motionState: motionState)
         start.keepsStatusBarHidden = keepsStatusBarHidden
         start.onPrimaryAction = { [weak self] start in self?.onPrimaryAction?(start) }

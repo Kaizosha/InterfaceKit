@@ -103,6 +103,27 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "2.8.0", sections: [
+                .init(title: "Preferences", features: [
+                    .init(
+                        id: "search",
+                        title: "Search Preferences",
+                        detail: "Preferences has the system’s search. It finds a row by its title, its value, its section, or words an app adds for it."
+                    ),
+                    .init(
+                        id: "rows",
+                        title: "More rows",
+                        detail: "Rows and Controls shows the new value, selection and text field rows, and the action button."
+                    ),
+                ]),
+                .init(title: "The Opening", features: [
+                    .init(
+                        id: "quotation",
+                        title: "A second opening",
+                        detail: "An app can open with two quotation marks that circle in and beat twice, in place of the arrows."
+                    ),
+                ]),
+            ]),
             .init(version: "2.7.0", sections: [
                 .init(title: "Credits", features: [
                     .init(
@@ -304,6 +325,8 @@ enum KaizoshaExample {
                         onChange: { InterfaceHaptics.setEnabled($0, for: .logo) }
                     ),
                     .note("A switch row. This one turns the texture of the mark on or off."),
+                    .value(title: "Kit Version", identifier: "preferences.kitVersion") { InstalledVersion.version }
+                        .keywords("package release number"),
                     .link(
                         title: "Sheet Style",
                         value: ExampleSheetStyle.chosen.title,
@@ -327,7 +350,8 @@ enum KaizoshaExample {
                     .webPage(title: "Privacy Policy", url: KaizoshaBrand.privacy, identifier: "preferences.privacy"),
                 ]),
             ],
-            credits: credits
+            credits: credits,
+            searchPrompt: "Search Preferences"
         )
     }
 }

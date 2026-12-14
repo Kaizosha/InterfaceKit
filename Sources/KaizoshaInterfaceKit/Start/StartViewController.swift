@@ -96,8 +96,23 @@ public final class StartViewController: SheetViewController {
             guard isCovered != oldValue else { return }
             setNeedsStatusBarAppearanceUpdate()
             if !isCovered { viewIfLoaded?.setNeedsLayout() }
+            pauseMotionSamplingWhileCovered()
         }
     }
+
+    /// Start cannot move while another sheet rests above it, so nothing is
+    /// sampled then: a display link left running would redraw the mark on
+    /// every frame for as long as the app is open.
+    private func pauseMotionSamplingWhileCovered() {
+        guard isCovered else { motionSampler.isSamplingEnabled = true; return }
+        // The sheet above pushes Start back as it rises; sample until that settles.
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.coverSettlingTime) { [weak self] in
+            guard let self, self.isCovered else { return }
+            self.motionSampler.isSamplingEnabled = false
+        }
+    }
+
+    private static let coverSettlingTime: TimeInterval = 0.8
     var keepsStatusBarHidden = false {
         didSet { if keepsStatusBarHidden != oldValue { setNeedsStatusBarAppearanceUpdate() } }
     }

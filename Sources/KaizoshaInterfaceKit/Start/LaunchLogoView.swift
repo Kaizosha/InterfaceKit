@@ -50,9 +50,18 @@ final class LaunchLogoView: UIView {
     @available(*, unavailable)
     public required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+    /// Whether a sheet hides the mark. Its light rests then, so nothing is
+    /// drawn beneath a screen the person cannot see through.
+    var isHiddenBySheet = false {
+        didSet { if isHiddenBySheet != oldValue { environment.isVisible = window != nil && !isHiddenBySheet } }
+    }
+
+    /// Where the mark is drawn, in the window.
+    var markFrameInWindow: CGRect { mark.convert(mark.bounds, to: nil) }
+
     public override func didMoveToWindow() {
         super.didMoveToWindow()
-        environment.isVisible = window != nil
+        environment.isVisible = window != nil && !isHiddenBySheet
         if window == nil {
             cancelDirectInteraction()
             haptics.invalidate()

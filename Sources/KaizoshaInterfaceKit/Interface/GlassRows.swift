@@ -288,9 +288,20 @@ public final class GlassSwitchRow: UIView {
         set { control.isOn = newValue }
     }
 
+    /// A switch that cannot be used now is dimmed and does not answer touches.
+    public var isEnabled: Bool {
+        get { control.isEnabled }
+        set {
+            control.isEnabled = newValue
+            label.alpha = newValue ? 1 : 0.5
+        }
+    }
+
+    private let label = UILabel.interface()
+
     public init(title: String, identifier: String, onChange: @escaping (Bool) -> Void) {
         super.init(frame: .zero)
-        let label = UILabel.interface(title)
+        label.text = title
         label.isAccessibilityElement = false
         control.accessibilityLabel = title
         control.accessibilityIdentifier = identifier
@@ -321,4 +332,60 @@ public final class GlassSwitchRow: UIView {
 
     @available(*, unavailable)
     public required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+}
+
+/// A still glass row that shows a fact: a title and its value, such as a
+/// count. VoiceOver reads the two as one element.
+public final class GlassValueRow: UIView {
+    private let titleView = UILabel.interface()
+    private let valueView = UILabel.interface(
+        font: InterfaceFont.scaled(.subheadline), color: .secondaryLabel, alignment: .right
+    )
+
+    public var title: String { didSet { refresh() } }
+    public var value: String { didSet { refresh() } }
+
+    public init(title: String, value: String, identifier: String) {
+        self.title = title
+        self.value = value
+        super.init(frame: .zero)
+        isAccessibilityElement = true
+        accessibilityIdentifier = identifier
+        valueView.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(
+            for: .monospacedDigitSystemFont(ofSize: 15, weight: .regular)
+        )
+        valueView.setContentCompressionResistancePriority(.required, for: .horizontal)
+        valueView.setContentHuggingPriority(.required, for: .horizontal)
+
+        let line = UIStackView(arrangedSubviews: [titleView, valueView])
+        line.spacing = 12
+        line.alignment = .center
+        line.translatesAutoresizingMaskIntoConstraints = false
+        let panel = GlassPanel()
+        panel.translatesAutoresizingMaskIntoConstraints = false
+        panel.contentView.addSubview(line)
+        addSubview(panel)
+        NSLayoutConstraint.activate([
+            panel.topAnchor.constraint(equalTo: topAnchor),
+            panel.bottomAnchor.constraint(equalTo: bottomAnchor),
+            panel.leadingAnchor.constraint(equalTo: leadingAnchor),
+            panel.trailingAnchor.constraint(equalTo: trailingAnchor),
+            line.leadingAnchor.constraint(equalTo: panel.contentView.leadingAnchor, constant: InterfaceLayout.rowContentHorizontalInset),
+            line.trailingAnchor.constraint(equalTo: panel.contentView.trailingAnchor, constant: -InterfaceLayout.rowContentHorizontalInset),
+            line.topAnchor.constraint(equalTo: panel.contentView.topAnchor, constant: InterfaceLayout.rowVerticalPadding),
+            line.bottomAnchor.constraint(equalTo: panel.contentView.bottomAnchor, constant: -InterfaceLayout.rowVerticalPadding),
+            panel.heightAnchor.constraint(greaterThanOrEqualToConstant: InterfaceLayout.rowMinimumHeight),
+        ])
+        refresh()
+    }
+
+    @available(*, unavailable)
+    public required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    private func refresh() {
+        titleView.text = title
+        valueView.text = value
+        accessibilityLabel = title
+        accessibilityValue = value
+    }
 }

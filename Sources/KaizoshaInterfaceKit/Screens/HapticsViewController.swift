@@ -6,6 +6,7 @@ import UIKit
 public final class HapticsViewController: SettingsPageViewController {
     private let note: String?
     private var switches: [(InterfaceHaptics.Kind, GlassSwitchRow)] = []
+    private var appSwitches: [(InterfaceHaptics.AppKind, GlassSwitchRow)] = []
 
     /// - Parameter note: A line beneath the switches, for example that the choices stay on this device.
     public init(note: String? = nil) {
@@ -29,9 +30,18 @@ public final class HapticsViewController: SettingsPageViewController {
                 InterfaceHaptics.setEnabled(isOn, for: kind)
             })
         }
+        appSwitches = InterfaceHaptics.appKinds.map { kind in
+            (kind, GlassSwitchRow(title: kind.title, identifier: "haptics.\(kind.id)") { isOn in
+                InterfaceHaptics.setEnabled(isOn, for: kind)
+            })
+        }
+        // The app's own kinds follow the kit's, each with its sentence beneath it.
+        let appRows: [UIView] = appSwitches.flatMap { kind, row in
+            [row] + (kind.detail.map { [SupportingTextView($0)] } ?? [])
+        }
         contentStack.addArrangedSubview(SettingsSectionView(
             title: Strings.localized("Haptics"),
-            rows: switches.map(\.1) + (note.map { [SupportingTextView($0)] } ?? [])
+            rows: switches.map(\.1) + appRows + (note.map { [SupportingTextView($0)] } ?? [])
         ))
 
         let center = NotificationCenter.default
@@ -47,5 +57,6 @@ public final class HapticsViewController: SettingsPageViewController {
 
     @objc private func refresh() {
         for (kind, row) in switches { row.isOn = InterfaceHaptics.isEnabled(kind) }
+        for (kind, row) in appSwitches { row.isOn = InterfaceHaptics.isEnabled(kind) }
     }
 }

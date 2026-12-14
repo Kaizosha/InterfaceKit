@@ -12,6 +12,9 @@ open class SearchablePageViewController: SettingsPageViewController, UISearchRes
     open var searchPrompt: String { "" }
     open var searchFieldIdentifier: String? { nil }
     open var emptyViewIdentifier: String? { nil }
+    /// Whether the page offers search. A page that turns it off is a plain
+    /// page of sections, with no search field and no bottom bar.
+    open var showsSearch: Bool { true }
 
     /// Rebuilds the visible sections for the current query and reports whether any matched.
     open func rebuildContent() -> Bool { true }
@@ -20,16 +23,18 @@ open class SearchablePageViewController: SettingsPageViewController, UISearchRes
         super.viewDidLoad()
         navigationItem.largeTitleDisplayMode = .never
 
-        searchController.searchResultsUpdater = self
-        searchController.obscuresBackgroundDuringPresentation = false
-        searchController.hidesNavigationBarDuringPresentation = false
-        searchController.searchBar.placeholder = searchPrompt
-        searchController.searchBar.searchTextField.accessibilityIdentifier = searchFieldIdentifier
-        navigationItem.searchController = searchController
-        navigationItem.hidesSearchBarWhenScrolling = false
-        navigationItem.preferredSearchBarPlacement = .integrated
-        toolbarItems = [navigationItem.searchBarPlacementBarButtonItem]
-        definesPresentationContext = true
+        if showsSearch {
+            searchController.searchResultsUpdater = self
+            searchController.obscuresBackgroundDuringPresentation = false
+            searchController.hidesNavigationBarDuringPresentation = false
+            searchController.searchBar.placeholder = searchPrompt
+            searchController.searchBar.searchTextField.accessibilityIdentifier = searchFieldIdentifier
+            navigationItem.searchController = searchController
+            navigationItem.hidesSearchBarWhenScrolling = false
+            navigationItem.preferredSearchBarPlacement = .integrated
+            toolbarItems = [navigationItem.searchBarPlacementBarButtonItem]
+            definesPresentationContext = true
+        }
 
         emptyView.accessibilityIdentifier = emptyViewIdentifier
         emptyView.isHidden = true
@@ -46,7 +51,24 @@ open class SearchablePageViewController: SettingsPageViewController, UISearchRes
 
     open override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        navigationController?.setToolbarHidden(false, animated: animated)
+        navigationController?.setToolbarHidden(!showsSearch, animated: animated)
+    }
+
+    /// Puts the cursor in the search field, as a Home Screen quick action might.
+    public func beginSearching() {
+        guard showsSearch else { return }
+        searchController.isActive = true
+        searchController.searchBar.searchTextField.becomeFirstResponder()
+    }
+
+    /// Ends search and clears what was typed.
+    public func endSearching() {
+        guard showsSearch, searchController.isActive || !query.isEmpty else { return }
+        searchController.searchBar.text = ""
+        searchController.isActive = false
+        guard !query.isEmpty else { return }
+        query = ""
+        refreshContent()
     }
 
     public func updateSearchResults(for searchController: UISearchController) {

@@ -78,6 +78,10 @@ public enum LaunchOpening: Sendable, Equatable {
     /// Two arrows travel in from opposite corners and meet, with a rising haptic.
     /// - Parameter accessibilityLabel: What VoiceOver says while the arrows play.
     case arrows(accessibilityLabel: String)
+    /// Two quotation marks circle in, land as a pair and beat twice, with a tap
+    /// at each beat. For an app about speech.
+    /// - Parameter accessibilityLabel: What VoiceOver says while the marks play.
+    case quotation(accessibilityLabel: String)
     /// The Start sheet rises at once.
     case none
 }

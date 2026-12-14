@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.8.0
+
+What Skeleton needed to be rebuilt on the kit: an opening of its own, Preferences that can be searched, and kit sheets, search and the mark for SwiftUI content.
+
+- `LaunchOpening.quotation(accessibilityLabel:)` is a second opening: two quotation marks circle in on one orbit, land as a pair and beat twice, with a tap at each beat. It honors Reduce Motion and the Opening Animation haptic choice, as the arrows do.
+- Preferences can be searched. Give `PreferencesContent` a `searchPrompt` and it has the system's search: it keeps the rows whose title, value, section or keywords hold every word typed, each with the notes beneath it. `row.keywords("…")` adds words a row is found by and never shows them. Without a prompt, Preferences is as it was.
+- New Preferences rows: `.value` shows a fact, `.menu` opens a menu of choices where it is tapped, and `.toggle` takes `isEnabled`, which dims a switch that cannot be used now. `PreferencesViewController.content` can be set again to show new values, `onWillAppear` runs each time Preferences returns, and `refresh()` is public.
+- New building blocks: `GlassValueRow`, `GlassSelectionRow` with `SelectionPageViewController` for one choice from a list, `GlassTextFieldRow` for one line or a password, and `ActionButton` for a page's main action. `GlassSwitchRow` has `isEnabled`. `SearchablePageViewController` has `showsSearch`, `beginSearching()` and `endSearching()`.
+- An app can add haptic choices of its own: set `InterfaceHaptics.appKinds`, and each has a switch on the Haptics page, is read with `InterfaceHaptics.isEnabled(_:)` and resets with the rest.
+- `VersionViewController.onContinue` shows a Continue button, for what is new after an update.
+- For screens written in SwiftUI: `interfaceSheet(isPresented:)` and `interfaceSheet(item:)` present content in a kit sheet with the sheet haptics and placement, `dismissInterfaceSheet` in the environment closes it, `InterfaceHostingController` presents SwiftUI content from UIKit, `InterfaceScreen` shows a kit screen inside SwiftUI content, `interfaceSearch(text:isPresented:prompt:)` is the system's search in the bottom bar, `KaizoshaMark(height:)` is the mark at any size, and `kaizoshaGlassButtonStyle` styles a button as native glass.
+- "Continue" is translated into the kit's 22 languages.
+- Start rests while it is hidden. Once another sheet has settled above it, Start stops sampling its own position on every frame, and the mark's light stops following the device when that sheet covers the mark; both resume when Start is uncovered. Before, they ran for as long as the app was open.
+- `InterfaceHostingController` keeps its SwiftUI content in a child, so the sheet's own views no longer sit inside SwiftUI's view, which UIKit warned about.
+- The example's Rows and Controls page shows the new rows, and its Preferences can be searched.
+
 ## 2.7.0
 
 Credits signed in Kon's own hand, and ways to reach Kon.

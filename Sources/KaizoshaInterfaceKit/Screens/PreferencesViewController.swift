@@ -4,11 +4,23 @@ import UIKit
 /// Press and hold the mark to open Credits.
 ///
 /// Present it with `presentInterfaceSheet(root:)`.
-public final class PreferencesViewController: SettingsPageViewController {
+public final class PreferencesViewController: SearchablePageViewController {
     /// Assign new content to rebuild the page, for example when a status changes.
     public var content: PreferencesContent {
-        didSet { if isViewLoaded { rebuild() } }
+        didSet { if isViewLoaded { refreshContent() } }
     }
+
+    /// Called each time Preferences is about to show, also when a page pushed
+    /// from it is popped. Assign `content` here to show values that changed
+    /// while it was covered.
+    public var onWillAppear: ((PreferencesViewController) -> Void)?
+
+    public override var searchPrompt: String { content.searchPrompt ?? "" }
+    public override var searchFieldIdentifier: String? { "preferences.search" }
+    public override var emptyViewIdentifier: String? { "preferences.emptySearch" }
+    public override var showsSearch: Bool { searchable }
+    /// Decided once, when the page is made: the search field cannot come and go.
+    private let searchable: Bool
 
     private var logo: KaizoshaLogoView?
     private var refreshers: [() -> Void] = []
@@ -17,6 +29,7 @@ public final class PreferencesViewController: SettingsPageViewController {
 
     public init(content: PreferencesContent) {
         self.content = content
+        searchable = content.searchPrompt != nil
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -44,12 +57,11 @@ public final class PreferencesViewController: SettingsPageViewController {
         ] {
             center.addObserver(self, selector: #selector(refresh), name: name, object: nil)
         }
-        rebuild()
     }
 
     public override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        navigationController?.setToolbarHidden(true, animated: animated)
+        onWillAppear?(self)
         refresh()
     }
 
@@ -64,19 +76,23 @@ public final class PreferencesViewController: SettingsPageViewController {
 
     // MARK: Content
 
-    private func rebuild() {
+    public override func rebuildContent() -> Bool {
         title = content.title
         refreshers = []
         logo = nil
-        contentStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        var hasResults = false
         for section in content.sections {
+            let rows = visibleRows(in: section)
+            guard !rows.isEmpty else { continue }
+            hasResults = true
             contentStack.addArrangedSubview(SettingsSectionView(
                 title: section.title,
-                footer: section.footer,
-                rows: section.rows.map(view(for:))
+                footer: query.isEmpty ? section.footer : nil,
+                rows: rows.map(view(for:))
             ))
         }
-        if content.showsLogo {
+        // The mark belongs to the whole page, not to a search's results.
+        if content.showsLogo, query.isEmpty {
             let logo = KaizoshaLogoView()
             logo.mark.accessibilityIdentifier = "preferences.logo"
             if let credits = content.credits {
@@ -90,10 +106,30 @@ public final class PreferencesViewController: SettingsPageViewController {
             self.logo = logo
         }
         refresh()
+        return hasResults || query.isEmpty
+    }
+
+    /// The rows a search keeps: those whose words hold everything typed, each
+    /// followed by the notes written beneath it.
+    private func visibleRows(in section: PreferencesSection) -> [PreferencesRow] {
+        guard !query.isEmpty else { return section.rows }
+        var kept: [PreferencesRow] = []
+        var keepsNotes = false
+        for row in section.rows {
+            if case .note = row.unwrapped {
+                if keepsNotes { kept.append(row) }
+                continue
+            }
+            keepsNotes = matches(section.title + " " + row.searchText)
+            if keepsNotes { kept.append(row) }
+        }
+        return kept
     }
 
     private func view(for row: PreferencesRow) -> UIView {
         switch row {
+        case .keywords(_, let row):
+            return view(for: row)
         case .status(let symbol, let title, let detail, let identifier):
             return statusRow(symbol: symbol, title: title, detail: detail, identifier: identifier)
         case .link(let title, let value, let destination, let identifier, let action):
@@ -105,9 +141,26 @@ public final class PreferencesViewController: SettingsPageViewController {
             return SupportingTextView(text)
         case .appearance(let identifier):
             return appearanceRow(identifier: identifier)
-        case .toggle(let title, let identifier, let isOn, let onChange):
+        case .toggle(let title, let identifier, let isEnabled, let isOn, let onChange):
             let row = GlassSwitchRow(title: title, identifier: identifier, onChange: onChange)
-            refreshers.append { [weak row] in row?.isOn = isOn() }
+            refreshers.append { [weak row] in
+                row?.isOn = isOn()
+                if let isEnabled { row?.isEnabled = isEnabled() }
+            }
+            return row
+        case .value(let title, let identifier, let value):
+            let row = GlassValueRow(title: title, value: value(), identifier: identifier)
+            refreshers.append { [weak row] in row?.value = value() }
+            return row
+        case .menu(let title, let identifier, let value, let menu):
+            let row = GlassRowButton(title: title, value: value(), destination: .menu, identifier: identifier)
+            // Built as it opens, so the checkmark is on the choice saved now.
+            row.rowMenu = UIMenu(children: [UIDeferredMenuElement.uncached { [weak self] done in
+                done(menu().children)
+                // The row shows the new choice once the menu has closed.
+                DispatchQueue.main.async { self?.refresh() }
+            }])
+            refreshers.append { [weak row] in row?.rowValue = value() }
             return row
         case .custom(let make):
             return make()
@@ -157,8 +210,33 @@ public final class PreferencesViewController: SettingsPageViewController {
         return row
     }
 
-    @objc private func refresh() {
+    /// Reads every switch, value and menu again.
+    @objc public func refresh() {
         guard isViewLoaded else { return }
         refreshers.forEach { $0() }
+    }
+}
+
+extension PreferencesRow {
+    /// The row itself, without the words added for search.
+    var unwrapped: PreferencesRow {
+        if case .keywords(_, let row) = self { return row.unwrapped }
+        return self
+    }
+
+    /// Everything search can find this row by.
+    @MainActor
+    var searchText: String {
+        switch self {
+        case .keywords(let words, let row): row.searchText + " " + words
+        case .status(_, let title, let detail, _): title + " " + detail
+        case .link(let title, let value, _, _, _): title + " " + (value ?? "")
+        case .note(let text): text
+        case .appearance: AppearancePreference.allCases.map(\.title).joined(separator: " ")
+        case .toggle(let title, _, _, _, _): title
+        case .value(let title, _, let value): title + " " + value()
+        case .menu(let title, _, let value, _): title + " " + value()
+        case .custom: ""
+        }
     }
 }

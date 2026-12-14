@@ -9,6 +9,28 @@ public final class VersionViewController: SearchablePageViewController {
     private var selectedRelease: VersionContent.Release?
     private var expandedFeatures: Set<String>
 
+    /// Shows a confirming button at the trailing side of the bar, for when
+    /// What's New is shown once after an update and leads on into the app.
+    /// The handler receives this screen; close it there.
+    public var onContinue: ((VersionViewController) -> Void)? {
+        didSet { if isViewLoaded { installContinue() } }
+    }
+
+    private func installContinue() {
+        guard onContinue != nil else {
+            navigationItem.rightBarButtonItem = nil
+            return
+        }
+        let item = UIBarButtonItem(systemItem: .done, primaryAction: UIAction { [weak self] _ in
+            guard let self else { return }
+            self.onContinue?(self)
+        })
+        item.style = .prominent
+        item.accessibilityLabel = Strings.localized("Continue")
+        item.accessibilityIdentifier = "version.continue"
+        navigationItem.rightBarButtonItem = item
+    }
+
     public override var searchPrompt: String { content.searchPrompt }
     public override var searchFieldIdentifier: String? { "version.search" }
     public override var emptyViewIdentifier: String? { "version.emptySearch" }
@@ -32,6 +54,7 @@ public final class VersionViewController: SearchablePageViewController {
         let close = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in self?.dismissInterfaceSheet() })
         close.accessibilityIdentifier = "version.close"
         navigationItem.leftBarButtonItem = close
+        installContinue()
         navigationItem.titleMenuProvider = { [weak self] _ in
             guard let self else { return nil }
             return UIMenu(title: self.content.menuTitle, children: self.content.releases.map { release in

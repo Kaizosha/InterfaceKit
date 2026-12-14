@@ -120,7 +120,8 @@ public enum InterfaceHaptics {
         /// The taps as sheets open, close and are pulled.
         case sheets
 
-        var key: String { "org.kaizosha.interfacekit.haptics.\(rawValue).v1" }
+        /// The key the choice is saved under, for the app's `Settings.bundle`.
+        public var key: String { "org.kaizosha.interfacekit.haptics.\(rawValue).v1" }
 
         public var title: String {
             switch self {
@@ -129,6 +130,44 @@ public enum InterfaceHaptics {
             case .sheets: Strings.localized("Sheets")
             }
         }
+    }
+
+    /// A place the app itself gives haptic feedback, with a switch of its
+    /// own on the Haptics page beneath the kit's.
+    public struct AppKind: Sendable, Equatable, Identifiable {
+        /// A short, stable name, such as `controls`. It is part of the saved key.
+        public var id: String
+        /// The switch's title, in title case.
+        public var title: String
+        /// A sentence beneath the switch that says what is felt.
+        public var detail: String?
+
+        public init(id: String, title: String, detail: String? = nil) {
+            self.id = id
+            self.title = title
+            self.detail = detail
+        }
+
+        /// The key the choice is saved under, for the app's `Settings.bundle`.
+        public var key: String { "org.kaizosha.interfacekit.haptics.app.\(id).v1" }
+    }
+
+    /// The app's own kinds of haptic feedback. Set it before showing any
+    /// interface; the Haptics page lists them and `reset()` restores them.
+    public static var appKinds: [AppKind] = []
+
+    public static func isEnabled(_ kind: AppKind) -> Bool {
+        InterfacePreferences.defaults.object(forKey: kind.key) as? Bool ?? true
+    }
+
+    public static func setEnabled(_ enabled: Bool, for kind: AppKind) {
+        InterfacePreferences.defaults.set(enabled, forKey: kind.key)
+        NotificationCenter.default.post(name: didChange, object: nil)
+    }
+
+    /// Whether every kind, the app's included, is as first installed.
+    public static var isAtDefaults: Bool {
+        Kind.allCases.allSatisfy(isEnabled) && appKinds.allSatisfy(isEnabled)
     }
 
     public static let didChange = Notification.Name("org.kaizosha.interfacekit.hapticsDidChange")
@@ -148,6 +187,7 @@ public enum InterfaceHaptics {
     /// Turns every kind back on.
     public static func reset() {
         for kind in Kind.allCases { InterfacePreferences.defaults.removeObject(forKey: kind.key) }
+        for kind in appKinds { InterfacePreferences.defaults.removeObject(forKey: kind.key) }
         NotificationCenter.default.post(name: didChange, object: nil)
     }
 }

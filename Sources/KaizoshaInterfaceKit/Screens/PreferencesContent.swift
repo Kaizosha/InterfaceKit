@@ -11,12 +11,24 @@ public struct PreferencesContent {
     public var credits: CreditsContent?
     /// Whether the Kaizōsha mark sits beneath the last section.
     public var showsLogo: Bool
+    /// The words in the search field, for example "Search Preferences". With
+    /// a prompt, Preferences has the system's search: it keeps the rows whose
+    /// title, value, section or `keywords` hold every word typed, each with
+    /// the notes beneath it. `nil` leaves search out.
+    public var searchPrompt: String?
 
-    public init(title: String, sections: [PreferencesSection], credits: CreditsContent? = nil, showsLogo: Bool = true) {
+    public init(
+        title: String,
+        sections: [PreferencesSection],
+        credits: CreditsContent? = nil,
+        showsLogo: Bool = true,
+        searchPrompt: String? = nil
+    ) {
         self.title = title
         self.sections = sections
         self.credits = credits
         self.showsLogo = showsLogo
+        self.searchPrompt = searchPrompt
     }
 }
 
@@ -64,7 +76,7 @@ public extension PreferencesSection {
 }
 
 /// One thing in a Preferences section.
-public enum PreferencesRow {
+public indirect enum PreferencesRow {
     /// A still glass row that reports a state: a symbol, a title, and a
     /// sentence beneath it. VoiceOver reads the three as one element.
     case status(symbol: String, title: String, detail: String, identifier: String)
@@ -81,13 +93,32 @@ public enum PreferencesRow {
     case note(String)
     /// The System, Light and Dark control. It saves and applies the choice.
     case appearance(identifier: String = "preferences.appearance")
-    /// A switch. `isOn` is read whenever Preferences refreshes.
-    case toggle(title: String, identifier: String, isOn: @MainActor () -> Bool, onChange: @MainActor (Bool) -> Void)
+    /// A switch. `isOn` is read whenever Preferences refreshes, and so is
+    /// `isEnabled`: a switch that cannot be used now is dimmed and still.
+    case toggle(
+        title: String,
+        identifier: String,
+        isEnabled: (@MainActor () -> Bool)? = nil,
+        isOn: @MainActor () -> Bool,
+        onChange: @MainActor (Bool) -> Void
+    )
+    /// A still glass row that shows a fact: a title and its value, such as a
+    /// count. `value` is read whenever Preferences refreshes.
+    case value(title: String, identifier: String, value: @MainActor () -> String)
+    /// A glass row that opens a menu of choices where it is tapped. `value`
+    /// and `menu` are read whenever Preferences refreshes.
+    case menu(title: String, identifier: String, value: @MainActor () -> String, menu: @MainActor () -> UIMenu)
+    /// A row with more words for search to find it by, such as what it
+    /// controls or what it used to be called. They are never shown.
+    case keywords(String, PreferencesRow)
     /// Any view of your own, placed as a row.
     case custom(@MainActor () -> UIView)
 }
 
 public extension PreferencesRow {
+    /// Adds words for search to find this row by. They are never shown.
+    func keywords(_ words: String) -> PreferencesRow { .keywords(words, self) }
+
     /// Pushes a page onto Preferences.
     static func page(
         title: String,

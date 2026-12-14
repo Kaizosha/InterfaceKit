@@ -73,6 +73,30 @@ final class ElementsViewController: SettingsPageViewController {
             SupportingTextView("A text entry row grows from three lines to six and counts against its limit."),
         ]))
 
+        let field = GlassTextFieldRow(placeholder: "One line of text", identifier: "elements.field")
+        contentStack.addArrangedSubview(SettingsSectionView(title: "Fields and Facts", rows: [
+            field,
+            SupportingTextView("A text field row holds one line, or a password."),
+            GlassValueRow(title: "Kit Version", value: InstalledVersion.version, identifier: "elements.value"),
+            SupportingTextView("A value row shows a fact and does nothing when tapped."),
+            GlassRowButton(title: "Pace", destination: .pushedPage, identifier: "elements.selection") { [weak self] in
+                guard let self else { return }
+                self.navigationController?.pushViewController(SelectionPageViewController(
+                    title: "Pace",
+                    footer: "A selection page offers one choice from a list.",
+                    options: Pace.allCases.map { SelectionOption(value: $0, title: $0.rawValue, identifier: $0.rawValue) },
+                    identifier: "elements.pace",
+                    selection: { [weak self] in self?.pace ?? .steady },
+                    onSelect: { [weak self] in
+                        self?.pace = $0
+                        self?.refreshMenu()
+                    }
+                ), animated: true)
+            },
+            ActionButton(title: "Main Action", symbol: "checkmark", identifier: "elements.action") {},
+            SupportingTextView("An action button is a page’s main action."),
+        ]))
+
         let primary = SegmentActionControl(identifier: "elements.segment.primary") {}
         primary.setContent(symbol: "square.grid.2x2", title: "Wide Action")
         primary.accessibilityLabel = "Wide Action"
