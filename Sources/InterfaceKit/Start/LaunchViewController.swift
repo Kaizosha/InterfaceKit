@@ -191,7 +191,7 @@ public final class LaunchViewController: UIViewController {
             self.pendingWork = nil
             work(start)
         }
-        if let coordinator = start.transitionCoordinator {
+        if animated, let coordinator = start.transitionCoordinator {
             coordinator.animate(alongsideTransition: nil) { _ in performPending() }
         } else {
             performPending()

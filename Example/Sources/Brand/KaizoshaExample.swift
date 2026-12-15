@@ -103,6 +103,15 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "3.0.1", sections: [
+                .init(title: "Sheets", features: [
+                    .init(
+                        id: "standingHome",
+                        title: "No glimpse of Start before a standing Home",
+                        detail: "With Start set not to rise, the app’s own sheet opens above it in the same moment, so Start is not seen first."
+                    ),
+                ]),
+            ]),
             .init(version: "3.0.0", sections: [
                 .init(title: "The Kit", features: [
                     .init(

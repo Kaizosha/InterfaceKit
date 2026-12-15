@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.1
+
+- With `startRisesAnimated` off, `whenStartIsReady` runs in the same turn as Start is put in place, not after a transition that does not happen. An app's Home opens above Start at once, and Start is not seen first.
+
 ## 3.0.0
 
 The kit is named InterfaceKit, as CaptionKit is CaptionKit.
