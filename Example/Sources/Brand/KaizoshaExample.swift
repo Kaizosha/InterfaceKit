@@ -23,17 +23,11 @@ enum KaizoshaExample {
 
     // MARK: Credits
 
-    static let credits = CreditsContent(
-        title: "Made by Kaizōsha.",
-        paragraphs: [
-            "**Kaizōsha** is a software company. We design and build useful software products for web and mobile platforms, including *open-source* tools.",
-            "**InterfaceKit** is the interface Kaizōsha apps share: the mark, the opening, and the sheets around this one. It is drawn with *system glass* and *Metal*, and it is open source.",
-            "Both are made by one person, kon (Kaizō Konpaku). Tap the name for ways to reach out.",
-        ],
-        signature: "kon",
-        footer: "From me comes the future",
-        contact: KaizoshaBrand.founder
-    )
+    static let credits = CreditsContent.madeByKaizosha(paragraphs: [
+        "**Kaizōsha** is a software company. We design and build useful software products for web and mobile platforms, including *open-source* tools.",
+        "**InterfaceKit** is the interface Kaizōsha apps share: the mark, the opening, and the sheets around this one. It is drawn with *system glass* and *Metal*, and it is open source.",
+        "Both are made by one person, kon (Kaizō Konpaku). Tap either name for ways to reach out.",
+    ])
 
     // MARK: How to Use
 
@@ -103,6 +97,15 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "3.2.0", sections: [
+                .init(title: "Opening", features: [
+                    .init(
+                        id: "openingReveal",
+                        title: "The opening can play backward",
+                        detail: "The marks go back out the way they came, and an app's own first screen is standing behind them."
+                    ),
+                ]),
+            ]),
             .init(version: "3.1.0", sections: [
                 .init(title: "Opening", features: [
                     .init(

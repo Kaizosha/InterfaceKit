@@ -12,10 +12,15 @@ public struct CreditsContent: Sendable, Equatable {
     /// A short line at the foot of the sheet, beneath everything else, such as a
     /// motto. Write it in sentence case; the kit sets it in spaced capitals.
     public var footer: String?
-    /// Where to reach the person who wrote the credits. Wherever their name
-    /// appears in the paragraphs it is underlined, and tapping it opens a
-    /// popover of these links, each with its username beneath.
-    public var contact: Contact?
+    /// Where to reach the people and companies the credits name. Wherever one's
+    /// name appears in the paragraphs it is underlined, and tapping it opens a
+    /// popover of its links, each with its username beneath.
+    public var contacts: [Contact]
+    /// The first of `contacts`, for credits that name one person.
+    public var contact: Contact? {
+        get { contacts.first }
+        set { contacts = newValue.map { [$0] } ?? [] }
+    }
 
     public init(
         title: String,
@@ -28,12 +33,12 @@ public struct CreditsContent: Sendable, Equatable {
         self.paragraphs = paragraphs
         self.signature = signature
         self.footer = footer
-        self.contact = contact
+        contacts = contact.map { [$0] } ?? []
     }
 
     /// The credits every Kaizōsha app shows: a letter from Kon under "Made by
-    /// Kaizōsha.", signed in Kon's hand above the motto, with Kon's name opening
-    /// ways to reach out. The app writes the letter; the rest is the same everywhere.
+    /// Kaizōsha.", signed in Kon's hand above the motto. Kon's name and
+    /// Kaizōsha's each open their own accounts. The app writes the letter; the rest is the same everywhere.
     ///
     /// ```swift
     /// CreditsContent.madeByKaizosha(paragraphs: [
@@ -42,14 +47,15 @@ public struct CreditsContent: Sendable, Equatable {
     /// ])
     /// ```
     public static func madeByKaizosha(paragraphs: [String]) -> CreditsContent {
-        CreditsContent(
+        var credits = CreditsContent(
             title: Strings.localized("Made by Kaizōsha."),
             paragraphs: paragraphs,
             // A name and a motto, the same in every language.
             signature: "kon",
-            footer: "From me comes the future",
-            contact: KaizoshaBrand.founder
+            footer: "From me comes the future"
         )
+        credits.contacts = [KaizoshaBrand.founder, KaizoshaBrand.company]
+        return credits
     }
 
     /// A person's name and the places they can be reached.

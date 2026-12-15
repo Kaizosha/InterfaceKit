@@ -10,8 +10,8 @@ public final class CreditsViewController: UIViewController, UIScrollViewDelegate
     private let content: CreditsContent
     private var paragraphViews: [UITextView] = []
     private let paragraphStack = UIStackView()
-    /// Clear buttons over each place the contact's name is written.
-    private var contactButtons: [UIButton] = []
+    /// Clear buttons over each place a contact's name is written, for each contact.
+    private var contactButtons: [[UIButton]] = []
     private var signatureView: CreditsSignatureView?
     private var footerLabel: UILabel?
     private let scrollView = UIScrollView()
@@ -186,7 +186,7 @@ public final class CreditsViewController: UIViewController, UIScrollViewDelegate
         for (view, source) in zip(paragraphViews, content.paragraphs) {
             view.attributedText = CreditsMarkup.attributedText(
                 for: source,
-                naming: content.contact?.name,
+                naming: content.contacts.map(\.name),
                 compatibleWith: traitCollection
             )
             view.accessibilityLabel = CreditsMarkup.plainText(source)
@@ -200,10 +200,14 @@ public final class CreditsViewController: UIViewController, UIScrollViewDelegate
 
     // MARK: Contact
 
-    /// Lays a clear button over each line the contact's name is written on, so a
-    /// tap on the name opens the popover. Only the first is read by VoiceOver.
+    /// Lays a clear button over each line a contact's name is written on, so a
+    /// tap on the name opens the popover. Only the first of each is read by VoiceOver.
     private func layoutContactButtons() {
-        guard let contact = content.contact else { return }
+        for (index, contact) in content.contacts.enumerated() { layoutButtons(for: contact, at: index) }
+    }
+
+    private func layoutButtons(for contact: CreditsContent.Contact, at position: Int) {
+        if contactButtons.count <= position { contactButtons.append([]) }
         var frames: [CGRect] = []
         for view in paragraphViews {
             for range in CreditsMarkup.ranges(of: contact.name, in: view.attributedText.string) {
@@ -215,13 +219,14 @@ public final class CreditsViewController: UIViewController, UIScrollViewDelegate
                     .map { view.convert($0, to: paragraphStack).insetBy(dx: -4, dy: -6) }
             }
         }
-        while contactButtons.count < frames.count {
+        while contactButtons[position].count < frames.count {
             let button = contactButton(for: contact)
-            button.isAccessibilityElement = contactButtons.isEmpty
+            button.accessibilityIdentifier = position == 0 ? "credits.contact" : "credits.contact.name.\(position)"
+            button.isAccessibilityElement = contactButtons[position].isEmpty
             paragraphStack.addSubview(button)
-            contactButtons.append(button)
+            contactButtons[position].append(button)
         }
-        for (index, button) in contactButtons.enumerated() {
+        for (index, button) in contactButtons[position].enumerated() {
             button.isHidden = index >= frames.count
             if index < frames.count { button.frame = frames[index] }
         }
@@ -239,7 +244,6 @@ public final class CreditsViewController: UIViewController, UIScrollViewDelegate
             self.present(CreditsContactViewController(contact: contact, from: button), animated: true)
         }, for: .primaryActionTriggered)
         button.accessibilityLabel = contact.name
-        button.accessibilityIdentifier = "credits.contact"
         return button
     }
 
@@ -307,12 +311,12 @@ enum CreditsMarkup {
     }
 
     /// Justified, monospaced, secondary-colored body text with bold and italic carried into font traits.
-    /// Where a name is given, each place it is written is set in the primary
+    /// Where names are given, each place it is written is set in the primary
     /// color with a dotted underline, to show it can be tapped.
     @MainActor
     static func attributedText(
         for source: String,
-        naming name: String? = nil,
+        naming names: [String] = [],
         compatibleWith traits: UITraitCollection
     ) -> NSAttributedString {
         let baseSize = UIFont.preferredFont(forTextStyle: .body, compatibleWith: traits).pointSize
@@ -332,7 +336,7 @@ enum CreditsMarkup {
                 .paragraphStyle: paragraphStyle,
             ]))
         }
-        for range in ranges(of: name ?? "", in: result.string) {
+        for range in names.flatMap({ ranges(of: $0, in: result.string) }) {
             result.addAttributes([
                 .foregroundColor: UIColor.label,
                 .underlineStyle: NSUnderlineStyle.single.union(.patternDot).rawValue,

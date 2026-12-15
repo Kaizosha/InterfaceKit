@@ -24,8 +24,8 @@ public final class LaunchViewController: UIViewController {
 
     /// Called when the opening has played, in place of raising Start. Set it
     /// in an app that shows Start once: from then on the opening leads to the
-    /// app's own first screen, usually a sheet presented from this controller
-    /// with `presentInterfaceSheet`, and the mark and Start are not shown.
+    /// app's own first screen, and the mark and Start are not shown. Call
+    /// `reveal` for a whole screen, or `presentInterfaceSheet` for a sheet.
     /// Clear it to raise Start as usual.
     public var onOpeningFinished: ((LaunchViewController) -> Void)?
 
@@ -45,6 +45,7 @@ public final class LaunchViewController: UIViewController {
     }
     private lazy var logo = LaunchLogoView(motionState: motionState)
     private var hasStarted = false
+    private var isRevealing = false
     private var pendingWork: ((StartViewController) -> Void)?
 
     public init(content: StartContent, opening: LaunchOpening = .none) {
@@ -203,6 +204,63 @@ public final class LaunchViewController: UIViewController {
             coordinator.animate(alongsideTransition: nil) { _ in performPending() }
         } else {
             performPending()
+        }
+    }
+
+    /// Puts `viewController` in this controller's place in the window, as the
+    /// whole screen. While Start is up, it swipes down and the new screen is
+    /// standing behind it. From `onOpeningFinished`, the opening plays backward
+    /// above the new screen: the marks go out the way they came and the launch
+    /// screen clears. With no opening, the change is made at once.
+    /// - Parameter completion: Called when nothing stands above the new screen.
+    public func reveal(_ viewController: UIViewController, completion: (() -> Void)? = nil) {
+        guard !isRevealing, let window = viewIfLoaded?.window else { return }
+        isRevealing = true
+        if let start, start.presentingViewController != nil {
+            reveal(viewController, behind: start, in: window, completion: completion)
+            return
+        }
+        guard let openingView else {
+            window.rootViewController = viewController
+            completion?()
+            return
+        }
+        openingView.cancel()
+        let curtain = LaunchRevealView(opening: openingView, frame: window.bounds)
+        UIView.performWithoutAnimation {
+            window.rootViewController = viewController
+            window.addSubview(curtain)
+            // The new screen is laid out while the marks are still at rest.
+            window.layoutIfNeeded()
+        }
+        curtain.play { completion?() }
+    }
+
+    /// The new screen stands in this one, under the sheet, until Start has gone.
+    private func reveal(
+        _ viewController: UIViewController, behind start: StartViewController,
+        in window: UIWindow, completion: (() -> Void)?
+    ) {
+        let screen: UIView = viewController.view
+        addChild(viewController)
+        screen.frame = view.bounds
+        screen.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        screen.alpha = 0
+        view.addSubview(screen)
+        viewController.didMove(toParent: self)
+        view.layoutIfNeeded()
+        UIView.animate(withDuration: 0.2) { screen.alpha = 1 }
+        start.dismiss(animated: true) {
+            UIView.performWithoutAnimation {
+                screen.layer.removeAllAnimations()
+                screen.alpha = 1
+                viewController.willMove(toParent: nil)
+                screen.removeFromSuperview()
+                viewController.removeFromParent()
+                window.rootViewController = viewController
+                window.layoutIfNeeded()
+            }
+            completion?()
         }
     }
 
@@ -397,6 +455,7 @@ public final class LaunchViewController: UIViewController {
     }
 
     private func replayOpening() {
+        guard !isRevealing else { return }
         setStartCovered(false)
         motionState.finishDismissal(reduceMotion: UIAccessibility.isReduceMotionEnabled) { [weak self] in
             self?.logo.roomBesideSheet = nil

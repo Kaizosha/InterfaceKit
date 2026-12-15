@@ -66,6 +66,12 @@ nonisolated enum LaunchQuotationMotion {
         return MarkPose(offset: offset, rotation: rotation, pivot: pivot)
     }
 
+    /// Where the opening is as it goes back out, from the marks together to where they came in.
+    /// The beats are not played again.
+    static func reversedProgress(_ fraction: CGFloat) -> CGFloat {
+        CGFloat(contactTime / duration) * (1 - min(1, max(0, fraction)))
+    }
+
     /// The pair swells a little at each beat.
     static func pairScale(progress: CGFloat) -> CGFloat {
         let elapsed = Double(min(1, max(0, progress))) * duration

@@ -67,6 +67,11 @@ final class LaunchArrowsView: UIView {
         haptics.cancel()
     }
 
+    func showReversed(_ fraction: CGFloat) {
+        progress = CGFloat(MotionCurve.easeOut(Double(1 - fraction)))
+        setNeedsLayout()
+    }
+
     public override func layoutSubviews() {
         super.layoutSubviews()
         let title = UIFontMetrics(forTextStyle: .title2)

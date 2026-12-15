@@ -37,7 +37,7 @@ struct CreditsMarkupTests {
         let name = "Kaizō Konpaku"
         let text = CreditsMarkup.attributedText(
             for: "I’m **kon** (Kaizō Konpaku). Write to *Kaizō Konpaku* any time.",
-            naming: name,
+            naming: [name],
             compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)
         )
         let ranges = CreditsMarkup.ranges(of: name, in: text.string)
@@ -54,9 +54,12 @@ struct CreditsMarkupTests {
     @Test func founderCanBeReachedByName() {
         let founder = KaizoshaBrand.founder
         #expect(founder.name == "Kaizō Konpaku")
-        #expect(founder.links.map(\.username) == ["contact@kaizosha.org", "@KaizoKonpaku", "@KaizoshaX", "kaizosha.org"])
-        #expect(founder.links[0].url.absoluteString == "mailto:contact@kaizosha.org")
-        #expect(founder.links.allSatisfy { UIImage(systemName: $0.systemImage) != nil }, "Every link needs a real symbol.")
+        #expect(founder.links.map(\.username) == ["kon@kaizosha.org", "kon.kaizosha.org"] + Array(repeating: "@kaizookonpaku", count: 5) + ["@KaizoKonpaku"])
+        #expect(founder.links[0].url.absoluteString == "mailto:kon@kaizosha.org")
+        let company = KaizoshaBrand.company
+        #expect(company.links.map(\.username) == ["contact@kaizosha.org", "kaizosha.org", "@KaizoshaX", "@Kaizosha"])
+        #expect(CreditsContent.madeByKaizosha(paragraphs: []).contacts == [founder, company])
+        #expect((founder.links + company.links).allSatisfy { UIImage(systemName: $0.systemImage) != nil }, "Every link needs a real symbol.")
     }
 
     @Test func signatureAndFooterAreOptional() {

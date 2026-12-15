@@ -20,7 +20,7 @@ In Xcode choose **File › Add Package Dependencies** and enter:
 https://github.com/Kaizosha/InterfaceKit
 ```
 
-Choose version **3.1.0** or later and add the **InterfaceKit** product to your app target.
+Choose version **3.2.0** or later and add the **InterfaceKit** product to your app target.
 
 The repository is private and for Kaizōsha's own apps. Xcode needs a GitHub account with access to the Kaizosha organization (Settings, Accounts) to fetch it.
 
@@ -54,10 +54,10 @@ Two arrows travel in along the window's diagonal from opposite corners and meet 
 
 ### Where sheets stand
 
-To show Start once, set `launch.onOpeningFinished` from then on. It is called in place of raising Start, and the app presents its own first screen from the launch controller:
+To show Start once, set `launch.onOpeningFinished` from then on. It is called in place of raising Start. `reveal` puts the app's own first screen in the window while the opening plays backward above it; use `presentInterfaceSheet` instead for a first screen that is a sheet:
 
 ```swift
-launch.onOpeningFinished = { launch in launch.presentInterfaceSheet(home) }
+launch.onOpeningFinished = { launch in launch.reveal(home) }
 ```
 
 Sheets opened above Start follow `launch.sheetPlacement`, one style for each kind of window. The standard needs no code, and opens sheets normally:

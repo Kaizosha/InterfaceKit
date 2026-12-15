@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.2.0
+
+- `LaunchViewController.reveal(_:completion:)` follows the opening with an app's own first screen, as the whole screen: the opening plays backward, the marks go out the way they came, and the screen is standing behind them. With Reduce Motion it fades. Called while Start is up, Start swipes down and the screen is standing behind it.
+- Credits can name more than one contact: `CreditsContent.contacts`. `contact` is still there, and is the first of them. A popover with more links than it has room for scrolls.
+- `KaizoshaBrand.company` is Kaizōsha's own contact, beside `KaizoshaBrand.founder`, which now lists Kon's own email, website, X, Instagram, Threads, TikTok, YouTube and GitHub. `CreditsContent.madeByKaizosha(paragraphs:)` has both: a tap on either name opens its links.
+
 ## 3.1.0
 
 - `LaunchViewController.onOpeningFinished` is called when the opening has played, in place of raising Start. An app that shows Start once sets it from then on: the opening leads to the app's own first screen, and the mark and Start are not shown.

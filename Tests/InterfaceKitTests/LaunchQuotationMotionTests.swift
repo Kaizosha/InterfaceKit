@@ -66,6 +66,15 @@ final class LaunchQuotationMotionTests: XCTestCase {
         XCTAssertEqual(LaunchQuotationMotion.pairScale(progress: 1), 1)
     }
 
+    func testOpeningGoesBackOutTheWayItCame() {
+        XCTAssertEqual(pose(.opening, at: LaunchQuotationMotion.reversedProgress(0)).rotation, 0, accuracy: 0.000_1)
+        XCTAssertEqual(pose(.opening, at: LaunchQuotationMotion.reversedProgress(1)), pose(.opening, at: 0))
+        XCTAssertEqual(LaunchRevealMotion.markOpacity(at: 0), 1)
+        XCTAssertEqual(LaunchRevealMotion.markOpacity(at: 0.8), 0)
+        XCTAssertGreaterThan(LaunchRevealMotion.curtainOpacity(at: 0.8), 0.5)
+        XCTAssertEqual(LaunchRevealMotion.curtainOpacity(at: 1), 0)
+    }
+
     private func pose(_ mark: QuotationMark, at progress: CGFloat) -> LaunchQuotationMotion.MarkPose {
         LaunchQuotationMotion.pose(for: mark, progress: progress, artworkSize: artwork, viewportSize: viewport)
     }

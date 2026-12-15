@@ -31,12 +31,23 @@ final class CreditsContactViewController: UIViewController, UIPopoverPresentatio
         for (index, link) in contact.links.enumerated() {
             stack.addArrangedSubview(row(for: link, identifier: "credits.contact.\(index)"))
         }
-        view.addSubview(stack)
+        // Scrolls where the links are taller than the room the popover is given.
+        let scroll = UIScrollView()
+        scroll.alwaysBounceVertical = false
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(scroll)
+        scroll.addSubview(stack)
+        let room = view.safeAreaLayoutGuide, content = scroll.contentLayoutGuide
         NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
-            stack.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -8),
-            stack.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 8),
-            stack.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -8),
+            scroll.topAnchor.constraint(equalTo: room.topAnchor),
+            scroll.bottomAnchor.constraint(equalTo: room.bottomAnchor),
+            scroll.leadingAnchor.constraint(equalTo: room.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: room.trailingAnchor),
+            content.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor),
+            stack.topAnchor.constraint(equalTo: content.topAnchor, constant: 8),
+            stack.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -8),
+            stack.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 8),
+            stack.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -8),
         ])
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (controller: CreditsContactViewController, _) in
             controller.fitContent()
