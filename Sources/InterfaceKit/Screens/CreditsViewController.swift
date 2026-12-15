@@ -15,6 +15,7 @@ public final class CreditsViewController: UIViewController, UIScrollViewDelegate
     private var signatureView: CreditsSignatureView?
     private var footerLabel: UILabel?
     private let scrollView = UIScrollView()
+    private var scrollHaptics: ScrollHaptics?
     private let mark = KaizoshaMarkView()
     private let handoff: KaizoshaMarkHandoff?
 
@@ -84,6 +85,7 @@ public final class CreditsViewController: UIViewController, UIScrollViewDelegate
 
         scrollView.alwaysBounceVertical = false
         scrollView.delegate = self
+        scrollHaptics = ScrollHaptics(scrollView)
         scrollView.topEdgeEffect.style = .soft
         scrollView.bottomEdgeEffect.style = .soft
         scrollView.translatesAutoresizingMaskIntoConstraints = false

@@ -3,6 +3,7 @@ import UIKit
 /// A scrolling page of sections, centered and limited to a readable width.
 open class SettingsPageViewController: UIViewController, UIScrollViewDelegate {
     public let scrollView = UIScrollView()
+    private var scrollHaptics: ScrollHaptics?
     public let contentStack = UIStackView()
 
     /// The space above and below the sections.
@@ -17,6 +18,7 @@ open class SettingsPageViewController: UIViewController, UIScrollViewDelegate {
         scrollView.topEdgeEffect.style = .soft
         scrollView.bottomEdgeEffect.style = .soft
         scrollView.delegate = self
+        scrollHaptics = ScrollHaptics(scrollView)
         scrollView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(scrollView)
 

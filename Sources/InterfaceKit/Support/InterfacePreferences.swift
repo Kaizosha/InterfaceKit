@@ -119,6 +119,8 @@ public enum InterfaceHaptics {
         case logo
         /// The taps as sheets open, close and are pulled.
         case sheets
+        /// The soft hum under a page as it scrolls.
+        case scrolling
 
         /// The key the choice is saved under, for the app's `Settings.bundle`.
         public var key: String { "org.kaizosha.interfacekit.haptics.\(rawValue).v1" }
@@ -128,6 +130,7 @@ public enum InterfaceHaptics {
             case .launch: Strings.localized("Opening Animation")
             case .logo: Strings.localized("Logo")
             case .sheets: Strings.localized("Sheets")
+            case .scrolling: Strings.localized("Scrolling")
             }
         }
     }

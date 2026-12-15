@@ -1,0 +1,239 @@
+import SwiftUI
+import UIKit
+
+/// What an action sheet asks, and the one thing it does.
+public struct InterfaceActionSheet {
+    public var title: Text
+    public var message: Text
+    /// The action's words, such as "Delete Folder". Say what happens, never "OK".
+    public var action: LocalizedStringKey
+    public var role: ButtonRole?
+    /// The action's accessibility identifier. Cancel's is the same with `.cancel` after it.
+    public var identifier: String
+    public var perform: () -> Void
+
+    public init(
+        title: Text,
+        message: Text,
+        action: LocalizedStringKey,
+        role: ButtonRole? = .destructive,
+        identifier: String,
+        perform: @escaping () -> Void
+    ) {
+        self.title = title
+        self.message = message
+        self.action = action
+        self.role = role
+        self.identifier = identifier
+        self.perform = perform
+    }
+}
+
+/// What a name sheet asks for.
+public struct InterfaceNameSheet {
+    public var title: LocalizedStringKey
+    public var prompt: LocalizedStringKey
+    public var initialName: String
+    /// Whether an empty name can be saved, as when it brings back a name the app chose.
+    public var allowsEmpty: Bool
+    public var fieldIdentifier: String
+    /// Save's accessibility identifier. Cancel's is the same with `.cancel` after it.
+    public var saveIdentifier: String
+    public var save: (String) -> Void
+
+    public init(
+        title: LocalizedStringKey,
+        prompt: LocalizedStringKey,
+        initialName: String = "",
+        allowsEmpty: Bool = false,
+        fieldIdentifier: String,
+        saveIdentifier: String,
+        save: @escaping (String) -> Void
+    ) {
+        self.title = title
+        self.prompt = prompt
+        self.initialName = initialName
+        self.allowsEmpty = allowsEmpty
+        self.fieldIdentifier = fieldIdentifier
+        self.saveIdentifier = saveIdentifier
+        self.save = save
+    }
+
+    func canSave(_ name: String) -> Bool {
+        allowsEmpty || !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+}
+
+public extension View {
+    /// Asks before something that can't be undone, in a sheet at half height.
+    /// Use it in place of `confirmationDialog`. Attach it to the page, not to
+    /// a button in a bar, which can go while the sheet is open. The action runs
+    /// once the sheet has closed, so it may open another.
+    func interfaceActionSheet(isPresented: Binding<Bool>, _ sheet: @escaping () -> InterfaceActionSheet?) -> some View {
+        modifier(DeferredActionSheet(isPresented: isPresented) { run in
+            if let sheet = sheet() {
+                ActionSheetContent(sheet: sheet, onCancel: { isPresented.wrappedValue = false }, onConfirm: { run(sheet.perform) })
+            }
+        })
+    }
+
+    /// Asks for a name in a sheet at half height. Use it in place of an alert
+    /// with a field. The name is saved once the sheet has closed.
+    func interfaceNameSheet(isPresented: Binding<Bool>, _ sheet: @escaping () -> InterfaceNameSheet?) -> some View {
+        modifier(DeferredActionSheet(isPresented: isPresented) { run in
+            if let sheet = sheet() {
+                NameSheetContent(sheet: sheet, onCancel: { isPresented.wrappedValue = false }, onSave: { name in
+                    run { sheet.save(name) }
+                })
+            }
+        })
+    }
+}
+
+public extension UIViewController {
+    /// Asks before something that can't be undone, in a sheet at half height.
+    /// Use it in place of an action sheet from `UIAlertController`.
+    func presentInterfaceActionSheet(_ sheet: InterfaceActionSheet) {
+        var confirmed = false
+        weak var presented: InterfaceHostingController?
+        let host = InterfaceHostingController {
+            ActionSheetContent(sheet: sheet, onCancel: { presented?.dismissInterfaceSheet() }, onConfirm: {
+                confirmed = true
+                presented?.dismissInterfaceSheet()
+            })
+        }
+        presented = host
+        presentInterfaceSheet(host, configure: { $0.detents = [.medium()] }, onDismiss: {
+            if confirmed { sheet.perform() }
+        })
+    }
+}
+
+/// Holds what was chosen until the sheet has closed.
+private struct DeferredActionSheet<SheetContent: View>: ViewModifier {
+    @Binding var isPresented: Bool
+    @ViewBuilder let sheet: (_ run: @escaping (@escaping () -> Void) -> Void) -> SheetContent
+    @State private var pending: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        content.interfaceSheet(isPresented: $isPresented, onDismiss: {
+            let action = pending
+            pending = nil
+            action?()
+        }, configuration: .init(detents: [.medium])) {
+            sheet { action in
+                pending = action
+                isPresented = false
+            }
+        }
+    }
+}
+
+private struct ActionSheetContent: View {
+    let sheet: InterfaceActionSheet
+    let onCancel: () -> Void
+    let onConfirm: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                sheet.message
+                    .font(.body)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, InterfaceLayout.contentInset)
+                    .padding(.vertical, InterfaceLayout.groupedContentInset)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .safeAreaBar(edge: .bottom) {
+                VStack(spacing: InterfaceLayout.rowSpacing) {
+                    Button(role: sheet.role, action: onConfirm) {
+                        Text(sheet.action).font(.headline).frame(maxWidth: .infinity)
+                    }
+                    .accessibilityIdentifier(sheet.identifier)
+                    Button(role: .cancel, action: onCancel) {
+                        Text(verbatim: Strings.localized("Cancel")).font(.headline).frame(maxWidth: .infinity)
+                    }
+                    .keyboardShortcut(.cancelAction)
+                    .accessibilityIdentifier("\(sheet.identifier).cancel")
+                }
+                .buttonStyle(.glass)
+                .buttonBorderShape(.capsule)
+                .controlSize(.extraLarge)
+                .padding(.horizontal, InterfaceLayout.contentInset)
+                .padding(.vertical, InterfaceLayout.groupedContentInset)
+            }
+            .navigationTitle(sheet.title)
+            .toolbarTitleDisplayMode(.inline)
+            .containerBackground(.clear, for: .navigation)
+        }
+    }
+}
+
+private struct NameSheetContent: View {
+    let sheet: InterfaceNameSheet
+    let onCancel: () -> Void
+    let onSave: (String) -> Void
+    @State private var name: String
+    @FocusState private var isFocused: Bool
+
+    init(sheet: InterfaceNameSheet, onCancel: @escaping () -> Void, onSave: @escaping (String) -> Void) {
+        self.sheet = sheet
+        self.onCancel = onCancel
+        self.onSave = onSave
+        _name = State(initialValue: sheet.initialName)
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                TextField(sheet.prompt, text: $name)
+                    .focused($isFocused)
+                    .submitLabel(.done)
+                    .onSubmit { if sheet.canSave(name) { onSave(name) } }
+                    .padding(.horizontal, InterfaceLayout.rowContentHorizontalInset)
+                    .frame(minHeight: InterfaceLayout.rowMinimumHeight)
+                    .glassEffect(.regular, in: .capsule)
+                    .accessibilityIdentifier(sheet.fieldIdentifier)
+                    .padding(.horizontal, InterfaceLayout.groupedContentInset)
+                    .padding(.vertical, InterfaceLayout.groupedContentInset)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .navigationTitle(sheet.title)
+            .toolbarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close, action: onCancel)
+                        .keyboardShortcut(.cancelAction)
+                        .accessibilityIdentifier("\(sheet.saveIdentifier).cancel")
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(role: .confirm) { onSave(name) }
+                        .tint(.primary)
+                        .disabled(!sheet.canSave(name))
+                        .accessibilityIdentifier(sheet.saveIdentifier)
+                }
+            }
+            .containerBackground(.clear, for: .navigation)
+        }
+        .onAppear { isFocused = true }
+    }
+}
+
+/// The mark at the start of a row while several can be chosen: an empty circle,
+/// or a filled one with a checkmark. The row says whether it is chosen with
+/// the `isSelected` trait.
+public struct InterfaceSelectionMark: View {
+    private let isSelected: Bool
+
+    public init(isSelected: Bool) { self.isSelected = isSelected }
+
+    public var body: some View {
+        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+            .font(.title3)
+            .foregroundStyle(isSelected ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
+            .contentTransition(.symbolEffect(.replace))
+            .accessibilityHidden(true)
+    }
+}

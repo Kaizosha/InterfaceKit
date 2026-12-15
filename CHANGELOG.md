@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.3.0
+
+- Sheets opened from a plain screen dim what is behind them again, as the system does. 3.2.2 had turned that off, which left a white sheet with no visible edge over a white screen. The invisible view 3.2.2 put over the screen is gone with it.
+- Scrolling has a feel: a soft hum that swells with the page's speed and fades as it slows. The kit's pages have it, and `interfaceScrollHaptics()` gives it to a SwiftUI `ScrollView`, `List` or `Form`. The Haptics page has a Scrolling switch, and `Settings.bundle` a matching one.
+- `interfaceActionSheet(isPresented:_:)`, and `presentInterfaceActionSheet(_:)` in UIKit, ask before something that can't be undone, in a sheet at half height instead of a dialog.
+- `interfaceNameSheet(isPresented:_:)` asks for a name in a sheet at half height instead of an alert with a field.
+- `InterfaceSelectionMark` is the circle at the start of a row while several can be chosen.
+
 ## 3.2.2
 
 - Fixed flat, gray glass in every sheet opened from a plain screen. The system dims what is behind such a sheet, and the dimming showed through the sheet's glass. Kit sheets are now never dimmed; what is behind one still takes no touches, is skipped by VoiceOver, and closes the sheet when tapped.

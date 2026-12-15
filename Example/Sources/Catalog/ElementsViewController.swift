@@ -1,4 +1,5 @@
 import InterfaceKit
+import SwiftUI
 import UIKit
 
 /// The rows and controls the kit's sheets are built from.
@@ -24,6 +25,16 @@ final class ElementsViewController: SettingsPageViewController {
         self.counterRow.rowValue = String(self.taps)
     }
 
+    private lazy var actionSheetRow: GlassRowButton = GlassRowButton(
+        title: "Asks First", value: "Off", destination: .sheet, identifier: "elements.ask"
+    ) { [weak self] in
+        self?.presentInterfaceActionSheet(InterfaceActionSheet(
+            title: Text("Turn It On?"),
+            message: Text("An action sheet asks before something that can’t be undone."),
+            action: "Turn On", role: nil, identifier: "elements.ask.confirm"
+        ) { self?.actionSheetRow.rowValue = "On" })
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "Rows and Controls"
@@ -38,6 +49,7 @@ final class ElementsViewController: SettingsPageViewController {
                 GlassRowButton(title: "Opens a Sheet", destination: .sheet, identifier: "elements.sheet") { [weak self] in
                     self?.presentInterfaceSheet(root: CreditsViewController(content: KaizoshaExample.credits))
                 },
+                actionSheetRow,
                 GlassRowButton(title: "Opens a Web Page", destination: .webPage, identifier: "elements.web") { [weak self] in
                     self?.presentWebPage(KaizoshaBrand.website)
                 },

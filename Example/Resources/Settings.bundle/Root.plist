@@ -90,6 +90,20 @@
 		</dict>
 		<dict>
 			<key>Type</key>
+			<string>PSToggleSwitchSpecifier</string>
+			<key>Title</key>
+			<string>Scrolling</string>
+			<key>Key</key>
+			<string>org.kaizosha.interfacekit.haptics.scrolling.v1</string>
+			<key>DefaultValue</key>
+			<true/>
+			<key>SupportedUserInterfaceIdioms</key>
+			<array>
+				<string>Phone</string>
+			</array>
+		</dict>
+		<dict>
+			<key>Type</key>
 			<string>PSGroupSpecifier</string>
 			<key>Title</key>
 			<string>About</string>

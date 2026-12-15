@@ -97,6 +97,27 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "3.3.0", sections: [
+                .init(title: "Sheets", features: [
+                    .init(
+                        id: "actionSheet",
+                        title: "Questions in a half-height sheet",
+                        detail: "An action sheet asks before something that can’t be undone, and a name sheet asks for a name."
+                    ),
+                    .init(
+                        id: "systemDimming",
+                        title: "What is behind a sheet is dimmed again",
+                        detail: "A sheet opened from a plain screen stands out from it, as the system’s own do."
+                    ),
+                ]),
+                .init(title: "Interface", features: [
+                    .init(
+                        id: "scrollHaptics",
+                        title: "Scrolling has a feel",
+                        detail: "A soft hum follows the page’s speed. The Haptics page turns it off."
+                    ),
+                ]),
+            ]),
             .init(version: "3.2.2", sections: [
                 .init(title: "Opening", features: [
                     .init(

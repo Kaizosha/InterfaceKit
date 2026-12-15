@@ -189,7 +189,7 @@ struct PreferencesTests {
 
     @Test func kitStringsResolveFromThePackageBundle() {
         #expect(AppearancePreference.allCases.map(\.title) == ["System", "Light", "Dark"])
-        #expect(InterfaceHaptics.Kind.allCases.map(\.title) == ["Opening Animation", "Logo", "Sheets"])
+        #expect(InterfaceHaptics.Kind.allCases.map(\.title) == ["Opening Animation", "Logo", "Sheets", "Scrolling"])
     }
 }
 

@@ -13,8 +13,6 @@ public final class SheetBehavior: NSObject {
     /// Whether closing the sheet plays a light tap, as every sheet opened with
     /// `presentInterfaceSheet` does.
     var tapsWhenClosing = false
-    /// Over the screen this sheet was opened from, when that is not a sheet itself.
-    var shield: SheetShield?
     private var tappedForClosing = false
 
     private let travelObserver = PresentationTravelObserver(surface: .sheet)
@@ -204,10 +202,7 @@ public extension UIViewController {
         return nil
     }
 
-    /// Presents a page-sized sheet. `configure` can change detents. What is
-    /// behind the sheet is not dimmed, which keeps the sheet's glass clear, and
-    /// cannot be used until it closes, unless `configure` sets
-    /// `largestUndimmedDetentIdentifier`.
+    /// Presents a page-sized sheet. `configure` can change detents and dimming.
     ///
     /// Opened from another kit sheet, it leaves that sheet at its size and
     /// stands as `LaunchViewController.sheetPlacement` says for the window:
@@ -254,18 +249,9 @@ public extension UIViewController {
             configure(presentation)
         }
         let presenter = enclosingInterfaceSheet
-        if presenter == nil, let presentation = sheet.sheetPresentationController {
-            // Dimming would show through the sheet's glass; see `SheetShield`.
-            let leavesScreenInUse = presentation.largestUndimmedDetentIdentifier != nil
-            if !leavesScreenInUse { presentation.largestUndimmedDetentIdentifier = .large }
-            let shield = SheetShield(over: view, below: sheet)
-            shield.isActive = !leavesScreenInUse
-            sheet.sheetBehavior.shield = shield
-        }
         presenter?.sheetBehavior.setCovered(true, by: sheet.sheetPresentationController)
         sheet.sheetBehavior.tapsWhenClosing = true
-        sheet.sheetBehavior.onDismissed = { [weak presenter, weak shield = sheet.sheetBehavior.shield] in
-            shield?.remove()
+        sheet.sheetBehavior.onDismissed = { [weak presenter] in
             presenter?.sheetBehavior.setCovered(false)
             onDismiss?()
         }

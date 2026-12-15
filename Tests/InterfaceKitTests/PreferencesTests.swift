@@ -79,3 +79,28 @@ struct InterfaceSheetConfigurationTests {
         #expect(InterfaceSheetConfiguration().ordered == [.large])
     }
 }
+
+@MainActor
+@Suite("Name sheets")
+struct InterfaceNameSheetTests {
+    @Test func aBlankNameIsSavedOnlyWhereItIsAllowed() {
+        var sheet = InterfaceNameSheet(title: "New", prompt: "Name", fieldIdentifier: "f", saveIdentifier: "s") { _ in }
+        #expect(!sheet.canSave("  "))
+        #expect(sheet.canSave(" Travel "))
+        sheet.allowsEmpty = true
+        #expect(sheet.canSave(""))
+    }
+}
+
+@MainActor
+@Suite("Scroll haptics")
+struct ScrollTravelTests {
+    @Test func theHumIsSilentAtRestAndSwellsToALimit() {
+        #expect(ScrollTravel.intensity(speed: 0) == 0)
+        #expect(ScrollTravel.intensity(speed: 20) == 0)
+        #expect(ScrollTravel.intensity(speed: .infinity) == 0)
+        #expect(ScrollTravel.intensity(speed: 100) < ScrollTravel.intensity(speed: 1_000))
+        #expect(ScrollTravel.intensity(speed: 3_000) == ScrollTravel.intensity(speed: 30_000))
+        #expect(ScrollTravel.intensity(speed: 30_000) <= 0.3001)
+    }
+}
