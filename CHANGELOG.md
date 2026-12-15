@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.2.1
+
+- `LaunchViewController.reveal` ends the opening more simply: the marks shrink away where they met and the app's screen is standing behind them. They no longer circle back out.
+
 ## 3.2.0
 
 - `LaunchViewController.reveal(_:completion:)` follows the opening with an app's own first screen, as the whole screen: the opening plays backward, the marks go out the way they came, and the screen is standing behind them. With Reduce Motion it fades. Called while Start is up, Start swipes down and the screen is standing behind it.

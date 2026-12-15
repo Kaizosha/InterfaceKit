@@ -209,9 +209,8 @@ public final class LaunchViewController: UIViewController {
 
     /// Puts `viewController` in this controller's place in the window, as the
     /// whole screen. While Start is up, it swipes down and the new screen is
-    /// standing behind it. From `onOpeningFinished`, the opening plays backward
-    /// above the new screen: the marks go out the way they came and the launch
-    /// screen clears. With no opening, the change is made at once.
+    /// standing behind it. From `onOpeningFinished`, the marks shrink away
+    /// above the new screen and the launch screen clears. With no opening, the change is made at once.
     /// - Parameter completion: Called when nothing stands above the new screen.
     public func reveal(_ viewController: UIViewController, completion: (() -> Void)? = nil) {
         guard !isRevealing, let window = viewIfLoaded?.window else { return }

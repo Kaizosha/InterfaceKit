@@ -97,12 +97,12 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
-            .init(version: "3.2.0", sections: [
+            .init(version: "3.2.1", sections: [
                 .init(title: "Opening", features: [
                     .init(
                         id: "openingReveal",
-                        title: "The opening can play backward",
-                        detail: "The marks go back out the way they came, and an app's own first screen is standing behind them."
+                        title: "The opening gives way to the app",
+                        detail: "The marks shrink away, and an app's own first screen is standing behind them."
                     ),
                 ]),
             ]),

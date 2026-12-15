@@ -6,8 +6,6 @@ protocol LaunchOpeningView: UIView {
     /// Plays once and calls `completion` when it has finished.
     func play(completion: @escaping () -> Void)
     func cancel()
-    /// Draws the opening going back out: 0 as it finished, 1 as it began.
-    func showReversed(_ fraction: CGFloat)
 }
 
 extension LaunchArrowsView: LaunchOpeningView {}
@@ -73,11 +71,6 @@ final class LaunchQuotationView: UIView, LaunchOpeningView {
         animation?.cancel()
         animation = nil
         endBeats()
-    }
-
-    func showReversed(_ fraction: CGFloat) {
-        progress = LaunchQuotationMotion.reversedProgress(fraction)
-        apply()
     }
 
     /// A beat is felt only while the app is on screen, and only once.

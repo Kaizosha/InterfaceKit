@@ -1,13 +1,17 @@
 import UIKit
 
-/// How far along the opening is as it plays backward, and what it still covers.
+/// How the opening leaves: the marks shrink away in the middle, then the screen behind them clears.
 nonisolated enum LaunchRevealMotion {
-    static let duration = 0.8
+    static let duration = 0.45
     static let reducedMotionDuration = 0.25
 
-    /// The marks go before the screen behind them does, so they never cross the app's content.
-    static func markOpacity(at fraction: Double) -> CGFloat { 1 - ramp(fraction, from: 0.5, to: 0.8) }
-    static func curtainOpacity(at fraction: Double) -> CGFloat { 1 - ramp(fraction, from: 0.65, to: 1) }
+    /// Slow to start and quick at the end, down to nothing.
+    static func markScale(at fraction: Double) -> CGFloat {
+        let clamped = min(1, max(0, fraction / 0.7))
+        return CGFloat(1 - clamped * clamped * clamped)
+    }
+    static func markOpacity(at fraction: Double) -> CGFloat { 1 - ramp(fraction, from: 0.4, to: 0.7) }
+    static func curtainOpacity(at fraction: Double) -> CGFloat { 1 - ramp(fraction, from: 0.5, to: 1) }
 
     private static func ramp(_ value: Double, from start: Double, to end: Double) -> CGFloat {
         let clamped = min(1, max(0, (value - start) / (end - start)))
@@ -15,8 +19,8 @@ nonisolated enum LaunchRevealMotion {
     }
 }
 
-/// The launch screen, standing above the app's first screen while the opening
-/// plays backward: the marks go out the way they came, and it clears.
+/// The launch screen, standing above the app's first screen while the marks
+/// shrink away and it clears.
 final class LaunchRevealView: UIView {
     private let opening: any LaunchOpeningView
     private var animation: FrameAnimation?
@@ -49,7 +53,9 @@ final class LaunchRevealView: UIView {
             if reduceMotion {
                 self.alpha = 1 - fraction
             } else {
-                self.opening.showReversed(CGFloat(fraction))
+                // Never zero: a view scaled to nothing cannot be scaled back.
+                let scale = max(LaunchRevealMotion.markScale(at: fraction), 0.001)
+                self.opening.transform = CGAffineTransform(scaleX: scale, y: scale)
                 self.opening.alpha = LaunchRevealMotion.markOpacity(at: fraction)
                 self.alpha = LaunchRevealMotion.curtainOpacity(at: fraction)
             }
