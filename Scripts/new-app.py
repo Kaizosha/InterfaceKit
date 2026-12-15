@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes a new Kaizōsha app that is built on KaizoshaInterfaceKit and ready to ship.
+"""Makes a new Kaizōsha app that is built on InterfaceKit and ready to ship.
 
     python3 Scripts/new-app.py "My App" org.kaizosha.MyApp
     python3 Scripts/new-app.py "My App" org.kaizosha.MyApp --to ../MyApp --category public.app-category.productivity

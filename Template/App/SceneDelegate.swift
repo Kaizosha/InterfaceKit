@@ -1,9 +1,9 @@
-import KaizoshaInterfaceKit
+import InterfaceKit
 import UIKit
 
 /// The app opens the way every Kaizōsha app does: the launch arrows, then the
 /// mark above the Start sheet. Everything on screen comes from
-/// KaizoshaInterfaceKit; this file only says what Start's two buttons open.
+/// InterfaceKit; this file only says what Start's two buttons open.
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 

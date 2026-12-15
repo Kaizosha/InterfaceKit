@@ -16,6 +16,12 @@ public struct KaizoshaMark: View {
         self.castsShadow = castsShadow
     }
 
+    /// The height the mark stands at on Start, in Preferences and on Credits.
+    public static let standardHeight: CGFloat = KaizoshaLogoArtworkLayout.artworkHeight
+
+    /// How far below the middle of a space the mark is set to look centered in it.
+    public static let opticalCenterOffset: CGFloat = KaizoshaLogoArtworkLayout.opticalCenterOffsetY
+
     public var body: some View {
         let artwork = KaizoshaMarkView.artworkSize
         let scale = height / artwork.height

@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 import UIKit
-@testable import KaizoshaInterfaceKit
+@testable import InterfaceKit
 
 @Suite("Credits markup")
 struct CreditsMarkupTests {

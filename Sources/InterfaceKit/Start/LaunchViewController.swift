@@ -60,6 +60,12 @@ public final class LaunchViewController: UIViewController {
         }
     }
 
+    /// Whether Start rises into place. Turn it off, with no opening, for an
+    /// app that opens with a sheet of its own already standing above Start:
+    /// Start is then in place at once, and `whenStartIsReady` runs before the
+    /// window is first shown. On again by the time the opening replays.
+    public var startRisesAnimated = true
+
     /// Where the sheets opened above Start stand, in each kind of window.
     /// `.standard` by default: a normal sheet, rising where Start does on an
     /// iPhone and a centered page on an iPad, and at the right with Start
@@ -170,7 +176,9 @@ public final class LaunchViewController: UIViewController {
         start.onSecondaryAction = { [weak self] start in self?.onSecondaryAction?(start) }
         start.sheetBehavior.onCoveredChange = { [weak self] covered in self?.setStartCovered(covered) }
         start.onLayout = { [weak self] in self?.placeLogo() }
-        presentInterfaceSheet(start, configure: { sheet in
+        let animated = startRisesAnimated
+        startRisesAnimated = true
+        presentInterfaceSheet(start, animated: animated, configure: { sheet in
             sheet.prefersScrollingExpandsWhenScrolledToEdge = false
             configure(sheet, for: start)
         }, onDismiss: { [weak self] in self?.replayOpening() })

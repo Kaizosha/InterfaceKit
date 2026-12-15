@@ -1,4 +1,4 @@
-import KaizoshaInterfaceKit
+import InterfaceKit
 import UIKit
 
 /// Every component in the kit, each on its own.

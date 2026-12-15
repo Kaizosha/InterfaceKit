@@ -1,4 +1,4 @@
-import KaizoshaInterfaceKit
+import InterfaceKit
 import UIKit
 
 /// Each way UIKit can open Preferences above Start, to compare them side by

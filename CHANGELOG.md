@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.0.0
+
+The kit is named InterfaceKit, as CaptionKit is CaptionKit.
+
+- **Breaking.** The package, its library and its module are `InterfaceKit`, not `KaizoshaInterfaceKit`, and the repository is `Kaizosha/InterfaceKit`. Write `import InterfaceKit`, add the `InterfaceKit` product, and point the package at the new address; the old address still redirects. Nothing else is renamed: `KaizoshaMark`, `KaizoshaBrand` and the rest keep their names, and no stored preference changes.
+- Fixed a crash on a device in every sheet opened with `interfaceSheet`. The closure that hands the presenter's environment to the sheet was main-actor code, and SwiftUI resolves the environment on its render thread on a device, where a main-actor closure traps. The simulator does not take that path.
+- `CreditsContent.madeByKaizosha(paragraphs:)` makes the credits every Kaizōsha app shows: the app writes Kon's letter, and the title, the signature, the motto and the ways to reach Kon are the same everywhere.
+- `presentInterfaceSheet(_:animated:configure:onDismiss:)` takes `animated`, and `LaunchViewController.startRisesAnimated` can be turned off: an app whose Home is a sheet above Start can open with Home already standing.
+- The example app's target and product are `InterfaceKitExample`, so they do not share a name with the package's target. It is still called InterfaceKit on the Home Screen, and its scheme is still `InterfaceKit`.
+- `KaizoshaMark.standardHeight` and `KaizoshaMark.opticalCenterOffset` say how tall the mark stands on Start and how far below the middle of a space it is set, for a screen that places the mark the way Start does.
+
 ## 2.8.1
 
 A sheet opened from inside a navigation stack keeps its own bar.

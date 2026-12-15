@@ -71,7 +71,7 @@ package_refs = []
 products = []
 frameworks = []
 packages = {
-    "KaizoshaInterfaceKit": ("..", ["KaizoshaInterfaceKit"]),
+    "InterfaceKit": ("..", ["InterfaceKit"]),
 }
 for name, (path, product_names) in packages.items():
     package = add(f"package-{name}", "XCLocalSwiftPackageReference", f"relativePath = {quoted(path)};")
@@ -81,7 +81,7 @@ for name, (path, product_names) in packages.items():
         products.append(product)
         frameworks.append(add(f"framework-{product_name}", "PBXBuildFile", f"productRef = {product};"))
 app_frameworks = add("app-frameworks", "PBXFrameworksBuildPhase", f"buildActionMask = 2147483647; files = {sequence(frameworks)}; runOnlyForDeploymentPostprocessing = 0;")
-app_product = add("app-product", "PBXFileReference", 'explicitFileType = wrapper.application; includeInIndex = 0; path = InterfaceKit.app; sourceTree = BUILT_PRODUCTS_DIR;')
+app_product = add("app-product", "PBXFileReference", 'explicitFileType = wrapper.application; includeInIndex = 0; path = InterfaceKitExample.app; sourceTree = BUILT_PRODUCTS_DIR;')
 test_product = add("test-product", "PBXFileReference", 'explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = InterfaceKitUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR;')
 product_group = add("products", "PBXGroup", f"children = {sequence([app_product, test_product])}; name = Products; sourceTree = \"<group>\";")
 all_files = [ref(p.relative_to(EXAMPLE).as_posix()) for p in source_paths + resources + test_paths]
@@ -99,7 +99,8 @@ common = {
 }
 app_settings = dict(
     common,
-    PRODUCT_NAME="InterfaceKit",
+    # The target is not named InterfaceKit: the package's own target is, and two of one name do not build.
+    PRODUCT_NAME="InterfaceKitExample",
     PRODUCT_MODULE_NAME="InterfaceKitExample",
     PRODUCT_BUNDLE_IDENTIFIER="org.kaizosha.CustomKit",
     INFOPLIST_KEY_CFBundleDisplayName="InterfaceKit",
@@ -108,8 +109,8 @@ app_settings = dict(
     INFOPLIST_KEY_UIApplicationSceneManifest_Generation="YES",
     INFOPLIST_KEY_ITSAppUsesNonExemptEncryption="NO",
     INFOPLIST_KEY_LSApplicationCategoryType=quoted("public.app-category.developer-tools"),
-    CURRENT_PROJECT_VERSION="22",
-    MARKETING_VERSION="2.8.1",
+    CURRENT_PROJECT_VERSION="23",
+    MARKETING_VERSION="3.0.0",
     INFOPLIST_KEY_UIStatusBarHidden="YES",
     ENABLE_PREVIEWS="YES",
     SKIP_INSTALL="NO",
@@ -118,9 +119,9 @@ app_settings = dict(
     INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad=quoted("UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"),
 )
 app_configs = config_list("app", app_settings)
-test_configs = config_list("tests", dict(common, PRODUCT_BUNDLE_IDENTIFIER="org.kaizosha.InterfaceKitUITests", TEST_TARGET_NAME="InterfaceKit"))
-app_target = add("app-target", "PBXNativeTarget", f"buildConfigurationList = {app_configs}; buildPhases = {sequence([app_sources, app_frameworks, app_resources])}; buildRules = (); dependencies = (); name = InterfaceKit; packageProductDependencies = {sequence(products)}; productName = InterfaceKit; productReference = {app_product}; productType = \"com.apple.product-type.application\";")
-proxy = add("test-proxy", "PBXContainerItemProxy", f"containerPortal = {ref('project')}; proxyType = 1; remoteGlobalIDString = {app_target}; remoteInfo = InterfaceKit;")
+test_configs = config_list("tests", dict(common, PRODUCT_BUNDLE_IDENTIFIER="org.kaizosha.InterfaceKitUITests", TEST_TARGET_NAME="InterfaceKitExample"))
+app_target = add("app-target", "PBXNativeTarget", f"buildConfigurationList = {app_configs}; buildPhases = {sequence([app_sources, app_frameworks, app_resources])}; buildRules = (); dependencies = (); name = InterfaceKitExample; packageProductDependencies = {sequence(products)}; productName = InterfaceKitExample; productReference = {app_product}; productType = \"com.apple.product-type.application\";")
+proxy = add("test-proxy", "PBXContainerItemProxy", f"containerPortal = {ref('project')}; proxyType = 1; remoteGlobalIDString = {app_target}; remoteInfo = InterfaceKitExample;")
 dependency = add("test-dependency", "PBXTargetDependency", f"target = {app_target}; targetProxy = {proxy};")
 test_target = add("test-target", "PBXNativeTarget", f"buildConfigurationList = {test_configs}; buildPhases = {sequence([test_sources, test_frameworks])}; buildRules = (); dependencies = {sequence([dependency])}; name = InterfaceKitUITests; productName = InterfaceKitUITests; productReference = {test_product}; productType = \"com.apple.product-type.bundle.ui-testing\";")
 project_configs = config_list("project", {"CLANG_ENABLE_MODULES": "YES", "SWIFT_STRICT_CONCURRENCY": "complete"})
@@ -129,7 +130,7 @@ body = "\n".join(f"\t\t{key} = {{{value}}};" for key, value in objects.items())
 (PROJECT / "project.pbxproj").write_text(f"// !$*UTF8*$!\n{{\n\tarchiveVersion = 1;\n\tclasses = {{}};\n\tobjectVersion = 77;\n\tobjects = {{\n{body}\n\t}};\n\trootObject = {project};\n}}\n")
 scheme_dir = PROJECT / "xcshareddata/xcschemes"
 scheme_dir.mkdir(parents=True, exist_ok=True)
-app_reference = f'<BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="{app_target}" BuildableName="InterfaceKit.app" BlueprintName="InterfaceKit" ReferencedContainer="container:InterfaceKit.xcodeproj"/>'
+app_reference = f'<BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="{app_target}" BuildableName="InterfaceKitExample.app" BlueprintName="InterfaceKitExample" ReferencedContainer="container:InterfaceKit.xcodeproj"/>'
 test_reference = f'<BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="{test_target}" BuildableName="InterfaceKitUITests.xctest" BlueprintName="InterfaceKitUITests" ReferencedContainer="container:InterfaceKit.xcodeproj"/>'
 (scheme_dir / "InterfaceKit.xcscheme").write_text(f'''<?xml version="1.0" encoding="UTF-8"?>
 <Scheme LastUpgradeVersion="2700" version="1.3">

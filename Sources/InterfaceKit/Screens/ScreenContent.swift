@@ -31,6 +31,27 @@ public struct CreditsContent: Sendable, Equatable {
         self.contact = contact
     }
 
+    /// The credits every Kaizōsha app shows: a letter from Kon under "Made by
+    /// Kaizōsha.", signed in Kon's hand above the motto, with Kon's name opening
+    /// ways to reach out. The app writes the letter; the rest is the same everywhere.
+    ///
+    /// ```swift
+    /// CreditsContent.madeByKaizosha(paragraphs: [
+    ///     "Hi, I’m kon (Kaizō Konpaku). I make **MyApp** on my own at **Kaizōsha**.",
+    ///     "What the app is for, in a sentence or two.",
+    /// ])
+    /// ```
+    public static func madeByKaizosha(paragraphs: [String]) -> CreditsContent {
+        CreditsContent(
+            title: Strings.localized("Made by Kaizōsha."),
+            paragraphs: paragraphs,
+            // A name and a motto, the same in every language.
+            signature: "kon",
+            footer: "From me comes the future",
+            contact: KaizoshaBrand.founder
+        )
+    }
+
     /// A person's name and the places they can be reached.
     public struct Contact: Sendable, Equatable {
         /// One way to reach them: a title such as "GitHub", the username they

@@ -27,7 +27,7 @@ run() {
 }
 
 SIMULATOR=$1
-run package -scheme KaizoshaInterfaceKit
+run package -scheme InterfaceKit
 # The UI test runner must be signed, so signing stays on (it is ad hoc on a simulator).
 run example -project Example/InterfaceKit.xcodeproj -scheme InterfaceKit \
   -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 120

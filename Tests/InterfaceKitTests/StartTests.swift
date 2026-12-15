@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 import Testing
 import UIKit
-@testable import KaizoshaInterfaceKit
+@testable import InterfaceKit
 
 /// Upright and on its side, on iPhone, iPad and an unfolded iPhone Duo.
 private let arrowWindows: [CGSize] = [

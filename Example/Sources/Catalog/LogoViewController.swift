@@ -1,4 +1,4 @@
-import KaizoshaInterfaceKit
+import InterfaceKit
 import UIKit
 
 /// The Kaizōsha mark on its own.

@@ -1,6 +1,6 @@
 import SwiftUI
 import XCTest
-@testable import KaizoshaInterfaceKit
+@testable import InterfaceKit
 
 final class LaunchQuotationMotionTests: XCTestCase {
     private let artwork = CGSize(width: 156, height: 156)

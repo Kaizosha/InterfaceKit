@@ -209,12 +209,16 @@ public extension UIViewController {
     /// by default a normal sheet, rising where Start does on an iPhone and a
     /// centered page on an iPad, and at the right with Start while the device
     /// is partly folded.
+    ///
+    /// Pass `animated: false` for a sheet that is already standing when the
+    /// window first shows, as an app's Home is when it opens above Start.
     func presentInterfaceSheet(
         _ sheet: InterfaceSheet,
+        animated: Bool = true,
         configure: (UISheetPresentationController) -> Void = { _ in },
         onDismiss: (() -> Void)? = nil
     ) {
-        presentInterfaceSheet(sheet, style: .pageSheet, configure: configure, onDismiss: onDismiss)
+        presentInterfaceSheet(sheet, style: .pageSheet, animated: animated, configure: configure, onDismiss: onDismiss)
     }
 
     /// `style` is `.pageSheet`, or `.formSheet` for a sheet that leaves what
@@ -223,6 +227,7 @@ public extension UIViewController {
     internal func presentInterfaceSheet(
         _ sheet: InterfaceSheet,
         style: UIModalPresentationStyle,
+        animated: Bool = true,
         configure: (UISheetPresentationController) -> Void,
         onDismiss: (() -> Void)?
     ) {
@@ -250,8 +255,8 @@ public extension UIViewController {
             presenter?.sheetBehavior.setCovered(false)
             onDismiss?()
         }
-        SheetBehavior.playTransitionFeedback(in: viewIfLoaded?.window, closing: false)
-        present(sheet, animated: true)
+        if animated { SheetBehavior.playTransitionFeedback(in: viewIfLoaded?.window, closing: false) }
+        present(sheet, animated: animated)
     }
 
     /// Wraps a screen in a navigation bar and presents it as a sheet.

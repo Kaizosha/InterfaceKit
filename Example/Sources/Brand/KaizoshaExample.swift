@@ -1,4 +1,4 @@
-import KaizoshaInterfaceKit
+import InterfaceKit
 import UIKit
 
 /// Example content about Kaizōsha for every screen in the kit. A real app
@@ -6,7 +6,7 @@ import UIKit
 @MainActor
 enum KaizoshaExample {
     static let productName = "InterfaceKit"
-    static let packageURL = "https://github.com/Kaizosha/KaizoshaInterfaceKit"
+    static let packageURL = "https://github.com/Kaizosha/InterfaceKit"
 
     // MARK: Start
 
@@ -45,7 +45,7 @@ enum KaizoshaExample {
                 .init(
                     id: "install",
                     question: "How do I add InterfaceKit to my app?",
-                    answer: "In Xcode, choose File, then Add Package Dependencies, and enter \(packageURL). Add the KaizoshaInterfaceKit product to your app target, then import KaizoshaInterfaceKit. The kit needs iOS or iPadOS 26 or later."
+                    answer: "In Xcode, choose File, then Add Package Dependencies, and enter \(packageURL). Add the InterfaceKit product to your app target, then import InterfaceKit. The kit needs iOS or iPadOS 26 or later."
                 ),
                 .init(
                     id: "opening",
@@ -103,6 +103,32 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "3.0.0", sections: [
+                .init(title: "The Kit", features: [
+                    .init(
+                        id: "kitName",
+                        title: "The kit is named InterfaceKit",
+                        detail: "The package and its module are InterfaceKit now, as CaptionKit is CaptionKit. Apps write import InterfaceKit."
+                    ),
+                    .init(
+                        id: "signedCredits",
+                        title: "One letter in every app",
+                        detail: "Credits can be made with madeByKaizosha: the app writes Kon’s letter, and the title, signature, motto and ways to reach Kon are the same everywhere."
+                    ),
+                ]),
+                .init(title: "Sheets", features: [
+                    .init(
+                        id: "sheetCrash",
+                        title: "SwiftUI sheets no longer crash on a device",
+                        detail: "A sheet opened with interfaceSheet could close the app on an iPhone while it was drawn. It no longer does."
+                    ),
+                    .init(
+                        id: "standingSheet",
+                        title: "An app can open with its Home already standing",
+                        detail: "Start can be in place without rising, and a sheet can be presented above it without animation, so a returning person opens straight on the app’s own Home."
+                    ),
+                ]),
+            ]),
             .init(version: "2.8.1", sections: [
                 .init(title: "Sheets", features: [
                     .init(
@@ -322,7 +348,7 @@ enum KaizoshaExample {
                     .status(
                         symbol: "checkmark.seal",
                         title: "InterfaceKit Is Ready",
-                        detail: "Every screen in this app comes from the KaizoshaInterfaceKit package.",
+                        detail: "Every screen in this app comes from the InterfaceKit package.",
                         identifier: "preferences.status"
                     ),
                 ]),

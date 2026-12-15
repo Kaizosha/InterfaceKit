@@ -1,6 +1,6 @@
 import CoreGraphics
 import Testing
-@testable import KaizoshaInterfaceKit
+@testable import InterfaceKit
 
 @Suite("Logo drag")
 struct LogoDragTests {

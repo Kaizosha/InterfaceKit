@@ -1,4 +1,4 @@
-import KaizoshaInterfaceKit
+import InterfaceKit
 import UIKit
 
 /// The example opens the way a Kaizōsha app does: the launch arrows, then the

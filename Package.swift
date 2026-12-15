@@ -4,20 +4,20 @@
 import PackageDescription
 
 let package = Package(
-    name: "KaizoshaInterfaceKit",
+    name: "InterfaceKit",
     defaultLocalization: "en",
     platforms: [.iOS(.v26)],
     products: [
-        .library(name: "KaizoshaInterfaceKit", targets: ["KaizoshaInterfaceKit"])
+        .library(name: "InterfaceKit", targets: ["InterfaceKit"])
     ],
     targets: [
         .target(
-            name: "KaizoshaInterfaceKit",
+            name: "InterfaceKit",
             resources: [.process("Resources")]
         ),
         .testTarget(
-            name: "KaizoshaInterfaceKitTests",
-            dependencies: ["KaizoshaInterfaceKit"]
+            name: "InterfaceKitTests",
+            dependencies: ["InterfaceKit"]
         ),
     ],
     swiftLanguageModes: [.v6]

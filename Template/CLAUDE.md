@@ -1,6 +1,6 @@
 # {{NAME}}
 
-{{NAME}} is a Kaizōsha app built on KaizoshaInterfaceKit. Before adding or changing any screen, read AGENTS.md in the kit (https://github.com/Kaizosha/KaizoshaInterfaceKit/blob/main/AGENTS.md, checked out beside this repository at `../InterfaceKit`) and follow it. If the kit lacks something a screen needs, add it to the kit, release the kit, and raise `kitVersion` in app.json.
+{{NAME}} is a Kaizōsha app built on InterfaceKit. Before adding or changing any screen, read AGENTS.md in the kit (https://github.com/Kaizosha/InterfaceKit/blob/main/AGENTS.md, checked out beside this repository at `../InterfaceKit`) and follow it. If the kit lacks something a screen needs, add it to the kit, release the kit, and raise `kitVersion` in app.json.
 
 ## Where things are
 

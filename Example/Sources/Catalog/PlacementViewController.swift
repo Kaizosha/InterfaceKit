@@ -1,4 +1,4 @@
-import KaizoshaInterfaceKit
+import InterfaceKit
 import UIKit
 
 /// Where the sheets above Start stand in each kind of window. The open sheets

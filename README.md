@@ -4,7 +4,7 @@ The interface Kaizōsha apps share, taken from TL;Pinch: the Metal logo, the ope
 
 | | |
 |---|---|
-| Package and module | `KaizoshaInterfaceKit` |
+| Package and module | `InterfaceKit` |
 | Platforms | iOS and iPadOS 26 or later |
 | Interface | UIKit; the logo is system glass with Metal shaders |
 | Language mode | Swift 6 |
@@ -17,10 +17,10 @@ The interface Kaizōsha apps share, taken from TL;Pinch: the Metal logo, the ope
 In Xcode choose **File › Add Package Dependencies** and enter:
 
 ```
-https://github.com/Kaizosha/KaizoshaInterfaceKit
+https://github.com/Kaizosha/InterfaceKit
 ```
 
-Choose version **2.8.1** or later and add the **KaizoshaInterfaceKit** product to your app target.
+Choose version **3.0.0** or later and add the **InterfaceKit** product to your app target.
 
 The repository is private and for Kaizōsha's own apps. Xcode needs a GitHub account with access to the Kaizosha organization (Settings, Accounts) to fetch it.
 
@@ -29,7 +29,7 @@ Add `NSMotionUsageDescription` to your Info.plist. The light on the logo follows
 ## Open your app with it
 
 ```swift
-import KaizoshaInterfaceKit
+import InterfaceKit
 import UIKit
 
 let start = StartContent(
@@ -143,22 +143,22 @@ It ships only a clean checkout that is pushed, takes What to Test from `Docs/WHA
 [`AGENTS.md`](AGENTS.md) is the design guide: which component to use for what, the order of Preferences sections, and what not to build by hand. Agents working in this repository read it by themselves. In an app that uses the package, add this line to the app's own `AGENTS.md` or `CLAUDE.md` so they follow it there too:
 
 ```
-This app's interface is built with KaizoshaInterfaceKit. Before adding or changing any screen, read AGENTS.md in that package (https://github.com/Kaizosha/KaizoshaInterfaceKit/blob/main/AGENTS.md) and follow it.
+This app's interface is built with InterfaceKit. Before adding or changing any screen, read AGENTS.md in that package (https://github.com/Kaizosha/InterfaceKit/blob/main/AGENTS.md) and follow it.
 ```
 
 ## Layout
 
 | Folder | Contents |
 |---|---|
-| `Sources/KaizoshaInterfaceKit/Logo` | The mark, its shaders' SwiftUI host, drag, lighting, haptics and the flight into Credits. |
-| `Sources/KaizoshaInterfaceKit/Start` | The launch arrows, the mark above Start, the Start sheet and its motion. |
-| `Sources/KaizoshaInterfaceKit/Screens` | Preferences, Haptics, Credits, How to Use, App Version and their content types. |
-| `Sources/KaizoshaInterfaceKit/Sheets` | Sheet presentation, travel haptics and the web page sheet. |
-| `Sources/KaizoshaInterfaceKit/Interface` | Layout constants, glass rows, pages and controls. |
-| `Sources/KaizoshaInterfaceKit/Motion` | Frame animation, timing curves and the immediate pan gesture. |
-| `Sources/KaizoshaInterfaceKit/Support` | Saved choices, installed version, brand facts, strings and the hum under a drag. |
-| `Sources/KaizoshaInterfaceKit/Resources` | `KaizoshaLogo.metal` and the string catalog. |
-| `Tests/KaizoshaInterfaceKitTests` | Unit tests for motion, geometry, markup, saved choices and screens. |
+| `Sources/InterfaceKit/Logo` | The mark, its shaders' SwiftUI host, drag, lighting, haptics and the flight into Credits. |
+| `Sources/InterfaceKit/Start` | The launch arrows, the mark above Start, the Start sheet and its motion. |
+| `Sources/InterfaceKit/Screens` | Preferences, Haptics, Credits, How to Use, App Version and their content types. |
+| `Sources/InterfaceKit/Sheets` | Sheet presentation, travel haptics and the web page sheet. |
+| `Sources/InterfaceKit/Interface` | Layout constants, glass rows, pages and controls. |
+| `Sources/InterfaceKit/Motion` | Frame animation, timing curves and the immediate pan gesture. |
+| `Sources/InterfaceKit/Support` | Saved choices, installed version, brand facts, strings and the hum under a drag. |
+| `Sources/InterfaceKit/Resources` | `KaizoshaLogo.metal` and the string catalog. |
+| `Tests/InterfaceKitTests` | Unit tests for motion, geometry, markup, saved choices and screens. |
 | `Example` | The example app, its UI tests and its generated Xcode project. |
 | `Template` | The app `Scripts/new-app.py` makes. |
 | `Scripts` | The example project generator, the verifier, `new-app.py`, `ship.py` and `asc.py`. |

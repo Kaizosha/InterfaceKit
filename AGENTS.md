@@ -1,4 +1,4 @@
-# KaizoshaInterfaceKit: design guide for AI agents
+# InterfaceKit: design guide for AI agents
 
 This package is the interface every Kaizōsha app shares. If you are building or changing a screen in an app that depends on it, follow this guide. If you are changing the package itself, also read "Working on the package" at the end.
 
@@ -109,7 +109,7 @@ python3 ../InterfaceKit/Scripts/ship.py all      # check, archive, upload, TestF
 
 - Run `Scripts/verify.sh SIMULATOR_ID` before saying a change works. It runs the unit tests and the example's UI tests.
 - The example Xcode project is generated. Edit `Scripts/generate-example-project.py` and run it; never edit `project.pbxproj`.
-- New words the kit shows go in `Sources/KaizoshaInterfaceKit/Resources/Localizable.xcstrings` with every existing language filled in.
+- New words the kit shows go in `Sources/InterfaceKit/Resources/Localizable.xcstrings` with every existing language filled in.
 - A new component gets a page or row in the example's catalog and a line in the table above.
 - A release: a CHANGELOG entry, the example's What's New and its build number (`python3 Scripts/ship.py bump`), a tag with the version, then raise the version the apps require. The example ships like any app: `Example/WHAT-TO-TEST.md`, then `python3 Scripts/ship.py all`.
 - `Template/` is the app `Scripts/new-app.py` makes. Change it with the kit, and check it by making an app and running that app's UI tests on an iPhone and an iPad simulator.

@@ -2,7 +2,7 @@
 """Writes the Xcode project from app.json and the files in App/, Resources/ and UITests/.
 
 The project is generated, never edited by hand: change app.json or add files,
-then run this again. Made by KaizoshaInterfaceKit's new-app.py.
+then run this again. Made by InterfaceKit's new-app.py.
 """
 import hashlib
 import json
@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = json.loads((ROOT / "app.json").read_text())
 PRODUCT = APP["product"]
 PROJECT = ROOT / f"{PRODUCT}.xcodeproj"
-KIT_URL = "https://github.com/Kaizosha/KaizoshaInterfaceKit"
+KIT_URL = "https://github.com/Kaizosha/InterfaceKit"
 objects = {}
 
 
@@ -82,7 +82,7 @@ if APP.get("kitPath"):
 else:
     package = add("package-kit", "XCRemoteSwiftPackageReference",
                   f"repositoryURL = {quoted(KIT_URL)}; requirement = {{kind = upToNextMajorVersion; minimumVersion = {APP['kitVersion']};}};")
-product = add("product-kit", "XCSwiftPackageProductDependency", f"package = {package}; productName = KaizoshaInterfaceKit;")
+product = add("product-kit", "XCSwiftPackageProductDependency", f"package = {package}; productName = InterfaceKit;")
 framework = add("framework-kit", "PBXBuildFile", f"productRef = {product};")
 app_frameworks = add("app-frameworks", "PBXFrameworksBuildPhase", f"buildActionMask = 2147483647; files = {sequence([framework])}; runOnlyForDeploymentPostprocessing = 0;")
 app_product = add("app-product", "PBXFileReference", f'explicitFileType = wrapper.application; includeInIndex = 0; path = {quoted(PRODUCT + ".app")}; sourceTree = BUILT_PRODUCTS_DIR;')

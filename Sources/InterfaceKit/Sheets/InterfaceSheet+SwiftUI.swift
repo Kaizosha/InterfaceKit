@@ -290,19 +290,7 @@ private struct InterfaceSheetPresenter: UIViewControllerRepresentable {
                     guard let self, let host, self.host === host else { return }
                     self.requestDismissal()
                 })
-                .transformEnvironment(\.self) { destination in
-                    // The sheet reads what its presenter reads, and keeps what the
-                    // system tells the sheet itself.
-                    let accessibilityEnabled = destination.accessibilityEnabled
-                    let dismiss = destination.dismissInterfaceSheet
-                    let horizontal = destination.horizontalSizeClass
-                    let vertical = destination.verticalSizeClass
-                    destination = environment
-                    destination.accessibilityEnabled = accessibilityEnabled
-                    destination.dismissInterfaceSheet = dismiss
-                    destination.horizontalSizeClass = horizontal
-                    destination.verticalSizeClass = vertical
-                })
+                .transformEnvironment(\.self, transform: InheritedEnvironment(values: environment).apply))
         }
 
         func requestDismissal() {
@@ -431,6 +419,28 @@ private struct InterfaceSheetPresenter: UIViewControllerRepresentable {
         override func viewDidLayoutSubviews() {
             super.viewDidLayoutSubviews()
             coordinator?.reconcile()
+        }
+    }
+}
+
+
+/// What a sheet takes from its presenter. SwiftUI may resolve the environment on its
+/// render thread, so this must not be main-actor code: a main-actor closure traps there.
+private struct InheritedEnvironment: @unchecked Sendable {
+    let values: EnvironmentValues
+
+    /// The sheet reads what its presenter reads, and keeps what the system tells the sheet itself.
+    nonisolated var apply: @Sendable (inout EnvironmentValues) -> Void {
+        { destination in
+            let accessibilityEnabled = destination.accessibilityEnabled
+            let dismiss = destination.dismissInterfaceSheet
+            let horizontal = destination.horizontalSizeClass
+            let vertical = destination.verticalSizeClass
+            destination = values
+            destination.accessibilityEnabled = accessibilityEnabled
+            destination.dismissInterfaceSheet = dismiss
+            destination.horizontalSizeClass = horizontal
+            destination.verticalSizeClass = vertical
         }
     }
 }
