@@ -326,7 +326,10 @@ private struct InterfaceSheetPresenter: UIViewControllerRepresentable {
             }
             if let through = configuration.backgroundInteractionThrough {
                 sheet.largestUndimmedDetentIdentifier = through.identifier
+            } else if host.sheetBehavior.shield != nil {
+                sheet.largestUndimmedDetentIdentifier = .large
             }
+            host.sheetBehavior.shield?.isActive = configuration.backgroundInteractionThrough == nil
             sheet.prefersScrollingExpandsWhenScrolledToEdge = configuration.expandsWhenScrolledToEdge
             host.presentingViewController?.enclosingInterfaceSheet?.sheetBehavior.coveringSheetDidMove(sheet)
         }

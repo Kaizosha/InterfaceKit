@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.2.2
+
+- Fixed flat, gray glass in every sheet opened from a plain screen. The system dims what is behind such a sheet, and the dimming showed through the sheet's glass. Kit sheets are now never dimmed; what is behind one still takes no touches, is skipped by VoiceOver, and closes the sheet when tapped.
+
 ## 3.2.1
 
 - `LaunchViewController.reveal` ends the opening more simply: the marks shrink away where they met and the app's screen is standing behind them. They no longer circle back out.

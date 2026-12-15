@@ -97,7 +97,7 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
-            .init(version: "3.2.1", sections: [
+            .init(version: "3.2.2", sections: [
                 .init(title: "Opening", features: [
                     .init(
                         id: "openingReveal",
