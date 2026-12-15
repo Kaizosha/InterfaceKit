@@ -20,7 +20,7 @@ In Xcode choose **File › Add Package Dependencies** and enter:
 https://github.com/Kaizosha/InterfaceKit
 ```
 
-Choose version **3.0.1** or later and add the **InterfaceKit** product to your app target.
+Choose version **3.1.0** or later and add the **InterfaceKit** product to your app target.
 
 The repository is private and for Kaizōsha's own apps. Xcode needs a GitHub account with access to the Kaizosha organization (Settings, Accounts) to fetch it.
 
@@ -53,6 +53,12 @@ window.rootViewController = launch
 Two arrows travel in along the window's diagonal from opposite corners and meet at its center, then the mark appears with the Start sheet beneath it. Every device turns, iPhone included: from iOS 27, in a window wider than it is tall, the sheet stands beside the mark instead, the mark on the side where the camera or Dynamic Island is. Before iOS 27 an iPhone keeps Start upright and turns only for the sheets opened above it. Pulling the sheet down draws the mark into the camera or Dynamic Island when one is showing, and plays the opening again. Dragging the mark stretches it. The mark in Preferences opens Credits when held, and travels into that sheet; dragging Credits away carries it back with your finger.
 
 ### Where sheets stand
+
+To show Start once, set `launch.onOpeningFinished` from then on. It is called in place of raising Start, and the app presents its own first screen from the launch controller:
+
+```swift
+launch.onOpeningFinished = { launch in launch.presentInterfaceSheet(home) }
+```
 
 Sheets opened above Start follow `launch.sheetPlacement`, one style for each kind of window. The standard needs no code, and opens sheets normally:
 

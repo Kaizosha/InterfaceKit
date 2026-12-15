@@ -22,6 +22,13 @@ public final class LaunchViewController: UIViewController {
     /// each replay of the opening. Refresh what Start shows from here.
     public var onStartShown: ((StartViewController) -> Void)?
 
+    /// Called when the opening has played, in place of raising Start. Set it
+    /// in an app that shows Start once: from then on the opening leads to the
+    /// app's own first screen, usually a sheet presented from this controller
+    /// with `presentInterfaceSheet`, and the mark and Start are not shown.
+    /// Clear it to raise Start as usual.
+    public var onOpeningFinished: ((LaunchViewController) -> Void)?
+
     /// What Start says. The opening builds a new Start sheet from this each time it plays.
     public private(set) var content: StartContent
     private let opening: LaunchOpening
@@ -170,6 +177,7 @@ public final class LaunchViewController: UIViewController {
 
     private func showStart() {
         openingView?.isHidden = true
+        if let onOpeningFinished { onOpeningFinished(self); return }
         let start = StartViewController(content: content, motionState: motionState)
         start.keepsStatusBarHidden = keepsStatusBarHidden
         start.onPrimaryAction = { [weak self] start in self?.onPrimaryAction?(start) }

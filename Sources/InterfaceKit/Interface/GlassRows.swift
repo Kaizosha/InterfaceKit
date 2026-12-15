@@ -305,6 +305,7 @@ public final class GlassSwitchRow: UIView {
         label.isAccessibilityElement = false
         control.accessibilityLabel = title
         control.accessibilityIdentifier = identifier
+        control.onTintColor = .interfaceSwitchOn
         control.setContentHuggingPriority(.required, for: .horizontal)
         control.setContentCompressionResistancePriority(.required, for: .horizontal)
         control.addAction(UIAction { [weak control] _ in onChange(control?.isOn ?? true) }, for: .valueChanged)
@@ -387,5 +388,13 @@ public final class GlassValueRow: UIView {
         valueView.text = value
         accessibilityLabel = title
         accessibilityValue = value
+    }
+}
+
+public extension UIColor {
+    /// A switch that is on, in the kit's one color: black in light, and a
+    /// gray in dark that its white knob still shows against.
+    static let interfaceSwitchOn = UIColor { traits in
+        traits.userInterfaceStyle == .dark ? UIColor(white: 0.62, alpha: 1) : .black
     }
 }

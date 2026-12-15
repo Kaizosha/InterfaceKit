@@ -103,6 +103,27 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "3.1.0", sections: [
+                .init(title: "Opening", features: [
+                    .init(
+                        id: "openingIntoApp",
+                        title: "The opening can lead straight into an app",
+                        detail: "An app that shows Start once can follow the opening with its own first screen from then on."
+                    ),
+                ]),
+                .init(title: "Interface", features: [
+                    .init(
+                        id: "monoSwitch",
+                        title: "Switches are in one color",
+                        detail: "A switch that is on is black in light and gray in dark, not green."
+                    ),
+                    .init(
+                        id: "playableMark",
+                        title: "The mark you can pull about, in SwiftUI",
+                        detail: "KaizoshaPlayableMark stretches and springs back as the mark above Start does."
+                    ),
+                ]),
+            ]),
             .init(version: "3.0.1", sections: [
                 .init(title: "Sheets", features: [
                     .init(

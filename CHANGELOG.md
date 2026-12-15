@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.1.0
+
+- `LaunchViewController.onOpeningFinished` is called when the opening has played, in place of raising Start. An app that shows Start once sets it from then on: the opening leads to the app's own first screen, and the mark and Start are not shown.
+- `KaizoshaPlayableMark` is the mark you can pull about, for SwiftUI content: it stretches under a drag and springs back, as the mark above Start does.
+- A `GlassSwitchRow` that is on is in the kit's one color, `UIColor.interfaceSwitchOn`: black in light and gray in dark, not green.
+
 ## 3.0.1
 
 - With `startRisesAnimated` off, `whenStartIsReady` runs in the same turn as Start is put in place, not after a transition that does not happen. An app's Home opens above Start at once, and Start is not seen first.

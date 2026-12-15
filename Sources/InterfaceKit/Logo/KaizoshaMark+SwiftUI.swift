@@ -44,3 +44,48 @@ public struct KaizoshaMark: View {
         }
     }
 }
+
+/// The Kaizōsha mark you can play with, for SwiftUI content: `KaizoshaLogoView`
+/// at the mark's standard height. It follows a drag with elastic resistance,
+/// springs back on release, and moves its light as the device tilts, as the
+/// mark above Start does. Give it the room it should stand in; the mark stays
+/// in the middle and can be pulled past the edges.
+public struct KaizoshaPlayableMark: View {
+    private let identifier: String?
+    private let onOpenCredits: (() -> Void)?
+
+    /// - Parameters:
+    ///   - identifier: The mark's accessibility identifier.
+    ///   - onOpenCredits: Called when the mark is pressed and held.
+    public init(identifier: String? = nil, onOpenCredits: (() -> Void)? = nil) {
+        self.identifier = identifier
+        self.onOpenCredits = onOpenCredits
+    }
+
+    public var body: some View {
+        Playable(identifier: identifier, onOpenCredits: onOpenCredits)
+    }
+
+    private struct Playable: UIViewRepresentable {
+        let identifier: String?
+        let onOpenCredits: (() -> Void)?
+
+        func makeUIView(context: Context) -> KaizoshaLogoView {
+            let view = KaizoshaLogoView()
+            view.clipsToBounds = false
+            return view
+        }
+
+        func updateUIView(_ view: KaizoshaLogoView, context: Context) {
+            if let identifier { view.mark.accessibilityIdentifier = identifier }
+            view.onOpenCredits = onOpenCredits.map { open in { _ in open() } }
+        }
+
+        func sizeThatFits(_ proposal: ProposedViewSize, uiView: KaizoshaLogoView, context: Context) -> CGSize? {
+            CGSize(
+                width: proposal.width ?? KaizoshaMarkView.artworkSize.width,
+                height: proposal.height ?? KaizoshaLogoView.preferredHeight
+            )
+        }
+    }
+}
