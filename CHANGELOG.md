@@ -7,7 +7,7 @@ A sheet opened from inside a navigation stack keeps its own bar.
 - `interfaceSheet` no longer presents from inside SwiftUI's update of the presenting view. A sheet opened from within a `NavigationStack` was taken for part of that stack: its own bar was dropped, and its close button, title and search field appeared in the bar of the sheet beneath, where VoiceOver could not reach them.
 - `interfaceSheet` presents from the outermost controller of the view it is on, the presented sheet or the window's root.
 - `KaizoshaMark` in a navigation bar no longer adds itself to the bar's navigation controller as a child. The controller took it for a pushed screen: after a sideways drag on the mark, the screen beneath the bar went blank.
-- `InterfaceHostingController` is a `UIHostingController` again, not a container around one as in 2.8.0: UIKit reads a sheet's bar from the controller it presents.
+- `InterfaceHostingController` is a `UIHostingController` again, not a container around one as in 2.8.0.
 - What is beneath a short sheet that leaves it undimmed stays reachable by VoiceOver. `interfaceSheet` presents such a sheet as a form sheet at page size, as SwiftUI does: UIKit gives a page sheet a region above it that VoiceOver activates to close the sheet, in place of what is there. A kit sheet beneath one is no longer hidden from VoiceOver while the sheet above rests short of the top.
 
 ## 2.8.0
