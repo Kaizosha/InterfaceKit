@@ -103,6 +103,15 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "2.8.1", sections: [
+                .init(title: "Sheets", features: [
+                    .init(
+                        id: "sheetBar",
+                        title: "A sheet keeps its own bar",
+                        detail: "A SwiftUI sheet opened from inside a navigation stack shows its own title, buttons and search, where VoiceOver finds them."
+                    ),
+                ]),
+            ]),
             .init(version: "2.8.0", sections: [
                 .init(title: "Preferences", features: [
                     .init(

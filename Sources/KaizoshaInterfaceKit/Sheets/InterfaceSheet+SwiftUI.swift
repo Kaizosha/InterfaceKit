@@ -133,25 +133,19 @@ public struct InterfaceScreen: UIViewControllerRepresentable {
 /// SwiftUI content of your own, as a kit sheet. Present it with
 /// `presentInterfaceSheet(_:)` from UIKit; from SwiftUI use `interfaceSheet`.
 /// The content finds `dismissInterfaceSheet` in its environment.
-public final class InterfaceHostingController: UIViewController, InterfaceSheet {
+public final class InterfaceHostingController: UIHostingController<AnyView>, InterfaceSheet {
     public private(set) lazy var sheetBehavior = SheetBehavior(controller: self)
     var onDisappeared: ((InterfaceHostingController) -> Void)?
-    // The content is a child, so the sheet's own views sit beside it and not inside SwiftUI's view.
-    private let hosting = UIHostingController(rootView: AnyView(EmptyView()))
-
-    /// What the sheet shows.
-    var rootView: AnyView {
-        get { hosting.rootView }
-        set { hosting.rootView = newValue }
-    }
 
     public init<Content: View>(@ViewBuilder content: () -> Content) {
-        super.init(nibName: nil, bundle: nil)
+        super.init(rootView: AnyView(EmptyView()))
         setContent(content())
     }
 
     @available(*, unavailable)
-    public required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+    @MainActor @preconcurrency public required dynamic init?(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
 
     /// Replaces what the sheet shows.
     public func setContent<Content: View>(_ content: Content) {
@@ -161,20 +155,11 @@ public final class InterfaceHostingController: UIViewController, InterfaceSheet 
     }
 
     public override var prefersStatusBarHidden: Bool { sheetBehavior.prefersStatusBarHidden }
-    public override var childForStatusBarStyle: UIViewController? { hosting }
-    public override var childForHomeIndicatorAutoHidden: UIViewController? { hosting }
-    public override var childForScreenEdgesDeferringSystemGestures: UIViewController? { hosting }
 
     public override func viewDidLoad() {
         super.viewDidLoad()
         // Sheets paint nothing of their own, so the system's sheet material shows through.
         view.backgroundColor = .clear
-        hosting.view.backgroundColor = .clear
-        addChild(hosting)
-        hosting.view.frame = view.bounds
-        hosting.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        view.addSubview(hosting.view)
-        hosting.didMove(toParent: self)
         sheetBehavior.install()
     }
 
@@ -243,7 +228,11 @@ private struct InterfaceSheetPresenter: UIViewControllerRepresentable {
                 show(request, in: host, environment: environment)
                 if let sheet = host.sheetPresentationController { configure(sheet, of: host) }
             }
-            reconcile()
+            // Not from inside SwiftUI's update of the presenter. A sheet first
+            // rendered there, from an anchor inside a `NavigationStack`, is
+            // taken for part of that stack: its own stack is dropped and its
+            // toolbar appears in the bar beneath.
+            DispatchQueue.main.async { [weak self] in self?.reconcile() }
         }
 
         func reconcile() {
@@ -265,7 +254,12 @@ private struct InterfaceSheetPresenter: UIViewControllerRepresentable {
                 show(request, in: host, environment: environment)
                 presentationRevision = requestRevision
                 phase = .presenting
-                presenter.presentInterfaceSheet(host, configure: { [self] sheet in configure(sheet, of: host) })
+                presenter.presentInterfaceSheet(
+                    host,
+                    style: request.configuration.backgroundInteractionThrough == nil ? .pageSheet : .formSheet,
+                    configure: { [self] sheet in configure(sheet, of: host) },
+                    onDismiss: nil
+                )
                 guard host.presentingViewController != nil || host.isBeingPresented else {
                     // Something else took the presenter in the meantime; try again when it is free.
                     self.host = nil
@@ -346,6 +340,7 @@ private struct InterfaceSheetPresenter: UIViewControllerRepresentable {
                 sheet.largestUndimmedDetentIdentifier = through.identifier
             }
             sheet.prefersScrollingExpandsWhenScrolledToEdge = configuration.expandsWhenScrolledToEdge
+            host.presentingViewController?.enclosingInterfaceSheet?.sheetBehavior.coveringSheetDidMove(sheet)
         }
 
         private func waitForTransition(of presenter: UIViewController) {
@@ -408,6 +403,7 @@ private struct InterfaceSheetPresenter: UIViewControllerRepresentable {
             else { return }
             lastRequestedDetent = detent
             configuration.selection?.wrappedValue = detent
+            host?.presentingViewController?.enclosingInterfaceSheet?.sheetBehavior.coveringSheetDidMove(sheet)
         }
     }
 
@@ -419,15 +415,12 @@ private struct InterfaceSheetPresenter: UIViewControllerRepresentable {
             view.isUserInteractionEnabled = false
         }
 
-        /// The controller to present from: the nearest one that is itself
-        /// presented, or the window's root.
+        /// The controller to present from: the outermost one this anchor is
+        /// in, which is a presented sheet or the window's root.
         var presenter: UIViewController? {
-            var ancestor = parent
-            while let controller = ancestor {
-                if controller.presentingViewController != nil || controller.parent == nil { return controller }
-                ancestor = controller.parent
-            }
-            return nil
+            var outermost = parent
+            while let next = outermost?.parent { outermost = next }
+            return outermost
         }
 
         override func viewDidAppear(_ animated: Bool) {

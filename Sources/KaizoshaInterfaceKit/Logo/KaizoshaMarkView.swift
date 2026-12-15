@@ -100,10 +100,17 @@ public final class KaizoshaMarkView: UIView {
         }
     }
 
+    /// The controller whose view the mark is in. In a navigation bar or a tab
+    /// bar that is the bar's own controller, which takes every child for a
+    /// screen of its own, so the mark stays without a parent there.
     private var nearestViewController: UIViewController? {
         var responder = next
         while let current = responder {
-            if let controller = current as? UIViewController { return controller }
+            if let controller = current as? UIViewController {
+                let keepsScreens = controller is UINavigationController || controller is UITabBarController
+                    || controller is UISplitViewController || controller is UIPageViewController
+                return keepsScreens ? nil : controller
+            }
             responder = current.next
         }
         return nil

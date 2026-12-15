@@ -76,12 +76,27 @@ public final class SheetBehavior: NSObject {
         onDismissed?()
     }
 
+    /// Whether this sheet is still in use beneath the one above it, which
+    /// rests short of the top and leaves this one undimmed.
+    private(set) var staysReachableWhenCovered = false
+    private var isCovered = false
+
     /// A sheet covered by another sheet stops answering drags until it is
-    /// uncovered. VoiceOver skips it too: the sheet above leaves it undimmed.
-    func setCovered(_ covered: Bool) {
+    /// uncovered. VoiceOver skips it too, since the sheet above leaves it
+    /// undimmed, unless it is still in use beneath a short sheet.
+    func setCovered(_ covered: Bool, by above: UISheetPresentationController? = nil) {
+        isCovered = covered
         travelObserver.setCovered(covered)
-        controller?.viewIfLoaded?.accessibilityElementsHidden = covered
+        staysReachableWhenCovered = covered && (above?.leavesSheetBelowInUse ?? false)
+        controller?.viewIfLoaded?.accessibilityElementsHidden = covered && !staysReachableWhenCovered
         onCoveredChange?(covered)
+    }
+
+    /// The sheet above came to rest at another height.
+    func coveringSheetDidMove(_ above: UISheetPresentationController) {
+        guard isCovered, staysReachableWhenCovered != above.leavesSheetBelowInUse else { return }
+        staysReachableWhenCovered = above.leavesSheetBelowInUse
+        controller?.viewIfLoaded?.accessibilityElementsHidden = !staysReachableWhenCovered
     }
 
     /// A sheet shows the status bar only when the controller beneath it does,
@@ -199,8 +214,20 @@ public extension UIViewController {
         configure: (UISheetPresentationController) -> Void = { _ in },
         onDismiss: (() -> Void)? = nil
     ) {
+        presentInterfaceSheet(sheet, style: .pageSheet, configure: configure, onDismiss: onDismiss)
+    }
+
+    /// `style` is `.pageSheet`, or `.formSheet` for a sheet that leaves what
+    /// is beneath it in use: UIKit gives a page sheet a region above it that
+    /// VoiceOver activates to close it, in place of what is there.
+    internal func presentInterfaceSheet(
+        _ sheet: InterfaceSheet,
+        style: UIModalPresentationStyle,
+        configure: (UISheetPresentationController) -> Void,
+        onDismiss: (() -> Void)?
+    ) {
         guard presentedViewController == nil else { return }
-        sheet.modalPresentationStyle = .pageSheet
+        sheet.modalPresentationStyle = style
         sheet.modalPresentationCapturesStatusBarAppearance = true
         if let presentation = sheet.sheetPresentationController {
             presentation.prefersPageSizing = true
@@ -217,7 +244,7 @@ public extension UIViewController {
             configure(presentation)
         }
         let presenter = enclosingInterfaceSheet
-        presenter?.sheetBehavior.setCovered(true)
+        presenter?.sheetBehavior.setCovered(true, by: sheet.sheetPresentationController)
         sheet.sheetBehavior.tapsWhenClosing = true
         sheet.sheetBehavior.onDismissed = { [weak presenter] in
             presenter?.sheetBehavior.setCovered(false)
@@ -252,5 +279,14 @@ extension UIViewController {
             candidate = controller.presentingViewController
         }
         return nil
+    }
+}
+
+extension UISheetPresentationController {
+    /// Whether the sheet rests short of the top without dimming what is
+    /// beneath it, so that what is beneath can still be used.
+    var leavesSheetBelowInUse: Bool {
+        guard largestUndimmedDetentIdentifier != nil else { return false }
+        return (selectedDetentIdentifier ?? detents.first?.identifier) != .large
     }
 }
