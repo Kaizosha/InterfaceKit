@@ -18,7 +18,7 @@ Use the kit's screens and rows. Do not rebuild them, restyle them, or write a Sw
 | A page of your own | Subclass `SettingsPageViewController` (or `SearchablePageViewController` for search) and fill `contentStack` with `SettingsSectionView`s | Lay out a scroll view by hand |
 | Any sheet | `presentInterfaceSheet(root:)`; close with `dismissInterfaceSheet()` | Call `present(_:animated:)` directly: it skips the sheet haptics |
 | A question before something that can't be undone | `interfaceActionSheet(isPresented:)`, or `presentInterfaceActionSheet(_:)` from UIKit | A `confirmationDialog`, or an alert with a destructive button |
-| A name, typed in | `interfaceNameSheet(isPresented:)` | An alert with a text field |
+| A name, typed in | `interfaceNameSheet(isPresented:)`, or `presentInterfaceNameSheet(_:)` from UIKit | An alert with a text field |
 | Choosing several rows | `InterfaceSelectionMark` at the start of each row, with the `isSelected` trait on the row | A checkmark of your own |
 | The feel of scrolling, in SwiftUI | `interfaceScrollHaptics()` on the `ScrollView`, `List` or `Form`; the kit's own pages have it | A generator fired from scroll offsets |
 | A web page | `presentWebPage(_:)` | Open Safari, unless the row is marked `.externalApplication` |

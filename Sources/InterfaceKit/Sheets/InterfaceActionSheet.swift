@@ -107,6 +107,23 @@ public extension UIViewController {
             if confirmed { sheet.perform() }
         })
     }
+
+    /// Asks for a name in a sheet at half height. Use it in place of a
+    /// `UIAlertController` with a field. The name is saved once the sheet has closed.
+    func presentInterfaceNameSheet(_ sheet: InterfaceNameSheet) {
+        var saved: String?
+        weak var presented: InterfaceHostingController?
+        let host = InterfaceHostingController {
+            NameSheetContent(sheet: sheet, onCancel: { presented?.dismissInterfaceSheet() }, onSave: { name in
+                saved = name
+                presented?.dismissInterfaceSheet()
+            })
+        }
+        presented = host
+        presentInterfaceSheet(host, configure: { $0.detents = [.medium()] }, onDismiss: {
+            if let saved { sheet.save(saved) }
+        })
+    }
 }
 
 /// Holds what was chosen until the sheet has closed.

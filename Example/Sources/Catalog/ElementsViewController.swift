@@ -35,6 +35,14 @@ final class ElementsViewController: SettingsPageViewController {
         ) { self?.actionSheetRow.rowValue = "On" })
     }
 
+    private lazy var nameSheetRow: GlassRowButton = GlassRowButton(
+        title: "Asks for a Name", value: "Not Set", destination: .sheet, identifier: "elements.name"
+    ) { [weak self] in
+        self?.presentInterfaceNameSheet(InterfaceNameSheet(
+            title: "Name", prompt: "Name", fieldIdentifier: "elements.name.field", saveIdentifier: "elements.name.save"
+        ) { self?.nameSheetRow.rowValue = $0 })
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "Rows and Controls"
@@ -50,6 +58,7 @@ final class ElementsViewController: SettingsPageViewController {
                     self?.presentInterfaceSheet(root: CreditsViewController(content: KaizoshaExample.credits))
                 },
                 actionSheetRow,
+                nameSheetRow,
                 GlassRowButton(title: "Opens a Web Page", destination: .webPage, identifier: "elements.web") { [weak self] in
                     self?.presentWebPage(KaizoshaBrand.website)
                 },

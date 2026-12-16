@@ -337,7 +337,7 @@ final class InterfaceKitUITests: XCTestCase {
         element("help.close").tap()
 
         tapWhenReady("catalog.version")
-        XCTAssertTrue(element("version.feature.actionSheet").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("version.feature.nameSheet").waitForExistence(timeout: 5))
         XCTAssertTrue(element("version.build").exists)
         attachScreenshot("App Version")
         element("version.close").tap()
@@ -426,6 +426,12 @@ final class InterfaceKitUITests: XCTestCase {
         tapWhenReady("elements.ask.confirm")
         XCTAssertTrue(element("elements.ask.confirm").waitForNonExistence(timeout: 5))
         XCTAssertEqual(element("elements.ask").label, "Asks First, On")
+        tapWhenReady("elements.name")
+        XCTAssertTrue(element("elements.name.field").waitForExistence(timeout: 5))
+        element("elements.name.field").typeText("Alex")
+        tapWhenReady("elements.name.save")
+        XCTAssertTrue(element("elements.name.field").waitForNonExistence(timeout: 5))
+        XCTAssertEqual(element("elements.name").label, "Asks for a Name, Alex")
         attachScreenshot("Rows and Controls")
     }
 

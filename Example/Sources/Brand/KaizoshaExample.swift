@@ -97,6 +97,15 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "3.4.0", sections: [
+                .init(title: "Sheets", features: [
+                    .init(
+                        id: "nameSheet",
+                        title: "Names from Preferences",
+                        detail: "A row in Preferences can ask for a name in a half-height sheet."
+                    ),
+                ]),
+            ]),
             .init(version: "3.3.0", sections: [
                 .init(title: "Sheets", features: [
                     .init(

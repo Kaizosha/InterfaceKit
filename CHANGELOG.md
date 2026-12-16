@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.4.0
+
+- `presentInterfaceNameSheet(_:)` asks for a name from UIKit, such as from a row in Preferences, in the same half-height sheet as `interfaceNameSheet(isPresented:_:)`.
+
 ## 3.3.0
 
 - Sheets opened from a plain screen dim what is behind them again, as the system does. 3.2.2 had turned that off, which left a white sheet with no visible edge over a white screen. The invisible view 3.2.2 put over the screen is gone with it.
