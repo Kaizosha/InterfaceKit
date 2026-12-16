@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.4.2
+
+- Sheets stack like cards again. On an iPhone, the screen behind a sheet darkens as the sheet nears full height, and so does a sheet behind another, in step with the finger. The sheet's glass stays clear.
+- The cause of gray glass was not dimming showing through: while the system may dim behind a sheet, it draws all glass in that sheet flat gray. So the kit still never lets it, and does the darkening itself, only behind a sheet tall enough to be opaque. Sheets above Start, on an iPad, and on an iPhone on its side are as they were.
+
 ## 3.4.1
 
 - Fixed flat, gray glass in every sheet opened from a plain screen. 3.3.0 had brought back the system's dimming behind sheets, and the dimming shows through a sheet's glass. What is behind a sheet is undimmed again, takes no touches, is skipped by VoiceOver, and closes the sheet when tapped, as in 3.2.2.

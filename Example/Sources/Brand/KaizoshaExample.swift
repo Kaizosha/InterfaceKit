@@ -97,6 +97,15 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "3.4.2", sections: [
+                .init(title: "Sheets", features: [
+                    .init(
+                        id: "stackedSheets",
+                        title: "Sheets stack like cards",
+                        detail: "The screen behind a full-height sheet darkens again, and the sheet’s glass stays clear."
+                    ),
+                ]),
+            ]),
             .init(version: "3.4.1", sections: [
                 .init(title: "Sheets", features: [
                     .init(

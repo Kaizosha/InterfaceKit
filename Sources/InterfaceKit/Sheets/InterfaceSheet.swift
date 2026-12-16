@@ -37,6 +37,10 @@ public final class SheetBehavior: NSObject {
         sampling.frame = view.bounds
         sampling.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.insertSubview(sampling, at: 0)
+        let height = SheetHeightView(frame: view.bounds)
+        height.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        height.onLayout = { [weak self] in self?.shield?.followSheet() }
+        view.insertSubview(height, at: 0)
         let center = NotificationCenter.default
         for name in [
             UIAccessibility.reduceMotionStatusDidChangeNotification,
@@ -53,6 +57,7 @@ public final class SheetBehavior: NSObject {
     /// starts to leave, or, when it is dragged away, as the finger lets go of
     /// a drag that carries it off. A drag that springs back plays nothing.
     public func viewWillDisappear(animated: Bool) {
+        if controller?.isBeingDismissed == true { shield?.lightenAsSheetCloses() }
         guard tapsWhenClosing, animated, !tappedForClosing, let controller, controller.isBeingDismissed else { return }
         guard let coordinator = controller.transitionCoordinator, coordinator.isInteractive else {
             tapForClosing()
@@ -206,8 +211,9 @@ public extension UIViewController {
         return nil
     }
 
-    /// Presents a page-sized sheet. `configure` can change detents. What is
-    /// behind the sheet is not dimmed, which keeps the sheet's glass clear, and
+    /// Presents a page-sized sheet. `configure` can change detents. The
+    /// system never dims what is behind the sheet, which keeps the sheet's glass
+    /// clear; on an iPhone the kit darkens it as the sheet nears full height. It
     /// cannot be used until it closes, unless `configure` sets
     /// `largestUndimmedDetentIdentifier`.
     ///
@@ -265,6 +271,7 @@ public extension UIViewController {
             presentation.neverDim(inCompactHeight: traitCollection.verticalSizeClass == .compact)
             let shield = SheetShield(over: (presenter ?? self).view, below: sheet)
             shield.hidesScreenInCompactHeight = presenter == nil
+            shield.darkens = presentingLaunch == nil && !(self is LaunchViewController)
             shield.isActive = through == nil || through != .large && presentation.restsAtLarge
             sheet.sheetBehavior.shield = shield
         }
@@ -277,6 +284,7 @@ public extension UIViewController {
         }
         if animated { SheetBehavior.playTransitionFeedback(in: viewIfLoaded?.window, closing: false) }
         present(sheet, animated: animated)
+        sheet.sheetBehavior.shield?.darkenAsSheetOpens()
     }
 
     /// Wraps a screen in a navigation bar and presents it as a sheet.
