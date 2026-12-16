@@ -305,9 +305,11 @@ private struct InterfaceSheetPresenter: UIViewControllerRepresentable {
             host.isModalInPresentation = configuration.preventsInteractiveDismissal
             sheet.delegate = self
             sheet.prefersGrabberVisible = false
-            if sheet.detents.map(\.identifier) != configuration.ordered.map(\.identifier)
+            let current = host.sheetBehavior.borrowedFullHeight ? sheet.detents.dropLast() : sheet.detents[...]
+            if current.map(\.identifier) != configuration.ordered.map(\.identifier)
                 || lastConfiguredDetents != configuration.detents {
                 lastConfiguredDetents = configuration.detents
+                host.sheetBehavior.borrowedFullHeight = false
                 sheet.detents = configuration.ordered.map(\.native)
                 sheet.invalidateDetents()
             }
@@ -324,11 +326,21 @@ private struct InterfaceSheetPresenter: UIViewControllerRepresentable {
             } else {
                 lastRequestedDetent = nil
             }
-            if let through = configuration.backgroundInteractionThrough {
-                sheet.largestUndimmedDetentIdentifier = through.identifier
+            if host.sheetBehavior.shield == nil {
+                // Read once as the sheet is presented, then never dimmed.
+                sheet.largestUndimmedDetentIdentifier = configuration.backgroundInteractionThrough?.identifier
+            } else {
+                sheet.neverDim(inCompactHeight: host.presentingViewController?.traitCollection.verticalSizeClass == .compact)
+                shieldWhatIsBehind(sheet, of: host)
             }
             sheet.prefersScrollingExpandsWhenScrolledToEdge = configuration.expandsWhenScrolledToEdge
             host.presentingViewController?.enclosingInterfaceSheet?.sheetBehavior.coveringSheetDidMove(sheet)
+        }
+
+        /// What is behind a sheet is in use only while the sheet is as short as its configuration asks.
+        private func shieldWhatIsBehind(_ sheet: UISheetPresentationController, of host: InterfaceHostingController) {
+            let through = request?.configuration.backgroundInteractionThrough
+            host.sheetBehavior.shield?.isActive = through == nil || through == .medium && sheet.restsAtLarge
         }
 
         private func waitForTransition(of presenter: UIViewController) {
@@ -391,6 +403,7 @@ private struct InterfaceSheetPresenter: UIViewControllerRepresentable {
             else { return }
             lastRequestedDetent = detent
             configuration.selection?.wrappedValue = detent
+            if let host { shieldWhatIsBehind(sheet, of: host) }
             host?.presentingViewController?.enclosingInterfaceSheet?.sheetBehavior.coveringSheetDidMove(sheet)
         }
     }

@@ -13,6 +13,10 @@ public final class SheetBehavior: NSObject {
     /// Whether closing the sheet plays a light tap, as every sheet opened with
     /// `presentInterfaceSheet` does.
     var tapsWhenClosing = false
+    /// Over the screen or sheet this sheet was opened from.
+    var shield: SheetShield?
+    /// Whether a sheet of half height was given full height while the iPhone is on its side.
+    var borrowedFullHeight = false
     private var tappedForClosing = false
 
     private let travelObserver = PresentationTravelObserver(surface: .sheet)
@@ -202,7 +206,10 @@ public extension UIViewController {
         return nil
     }
 
-    /// Presents a page-sized sheet. `configure` can change detents and dimming.
+    /// Presents a page-sized sheet. `configure` can change detents. What is
+    /// behind the sheet is not dimmed, which keeps the sheet's glass clear, and
+    /// cannot be used until it closes, unless `configure` sets
+    /// `largestUndimmedDetentIdentifier`.
     ///
     /// Opened from another kit sheet, it leaves that sheet at its size and
     /// stands as `LaunchViewController.sheetPlacement` says for the window:
@@ -238,6 +245,8 @@ public extension UIViewController {
             presentation.prefersPageSizing = true
             presentation.detents = [.large()]
             presentation.prefersGrabberVisible = false
+            // On its side, an iPhone would otherwise fill the screen with the sheet and dim what is behind it.
+            presentation.prefersEdgeAttachedInCompactHeight = true
             if let below = enclosingInterfaceSheet?.sheetPresentationController {
                 if let launch = presentingLaunch {
                     launch.stand(presentation, over: below)
@@ -246,12 +255,23 @@ public extension UIViewController {
                     presentation.stand(over: below, as: SheetPlacement.standard.style(in: window), in: window)
                 }
             }
+            presentation.largestUndimmedDetentIdentifier = nil
             configure(presentation)
         }
         let presenter = enclosingInterfaceSheet
+        if let presentation = sheet.sheetPresentationController {
+            // Dimming would show through the sheet's glass; see `SheetShield`.
+            let through = presentation.largestUndimmedDetentIdentifier
+            presentation.neverDim(inCompactHeight: traitCollection.verticalSizeClass == .compact)
+            let shield = SheetShield(over: (presenter ?? self).view, below: sheet)
+            shield.hidesScreenInCompactHeight = presenter == nil
+            shield.isActive = through == nil || through != .large && presentation.restsAtLarge
+            sheet.sheetBehavior.shield = shield
+        }
         presenter?.sheetBehavior.setCovered(true, by: sheet.sheetPresentationController)
         sheet.sheetBehavior.tapsWhenClosing = true
-        sheet.sheetBehavior.onDismissed = { [weak presenter] in
+        sheet.sheetBehavior.onDismissed = { [weak presenter, weak shield = sheet.sheetBehavior.shield] in
+            shield?.remove()
             presenter?.sheetBehavior.setCovered(false)
             onDismiss?()
         }
@@ -291,7 +311,23 @@ extension UISheetPresentationController {
     /// Whether the sheet rests short of the top without dimming what is
     /// beneath it, so that what is beneath can still be used.
     var leavesSheetBelowInUse: Bool {
-        guard largestUndimmedDetentIdentifier != nil else { return false }
-        return (selectedDetentIdentifier ?? detents.first?.identifier) != .large
+        guard let sheet = presentedViewController as? InterfaceSheet, let shield = sheet.sheetBehavior.shield else { return false }
+        return !shield.isActive && !restsAtLarge
     }
+
+    /// Leaves what is behind the sheet undimmed at every height it can rest at.
+    /// A height the sheet does not have counts as none, and dims.
+    func neverDim(inCompactHeight compact: Bool) {
+        // On its side, an iPhone has no half height: the sheet stands at full height there, so it must have one.
+        if compact, detents.last?.identifier == .medium {
+            detents.append(.large())
+            (presentedViewController as? InterfaceSheet)?.sheetBehavior.borrowedFullHeight = true
+        } else if !compact, let behavior = (presentedViewController as? InterfaceSheet)?.sheetBehavior, behavior.borrowedFullHeight {
+            behavior.borrowedFullHeight = false
+            if detents.count > 1, detents.last?.identifier == .large { detents.removeLast() }
+        }
+        largestUndimmedDetentIdentifier = detents.last?.identifier ?? .large
+    }
+
+    var restsAtLarge: Bool { (selectedDetentIdentifier ?? detents.first?.identifier) == .large }
 }

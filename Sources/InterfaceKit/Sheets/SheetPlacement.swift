@@ -108,7 +108,7 @@ extension UISheetPresentationController {
         case .withStart:
             if #available(iOS 27.0, *) { preferredPlacement = below.preferredPlacement }
             prefersPageSizing = below.prefersPageSizing
-            prefersEdgeAttachedInCompactHeight = below.prefersEdgeAttachedInCompactHeight
+            prefersEdgeAttachedInCompactHeight = true
             widthFollowsPreferredContentSizeWhenEdgeAttached = below.widthFollowsPreferredContentSizeWhenEdgeAttached
             presentedViewController.preferredContentSize = below.widthFollowsPreferredContentSizeWhenEdgeAttached
                 ? below.presentedViewController.preferredContentSize
@@ -126,10 +126,10 @@ extension UISheetPresentationController {
         case .page, .form:
             if #available(iOS 27.0, *) { preferredPlacement = .automatic }
             prefersPageSizing = style == .page
-            prefersEdgeAttachedInCompactHeight = false
+            prefersEdgeAttachedInCompactHeight = true
             widthFollowsPreferredContentSizeWhenEdgeAttached = false
             presentedViewController.preferredContentSize = .zero
-            largestUndimmedDetentIdentifier = nil
+            largestUndimmedDetentIdentifier = .large
         }
     }
 }

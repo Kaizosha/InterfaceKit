@@ -20,7 +20,7 @@ In Xcode choose **File › Add Package Dependencies** and enter:
 https://github.com/Kaizosha/InterfaceKit
 ```
 
-Choose version **3.4.0** or later and add the **InterfaceKit** product to your app target.
+Choose version **3.4.1** or later and add the **InterfaceKit** product to your app target.
 
 The repository is private and for Kaizōsha's own apps. Xcode needs a GitHub account with access to the Kaizosha organization (Settings, Accounts) to fetch it.
 
@@ -65,7 +65,7 @@ Sheets opened above Start follow `launch.sheetPlacement`, one style for each kin
 | Window | Standard | Looks like |
 |---|---|---|
 | `compact`: an iPhone or a folded iPhone Duo, upright | `.withStart` | Rises from the bottom where Start does, leaving Start its size |
-| `regular`: an iPad or an unfolded iPhone Duo, upright | `.page` | A centered page that dims what is behind it |
+| `regular`: an iPad or an unfolded iPhone Duo, upright | `.page` | A centered page |
 | `beside`: any of them on its side | `.page` | A centered page; on an iPhone it fills the window |
 | `folded`: an iPhone Duo partly folded (iOS 27.1) | `.trailing` | At the right with Start, full height, clear of the fold |
 

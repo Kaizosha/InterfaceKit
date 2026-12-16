@@ -97,6 +97,15 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "3.4.1", sections: [
+                .init(title: "Sheets", features: [
+                    .init(
+                        id: "clearGlass",
+                        title: "Clear glass in every sheet",
+                        detail: "Rows and buttons no longer turn gray in a sheet opened from a plain screen."
+                    ),
+                ]),
+            ]),
             .init(version: "3.4.0", sections: [
                 .init(title: "Sheets", features: [
                     .init(

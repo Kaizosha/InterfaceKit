@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.4.1
+
+- Fixed flat, gray glass in every sheet opened from a plain screen. 3.3.0 had brought back the system's dimming behind sheets, and the dimming shows through a sheet's glass. What is behind a sheet is undimmed again, takes no touches, is skipped by VoiceOver, and closes the sheet when tapped, as in 3.2.2.
+- The same now holds for sheets 3.2.2 had missed: on an iPhone on its side, above another sheet on an iPad, and a sheet pulled up to full height after leaving what is behind it in use. On its side, an iPhone's sheet now reaches the screen's edges as a sheet instead of filling the screen.
+
 ## 3.4.0
 
 - `presentInterfaceNameSheet(_:)` asks for a name from UIKit, such as from a row in Preferences, in the same half-height sheet as `interfaceNameSheet(isPresented:_:)`.

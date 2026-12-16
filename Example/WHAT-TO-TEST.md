@@ -1,8 +1,8 @@
 # What to Test
 
-InterfaceKit 3.4.0: a row can ask for a name in a half-height sheet.
+InterfaceKit 3.4.1: glass stays clear in every sheet.
 
-- Components, then Rows and Controls: Asks for a Name should open a half-height sheet with the keyboard up. Type a name and confirm; the row should show it. Closing without confirming should change nothing.
-- Asks First, above it, should still open a half-height sheet with Turn On and Cancel.
-- Everything else should be as before: the opening, Start, each sheet from Components, Preferences and Credits.
-- Preferences, then App Version: 3.4.0 should be at the top, with Names from Preferences.
+- Open any sheet from a plain screen, in light and in dark: its rows and buttons should be clear glass, never flat gray, and what is behind it should not go gray.
+- Tap beside or above the sheet: it should close. What is behind it should not react to the tap.
+- Everything else should be as before.
+- Preferences, then App Version: 3.4.1 should be at the top, with Clear glass in every sheet.

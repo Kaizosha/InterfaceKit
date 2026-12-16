@@ -69,6 +69,7 @@ The Kaizōsha mark sits beneath the last section (`showsLogo`, on by default) an
 ## Always
 
 - UIKit, iOS 26, Swift 6. System glass only (`UIGlassEffect`, `GlassPanel`); no custom blur, gradient or shadow behind rows.
+- Never dim what is behind a sheet, and never loosen a test that measures its glass. Dimming shows through the sheet's glass and turns every row and button flat gray; `SheetShield` does the rest of dimming's work. This came back once, in 3.3.0.
 - Colors are `.label`, `.secondaryLabel` and the system backgrounds. No brand tint: the kit sets the window tint to `.label`.
 - Fonts come from `InterfaceFont.scaled(_:)` so Dynamic Type works. Spacing comes from `InterfaceLayout`.
 - Every control gets an `accessibilityIdentifier` in the form `screen.element`, like `preferences.haptics`.
