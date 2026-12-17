@@ -39,7 +39,7 @@ Use the kit's screens and rows. Do not rebuild them, restyle them, or write a Sw
 | Asking for a rating | `ReviewRequester`, scheduled from Start; a `PreferencesRow.rate` row under Get Help | Call `requestReview` at launch or after a tap |
 | Text under a row | `SupportingTextView` | A label inside the glass |
 | The Kaizōsha logo | `KaizoshaLogoView` (interactive) or `KaizoshaMarkView` (still) | An image of the logo |
-| An app's own emblem with the logo's feel | `KaizoshaLogoView(size:label:identifier:artwork:)`, with `KaizoshaMarkArtwork` to badge it | A shader or gesture of your own |
+| An app's own emblem with the logo's feel | `KaizoshaLogoView(size:label:identifier:artwork:)`, with `KaizoshaMarkArtwork` to badge it (`pillars: .glass` for the mark as it stands above Start) | A shader or gesture of your own |
 
 ## Preferences: section order
 

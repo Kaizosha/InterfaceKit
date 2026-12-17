@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.1.0
+
+- `KaizoshaMarkArtwork(height:pillars:)` can draw the mark in system glass, as it stands above Start, so an app's emblem carries the same mark as everywhere else: `pillars: .glass`. `.solid`, still the default, is the filled mark for a small badge. With Reduce Transparency the glass mark's pillars are filled, as the mark above Start's are.
+
 ## 4.0.0
 
 - **Breaking:** `InterfaceActionSheet.action` is a `LocalizedStringResource`, no longer a `LocalizedStringKey`. A string literal still works; a `LocalizedStringKey` you built must become a `LocalizedStringResource`.

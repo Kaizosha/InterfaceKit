@@ -49,7 +49,7 @@ final class LogoViewController: SettingsPageViewController {
         emblem.heightAnchor.constraint(equalToConstant: ExampleEmblem.side + 64).isActive = true
         contentStack.addArrangedSubview(SettingsSectionView(title: "An App's Emblem", rows: [
             emblem,
-            SupportingTextView("KaizoshaLogoView can draw an app's own emblem with the mark's glass, light and pull. KaizoshaMarkArtwork badges it."),
+            SupportingTextView("KaizoshaLogoView can draw an app's own emblem with the mark's glass, light and pull. KaizoshaMarkArtwork badges it: solid when small, as here, or in the mark's own glass when there is room."),
         ]))
     }
 

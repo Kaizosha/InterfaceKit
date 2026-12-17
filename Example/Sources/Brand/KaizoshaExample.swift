@@ -97,6 +97,15 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "4.1.0", sections: [
+                .init(title: "Logo", features: [
+                    .init(
+                        id: "glassMark",
+                        title: "The same mark on an emblem",
+                        detail: "An app’s emblem can carry the Kaizōsha mark in glass, as it stands above Start."
+                    ),
+                ]),
+            ]),
             .init(version: "4.0.0", sections: [
                 .init(title: "Controls", features: [
                     .init(

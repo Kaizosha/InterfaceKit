@@ -46,17 +46,29 @@ public struct KaizoshaMark: View {
 }
 
 /// The Kaizōsha mark drawn in SwiftUI alone, for artwork a shader is applied
-/// to, such as the small mark on an app's emblem. Its pillars are solid, since
-/// glass this small is too pale to read. Anywhere else use `KaizoshaMark`,
+/// to, such as the mark on an app's emblem. Anywhere else use `KaizoshaMark`,
 /// which brings its own light.
 public struct KaizoshaMarkArtwork: View {
-    private let height: CGFloat
+    /// What the mark's pillars are made of.
+    public enum Pillars: Sendable {
+        /// System glass, as in the mark above Start: the same mark, for an emblem with room for it.
+        case glass
+        /// Filled, for a small badge: glass that small is too pale to read.
+        case solid
+    }
 
-    public init(height: CGFloat) { self.height = height }
+    private let height: CGFloat
+    private let pillars: Pillars
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    public init(height: CGFloat, pillars: Pillars = .solid) {
+        self.height = height
+        self.pillars = pillars
+    }
 
     public var body: some View {
         let scale = height / KaizoshaLogoArtworkLayout.artworkHeight
-        KaizoshaLogoArtwork(reduceTransparency: false, isSolid: true)
+        KaizoshaLogoArtwork(reduceTransparency: reduceTransparency, isSolid: pillars == .solid)
             .scaleEffect(scale)
             .frame(width: KaizoshaLogoArtworkLayout.artworkWidth * scale, height: height)
             .accessibilityHidden(true)
