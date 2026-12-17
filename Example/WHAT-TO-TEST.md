@@ -1,7 +1,8 @@
 # What to Test
 
-InterfaceKit 4.1.0: an app's emblem can carry the Kaizōsha mark in glass, the same mark as above Start.
+InterfaceKit 4.2.0: segmented choices are the system's again, as in Safari, and Appearance reads Light, System, Dark.
 
-- Kaizōsha Logo: below the still mark, an app's emblem should have the logo's glass and light, with a small, solid mark at its corner. Drag it: it should stretch and spring back. The words under it should say the mark can also be drawn in glass.
-- Preferences, then App Version: 4.1.0 should be at the top, with "The same mark on an emblem". 4.0.0 should follow it.
-- Everything from 4.0.0 should be as it was: segmented choices as wide as their words, action sheets with an icon and words, the microphone in How to Use's search, and rows that keep their title whole.
+- Elements: the Length picker's three choices should be the same width, as wide as "Extra Large" with room on both sides of it. The segmented row above it should share its row's width equally.
+- Preferences: Appearance should read Light, System, Dark, three equal segments with System chosen on a fresh install. Choosing one should still change the appearance, and the Settings app's Appearance list should be in the same order.
+- Preferences, then App Version: 4.2.0 should be at the top, with "Segments as Safari has them". 4.1.0 should follow it.
+- Everything from 4.1.0 should be as it was: the Kaizōsha Logo page's emblem with the glass mark, action sheets with an icon and words, the microphone in How to Use's search, and rows that keep their title whole.

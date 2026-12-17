@@ -82,7 +82,7 @@ final class ElementsViewController: SettingsPageViewController {
             segmentedRow,
             SupportingTextView("A segmented row offers a few short choices. Preferences uses it for appearance."),
             picker.view,
-            SupportingTextView("InterfaceSegmentedPicker is the same in SwiftUI. Each choice is as wide as its words, with the same room on both sides."),
+            SupportingTextView("InterfaceSegmentedPicker is the same in SwiftUI: the system's control, every choice as wide as the longest, with room on both sides of its words."),
             DisclosureRowView(
                 title: "What is Kaizōsha?",
                 detail: "A software company. \(KaizoshaBrand.tagline)",
@@ -176,15 +176,14 @@ final class ElementsViewController: SettingsPageViewController {
     }
 }
 
-/// Choices of different lengths, to show the room around each.
+/// Choices of different lengths, to show the room around the longest.
 private struct LengthPicker: View {
     @State private var length = 1
 
     var body: some View {
         InterfaceSegmentedPicker(
             "Length", identifier: "elements.picker", selection: $length,
-            choices: [.init("S", value: 0), .init("Medium", value: 1), .init("Extra Large", value: 2)],
-            fillsWidth: true
+            choices: [.init("S", value: 0), .init("Medium", value: 1), .init("Extra Large", value: 2)]
         )
     }
 }

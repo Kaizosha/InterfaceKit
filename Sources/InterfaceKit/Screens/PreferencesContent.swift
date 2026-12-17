@@ -46,7 +46,8 @@ public struct PreferencesSection {
 }
 
 public extension PreferencesSection {
-    /// The Appearance section: System, Light and Dark, in the kit's own words.
+    /// The Appearance section: Light, System and Dark, in the kit's own words, with System chosen until a person
+    /// chooses otherwise.
     /// - Parameter footer: A line beneath the control, naming your app.
     static func appearance(footer: String? = nil) -> PreferencesSection {
         PreferencesSection(title: Strings.localized("Appearance"), footer: footer, rows: [.appearance()])
@@ -91,7 +92,7 @@ public indirect enum PreferencesRow {
     )
     /// Supporting copy beneath the row above it.
     case note(String)
-    /// The System, Light and Dark control. It saves and applies the choice.
+    /// The Light, System and Dark control. It saves and applies the choice.
     case appearance(identifier: String = "preferences.appearance")
     /// A switch. `isOn` is read whenever Preferences refreshes, and so is
     /// `isEnabled`: a switch that cannot be used now is dimmed and still.

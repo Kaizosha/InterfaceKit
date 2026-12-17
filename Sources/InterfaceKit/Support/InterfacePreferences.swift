@@ -59,9 +59,10 @@ public enum InterfacePreferences {
     }
 }
 
-/// The appearance a person chose for the app.
+/// The appearance a person chose for the app. The cases are in the order they are offered: Light and Dark either side
+/// of System, which is the default.
 public enum AppearancePreference: String, CaseIterable, Identifiable, Sendable {
-    case system, light, dark
+    case light, system, dark
 
     static let key = "org.kaizosha.interfacekit.appearance.v1"
 

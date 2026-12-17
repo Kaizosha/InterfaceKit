@@ -71,7 +71,7 @@ enum KaizoshaExample {
                 .init(
                     id: "appearance",
                     question: "How do I keep the app light or dark?",
-                    answer: "Open Preferences and choose System, Light or Dark under Appearance. The choice applies at once, including to sheets that are already open."
+                    answer: "Open Preferences and choose Light, System or Dark under Appearance. The choice applies at once, including to sheets that are already open."
                 ),
             ]),
             .init(title: "Kaizōsha", topics: [
@@ -97,6 +97,22 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "4.2.0", sections: [
+                .init(title: "Controls", features: [
+                    .init(
+                        id: "systemSegments",
+                        title: "Segments as Safari has them",
+                        detail: "Segmented choices are the system’s again: every choice as wide as the longest, with room on both sides of its words."
+                    ),
+                ]),
+                .init(title: "Preferences", features: [
+                    .init(
+                        id: "appearanceOrder",
+                        title: "Light, System, Dark",
+                        detail: "Appearance puts System, the default, between Light and Dark."
+                    ),
+                ]),
+            ]),
             .init(version: "4.1.0", sections: [
                 .init(title: "Logo", features: [
                     .init(

@@ -23,14 +23,14 @@
 			<string>system</string>
 			<key>Titles</key>
 			<array>
-				<string>System</string>
 				<string>Light</string>
+				<string>System</string>
 				<string>Dark</string>
 			</array>
 			<key>Values</key>
 			<array>
-				<string>system</string>
 				<string>light</string>
+				<string>system</string>
 				<string>dark</string>
 			</array>
 		</dict>

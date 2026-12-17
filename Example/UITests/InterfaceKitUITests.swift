@@ -337,7 +337,7 @@ final class InterfaceKitUITests: XCTestCase {
         element("help.close").tap()
 
         tapWhenReady("catalog.version")
-        XCTAssertTrue(element("version.feature.glassMark").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("version.feature.systemSegments").waitForExistence(timeout: 5))
         XCTAssertTrue(element("version.build").exists)
         attachScreenshot("App Version")
         element("version.close").tap()
@@ -355,6 +355,7 @@ final class InterfaceKitUITests: XCTestCase {
 
         let appearance = app.segmentedControls["preferences.appearance"]
         XCTAssertTrue(appearance.exists)
+        XCTAssertEqual(appearance.buttons.allElementsBoundByIndex.map(\.label), ["Light", "System", "Dark"])
         appearance.buttons["Dark"].tap()
         XCTAssertTrue(appearance.buttons["Dark"].isSelected)
         appearance.buttons["System"].tap()
@@ -450,12 +451,16 @@ final class InterfaceKitUITests: XCTestCase {
         tapWhenReady("elements.name.save")
         XCTAssertTrue(element("elements.name.field").waitForNonExistence(timeout: 5))
         XCTAssertEqual(element("elements.name").label, "Asks for a Name, Alex")
-        // Segments are drawn as wide as their words; XCUITest still reports equal frames, so only the choice is checked.
+        // The system's segments: each as wide as the longest, and the chosen one reports itself as selected.
         let picker = element("elements.picker")
-        XCTAssertEqual(picker.value as? String, "Medium")
         if !picker.isHittable { app.swipeUp() }
-        picker.buttons["Extra Large"].tap()
-        XCTAssertEqual(picker.value as? String, "Extra Large")
+        let short = picker.buttons["S"], medium = picker.buttons["Medium"], long = picker.buttons["Extra Large"]
+        XCTAssertTrue(medium.waitForExistence(timeout: 5))
+        XCTAssertTrue(medium.isSelected)
+        XCTAssertEqual(short.frame.width, long.frame.width, accuracy: 1)
+        long.tap()
+        XCTAssertTrue(long.wait(for: \.isSelected, toEqual: true, timeout: 3))
+        XCTAssertFalse(medium.isSelected)
         attachScreenshot("Rows and Controls")
     }
 

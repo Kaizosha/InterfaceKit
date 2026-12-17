@@ -24,7 +24,7 @@ Use the kit's screens and rows. Do not rebuild them, restyle them, or write a Sw
 | A web page | `presentWebPage(_:)` | Open Safari, unless the row is marked `.externalApplication` |
 | A tappable row | `GlassRowButton` with the right `RowDestination` | A plain `UIButton` or a custom cell |
 | On/off | `GlassSwitchRow` | A bare `UISwitch` |
-| Two to four short choices | `GlassSegmentedRow`; `InterfaceSegmentedPicker` in SwiftUI, `EvenSegmentedControl` on its own | A menu or a list of checkmarks; a segmented `Picker` or bare `UISegmentedControl`, which make every choice as wide as the widest |
+| Two to four short choices | `GlassSegmentedRow`; `InterfaceSegmentedPicker` in SwiftUI (`.controlSize(.large)` above a large button). Both are the system's control, every choice as wide as the longest with room around its words, as in Safari. `EvenSegmentedControl` only where words differ so much in length that equal segments cramp one | A menu or a list of checkmarks; a bare segmented `Picker`, which sits tight against its longest word |
 | A few lines of typed text | `GlassTextEntryRow` | A bare `UITextView` or a text field in a row |
 | A fact with no action | `GlassValueRow`, or `PreferencesRow.value` | A disabled button |
 | One choice from a list | `SelectionPageViewController` with `SelectionOption`s (`GlassSelectionRow` on a page of your own); `PreferencesRow.menu` for a short menu | A picker wheel or a table of checkmarks |
@@ -47,7 +47,7 @@ Keep this order. Leave out a section the app has no use for, but do not reorder 
 
 1. **The app's main status**, if it has one: a single `.status` row.
 2. **Make It Yours**: the app's own personalization pages and switches.
-3. **Appearance**: `PreferencesSection.appearance(footer:)`. Always the segmented System, Light, Dark control.
+3. **Appearance**: `PreferencesSection.appearance(footer:)`. Always the segmented Light, System, Dark control, with System the default. An app's Settings.bundle lists them in the same order.
 4. **System**: `PreferencesSection.system()`. The kit fills it: Haptics on iPhone only, then System Settings last. Put a row here only if it is about the device or the Settings app. Never add Haptics yourself and never check the device idiom yourself.
 5. **Get Help**: How to Use first, then rating or support links.
 6. **About**: App Version first, then Terms of Service, then Privacy Policy.

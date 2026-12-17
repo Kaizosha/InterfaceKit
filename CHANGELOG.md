@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.2.0
+
+- Segmented choices are the system's again, as in Safari: every choice as wide as the longest. `InterfaceSegmentedPicker` is SwiftUI's segmented `Picker`, and `GlassSegmentedRow` a plain `UISegmentedControl`. When it takes only the width it needs, `InterfaceSegmentedPicker` leaves room on both sides of the longest word, so no word sits tight against its edges.
+- `InterfaceSegmentedPicker` follows `controlSize`: `.controlSize(.large)` is the taller control for above a large button. Its `height:` and `font:` are deprecated and no longer drawn.
+- `EvenSegmentedControl`, with each choice as wide as its words, is still there for choices whose words differ greatly in length.
+- Appearance offers Light, System and Dark in that order, with System in the middle as the default it already was. `AppearancePreference.allCases` follows the same order. List them the same way in your Settings.bundle's `Titles` and `Values`.
+- In a UI test, read an `InterfaceSegmentedPicker`'s choice from its segments (`picker.buttons["Monthly"].isSelected`): the control itself no longer reports a value.
+
 ## 4.1.0
 
 - `KaizoshaMarkArtwork(height:pillars:)` can draw the mark in system glass, as it stands above Start, so an app's emblem carries the same mark as everywhere else: `pillars: .glass`. `.solid`, still the default, is the filled mark for a small badge. With Reduce Transparency the glass mark's pillars are filled, as the mark above Start's are.
