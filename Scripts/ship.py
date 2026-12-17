@@ -243,6 +243,30 @@ def upload(app):
     print(f"Uploaded {app.scheme} {app.version} ({app.build})")
 
 
+def add_to_groups(build, groups, minutes=20):
+    """Adds a build to TestFlight groups. For some minutes after a build is VALID, App Store Connect
+    can answer 404 for it from the build's side, the group's side or both, so it asks from each in
+    turn until one takes it."""
+    deadline = time.time() + minutes * 60
+    while True:
+        answer = asc.call("POST", f"/v1/builds/{build}/relationships/betaGroups",
+                          {"data": [{"type": "betaGroups", "id": group["id"]} for group in groups]})
+        errors = answer.get("errors") or []
+        if not errors:
+            return
+        if {e.get("status") for e in errors} == {"404"}:
+            answers = [asc.call("POST", f"/v1/betaGroups/{group['id']}/relationships/builds",
+                                {"data": [{"type": "builds", "id": build}]}) for group in groups]
+            if not any("errors" in a for a in answers):
+                return
+            errors = [e for a in answers for e in a.get("errors", [])]
+        detail = "; ".join(f"{e.get('status')} {e.get('detail', '')}".strip() for e in errors)
+        if {e.get("status") for e in errors} != {"404"} or time.time() > deadline:
+            sys.exit(f"Adding the build to its TestFlight groups: {detail}")
+        print("TestFlight does not know the build yet; asking again in 30 seconds.", flush=True)
+        time.sleep(30)
+
+
 def testflight(app, minutes=45):
     deadline = time.time() + minutes * 60
     while True:
@@ -275,10 +299,8 @@ def testflight(app, minutes=45):
     chosen = [g for g in groups if (g["attributes"]["name"] in names if names else g["attributes"]["isInternalGroup"])]
     if names and len(chosen) != len(names):
         sys.exit(f"TestFlight groups not found: {set(names) - {g['attributes']['name'] for g in chosen}}")
-    # From the build's side: for some minutes after a build is VALID, the group's side answers 404 for it.
     if chosen:
-        asc.data("POST", f"/v1/builds/{build}/relationships/betaGroups",
-                 {"data": [{"type": "betaGroups", "id": group["id"]} for group in chosen]})
+        add_to_groups(build, chosen)
     for group in chosen:
         print(f"Added to {group['attributes']['name']}")
 
