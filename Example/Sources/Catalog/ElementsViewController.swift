@@ -17,6 +17,13 @@ final class ElementsViewController: SettingsPageViewController {
         return row
     }()
 
+    private lazy var picker: UIHostingController<LengthPicker> = {
+        let host = UIHostingController(rootView: LengthPicker())
+        host.sizingOptions = .intrinsicContentSize
+        host.view.backgroundColor = .clear
+        return host
+    }()
+
     private lazy var counterRow: GlassRowButton = GlassRowButton(
         title: "Tap Me", value: "0", destination: .pushedPage, identifier: "elements.counter"
     ) { [weak self] in
@@ -67,12 +74,15 @@ final class ElementsViewController: SettingsPageViewController {
             ]
         ))
 
+        addChild(picker)
         contentStack.addArrangedSubview(SettingsSectionView(title: "Choices", rows: [
             menuRow,
             SupportingTextView("A menu row keeps its glass still and opens its choices beside the symbol."),
             GlassSwitchRow(title: "A Switch", identifier: "elements.switch") { _ in },
             segmentedRow,
             SupportingTextView("A segmented row offers a few short choices. Preferences uses it for appearance."),
+            picker.view,
+            SupportingTextView("InterfaceSegmentedPicker is the same in SwiftUI. Each choice is as wide as its words, with the same room on both sides."),
             DisclosureRowView(
                 title: "What is Kaizōsha?",
                 detail: "A software company. \(KaizoshaBrand.tagline)",
@@ -81,6 +91,8 @@ final class ElementsViewController: SettingsPageViewController {
                 detailIdentifier: "elements.disclosure.detail"
             ),
         ]))
+
+        picker.didMove(toParent: self)
 
         let entry = GlassTextEntryRow(
             title: "Notes", placeholder: "e.g., Anything you want to remember.", maximumLength: 120, identifier: "elements.entry"
@@ -161,5 +173,18 @@ final class ElementsViewController: SettingsPageViewController {
                 self?.refreshMenu()
             }
         })
+    }
+}
+
+/// Choices of different lengths, to show the room around each.
+private struct LengthPicker: View {
+    @State private var length = 1
+
+    var body: some View {
+        InterfaceSegmentedPicker(
+            "Length", identifier: "elements.picker", selection: $length,
+            choices: [.init("S", value: 0), .init("Medium", value: 1), .init("Extra Large", value: 2)],
+            fillsWidth: true
+        )
     }
 }

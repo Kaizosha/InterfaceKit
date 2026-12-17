@@ -97,6 +97,34 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "4.0.0", sections: [
+                .init(title: "Controls", features: [
+                    .init(
+                        id: "evenSegments",
+                        title: "Room around every choice",
+                        detail: "Segmented choices are as wide as their words, with the same room on both sides of each."
+                    ),
+                    .init(
+                        id: "segmentActions",
+                        title: "Action sheets like Start",
+                        detail: "An action sheet’s buttons have a symbol and words, side by side when they fit."
+                    ),
+                ]),
+                .init(title: "Search", features: [
+                    .init(
+                        id: "searchMicrophone",
+                        title: "A microphone in search",
+                        detail: "Search fields can listen for the words. In this example it types a sample instead."
+                    ),
+                ]),
+                .init(title: "Logo", features: [
+                    .init(
+                        id: "appEmblem",
+                        title: "An emblem of your own",
+                        detail: "An app’s emblem can have the logo’s glass, light and pull."
+                    ),
+                ]),
+            ]),
             .init(version: "3.4.2", sections: [
                 .init(title: "Sheets", features: [
                     .init(

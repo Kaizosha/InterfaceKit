@@ -1,3 +1,4 @@
+import SwiftUI
 import UIKit
 
 /// The Kaizōsha mark you can play with. It stays centered in layout, follows
@@ -13,7 +14,8 @@ public final class KaizoshaLogoView: UIView, UIGestureRecognizerDelegate {
     }
 
     /// The mark itself, for accessibility identifiers and for Credits.
-    public let mark = KaizoshaMarkView()
+    public let mark: KaizoshaMarkView
+    private let opticalOffset: CGFloat
 
     /// The height the view asks for: the mark with room to be pulled about.
     public static let preferredHeight: CGFloat = 236
@@ -24,12 +26,37 @@ public final class KaizoshaLogoView: UIView, UIGestureRecognizerDelegate {
     private var dragVelocity = CGSize.zero
     private var animation: FrameAnimation?
 
-    public override init(frame: CGRect) {
+    public override convenience init(frame: CGRect) {
+        self.init(
+            frame: frame, mark: KaizoshaMarkView(), label: "Kaizōsha", identifier: "kaizosha.logo",
+            opticalOffset: KaizoshaLogoArtworkLayout.opticalCenterOffsetY
+        )
+    }
+
+    /// An app's own emblem in the mark's place, with the same material, light, pull and feel.
+    ///
+    /// - Parameters:
+    ///   - size: The size the artwork is drawn at.
+    ///   - label: What VoiceOver calls it.
+    ///   - artwork: The emblem, in SwiftUI views only: a layer shader cannot draw a UIKit view.
+    public convenience init<Artwork: View>(
+        size: CGSize, label: String, identifier: String, @ViewBuilder artwork: () -> Artwork
+    ) {
+        self.init(
+            frame: CGRect(origin: .zero, size: size),
+            mark: KaizoshaMarkView(size: size, artwork: AnyView(artwork())),
+            label: label, identifier: identifier, opticalOffset: 0
+        )
+    }
+
+    private init(frame: CGRect, mark: KaizoshaMarkView, label: String, identifier: String, opticalOffset: CGFloat) {
+        self.mark = mark
+        self.opticalOffset = opticalOffset
         super.init(frame: frame)
         mark.isAccessibilityElement = true
-        mark.accessibilityLabel = "Kaizōsha"
+        mark.accessibilityLabel = label
         mark.accessibilityTraits = .image
-        mark.accessibilityIdentifier = "kaizosha.logo"
+        mark.accessibilityIdentifier = identifier
         addSubview(mark)
         let height = heightAnchor.constraint(equalToConstant: Self.preferredHeight)
         height.priority = .defaultHigh
@@ -116,10 +143,10 @@ public final class KaizoshaLogoView: UIView, UIGestureRecognizerDelegate {
         material.reduceTransparency = environment.reduceTransparency
         mark.material = material
 
-        mark.bounds = CGRect(origin: .zero, size: KaizoshaMarkView.artworkSize)
+        mark.bounds = CGRect(origin: .zero, size: mark.size)
         mark.center = CGPoint(
             x: bounds.midX + presentation.offset.width,
-            y: bounds.midY + KaizoshaLogoArtworkLayout.opticalCenterOffsetY + presentation.offset.height
+            y: bounds.midY + opticalOffset + presentation.offset.height
         )
         mark.pose = KaizoshaMarkView.Pose(
             scaleX: presentation.scaleX,

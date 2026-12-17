@@ -111,6 +111,9 @@ public final class SegmentActionControl: UIView, UIGestureRecognizerDelegate {
 
     public var isEnabled = true
 
+    /// Draws the symbol and its title in the system's red, for what can't be undone.
+    public var isDestructive = false { didSet { if isDestructive != oldValue { refresh() } } }
+
     public func gestureRecognizer(
         _ gestureRecognizer: UIGestureRecognizer,
         shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
@@ -154,14 +157,14 @@ public final class SegmentActionControl: UIView, UIGestureRecognizerDelegate {
         guard !symbol.isEmpty else { return }
         UIView.performWithoutAnimation {
             if let title {
-                segment.setImage(labelImage(title: title), forSegmentAt: 0)
+                segment.setImage(colored(labelImage(title: title)), forSegmentAt: 0)
             } else {
                 let size = min(26, UIFontMetrics(forTextStyle: .body).scaledValue(for: 17, compatibleWith: traitCollection))
                 let image = UIImage(
                     systemName: symbol,
                     withConfiguration: UIImage.SymbolConfiguration(pointSize: size, weight: .medium)
                 )
-                segment.setImage(image?.withRenderingMode(.alwaysTemplate), forSegmentAt: 0)
+                segment.setImage(image.map(colored), forSegmentAt: 0)
             }
             if segment.selectedSegmentIndex != 0 { segment.selectedSegmentIndex = 0 }
         }
@@ -196,6 +199,20 @@ public final class SegmentActionControl: UIView, UIGestureRecognizerDelegate {
             let height = glyph.size.height * scale
             let x = (leftToRight ? 0 : ceil(titleSize.width) + spacing) + (glyphWidth - width) / 2
             glyph.draw(in: CGRect(x: x, y: (size.height - height) / 2, width: width, height: height))
-        }.withRenderingMode(.alwaysTemplate)
+        }
+    }
+
+    private func colored(_ image: UIImage) -> UIImage {
+        isDestructive
+            ? image.withRenderingMode(.alwaysTemplate)
+                .withTintColor(.systemRed.resolvedColor(with: traitCollection), renderingMode: .alwaysOriginal)
+            : image.withRenderingMode(.alwaysTemplate)
+    }
+
+    /// How wide a symbol and its title are drawn, with room on both sides.
+    static func fittingWidth(of title: String, in traits: UITraitCollection) -> CGFloat {
+        let font = UIFont.preferredFont(forTextStyle: .subheadline, compatibleWith: traits)
+        return ceil(title.size(withAttributes: [.font: font]).width)
+            + ceil(font.pointSize * 1.2) + ceil(font.pointSize * 0.4) + EvenSegmentedControl.segmentInset * 2
     }
 }

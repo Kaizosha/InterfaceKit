@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.0.0
+
+- **Breaking:** `InterfaceActionSheet.action` is a `LocalizedStringResource`, no longer a `LocalizedStringKey`. A string literal still works; a `LocalizedStringKey` you built must become a `LocalizedStringResource`.
+- An action sheet's buttons are segmented actions, like Start's: a symbol and words. Cancel stands beside the action when both fit, and below it when they don't. `symbol` chooses the action's symbol; leave it out for a trash can on a destructive action and a checkmark otherwise.
+- Segmented choices have the same room on both sides of every choice instead of the same width, so a long word is no longer cramped beside a short one. `GlassSegmentedRow` has it; `EvenSegmentedControl` is the control on its own, and `InterfaceSegmentedPicker` the same in SwiftUI, in place of a `Picker` with the segmented style.
+- `InterfaceSegmentAction` is a single-segment action in SwiftUI. `SegmentActionControl.isDestructive` draws it in red.
+- A microphone in search. iOS shows its own only in Apple's apps, so set `SearchDictation.listen` once at launch and the kit's search fields have one: `interfaceSearch`, the kit's search pages, and `.searchable` with `interfaceSearchDictation()`. `SearchDictationButton.attach(to:)` adds it to a field of your own. The kit never opens the microphone itself.
+- `KaizoshaLogoView(size:label:identifier:artwork:)` gives an app's own emblem the mark's material, light, pull and feel. `KaizoshaMarkArtwork` is the mark drawn in SwiftUI alone, with solid pillars, to badge such an emblem.
+- A row's title keeps the width its words need, up to most of the row, so a long value no longer breaks it in the middle of a word. The value takes what is left, on two lines if it must.
+
 ## 3.4.2
 
 - Sheets stack like cards again. On an iPhone, the screen behind a sheet darkens as the sheet nears full height, and so does a sheet behind another, in step with the finger. The sheet's glass stays clear.

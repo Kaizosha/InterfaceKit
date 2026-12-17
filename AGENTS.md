@@ -24,12 +24,14 @@ Use the kit's screens and rows. Do not rebuild them, restyle them, or write a Sw
 | A web page | `presentWebPage(_:)` | Open Safari, unless the row is marked `.externalApplication` |
 | A tappable row | `GlassRowButton` with the right `RowDestination` | A plain `UIButton` or a custom cell |
 | On/off | `GlassSwitchRow` | A bare `UISwitch` |
-| Two to four short choices | `GlassSegmentedRow` | A menu or a list of checkmarks |
+| Two to four short choices | `GlassSegmentedRow`; `InterfaceSegmentedPicker` in SwiftUI, `EvenSegmentedControl` on its own | A menu or a list of checkmarks; a segmented `Picker` or bare `UISegmentedControl`, which make every choice as wide as the widest |
 | A few lines of typed text | `GlassTextEntryRow` | A bare `UITextView` or a text field in a row |
 | A fact with no action | `GlassValueRow`, or `PreferencesRow.value` | A disabled button |
 | One choice from a list | `SelectionPageViewController` with `SelectionOption`s (`GlassSelectionRow` on a page of your own); `PreferencesRow.menu` for a short menu | A picker wheel or a table of checkmarks |
 | One line of typed text, or a password | `GlassTextFieldRow` | A bare `UITextField` |
 | A page's main action | `ActionButton` | A custom filled button |
+| An action drawn like Start's, a symbol and its words | `SegmentActionControl`, or `InterfaceSegmentAction` in SwiftUI | A glass button styled to look like one |
+| A microphone in search | `SearchDictation.listen`, set once at launch; the kit's search fields then show it, and `.searchable` with `interfaceSearchDictation()` | `searchDictationBehavior`, which shows nothing outside Apple's apps; a microphone button of your own |
 | Search in Preferences | `PreferencesContent(searchPrompt:)`, with `row.keywords("…")` for extra words | A search field of your own |
 | A haptic choice of your own | `InterfaceHaptics.appKinds`, read with `InterfaceHaptics.isEnabled(_:)` | A switch and a defaults key of your own |
 | A different opening | `LaunchOpening.quotation(accessibilityLabel:)`, or `.arrows` | An animation of your own before Start |
@@ -37,6 +39,7 @@ Use the kit's screens and rows. Do not rebuild them, restyle them, or write a Sw
 | Asking for a rating | `ReviewRequester`, scheduled from Start; a `PreferencesRow.rate` row under Get Help | Call `requestReview` at launch or after a tap |
 | Text under a row | `SupportingTextView` | A label inside the glass |
 | The Kaizōsha logo | `KaizoshaLogoView` (interactive) or `KaizoshaMarkView` (still) | An image of the logo |
+| An app's own emblem with the logo's feel | `KaizoshaLogoView(size:label:identifier:artwork:)`, with `KaizoshaMarkArtwork` to badge it | A shader or gesture of your own |
 
 ## Preferences: section order
 

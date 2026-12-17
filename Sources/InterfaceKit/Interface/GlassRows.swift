@@ -94,6 +94,24 @@ public enum RowDestination: Sendable {
     }
 }
 
+/// How a row's title and value share its width. The title keeps the width its words need, up to most of the row, so a
+/// long value never breaks it in the middle of a word. The value takes what is left, on two lines if it must.
+@MainActor
+enum RowProportions {
+    static let longestTitle: CGFloat = 0.62
+
+    static func apply(title: UILabel, value: UILabel, in row: UIStackView) {
+        title.setContentCompressionResistancePriority(.defaultHigh + 1, for: .horizontal)
+        value.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+        value.numberOfLines = 2
+        value.lineBreakMode = .byTruncatingTail
+        let limit = title.widthAnchor.constraint(lessThanOrEqualTo: row.widthAnchor, multiplier: longestTitle)
+        // Gives way when there is no value, and the title has the row to itself.
+        limit.priority = .defaultHigh + 2
+        limit.isActive = true
+    }
+}
+
 /// One independently actionable glass row: a title, an optional value, and a
 /// symbol for where the row leads.
 public final class GlassRowButton: UIButton {
@@ -158,9 +176,7 @@ public final class GlassRowButton: UIButton {
 
         let secondaryValue = destination != .menu
         valueView.font = InterfaceFont.scaled(secondaryValue ? .subheadline : .body)
-        valueView.setContentCompressionResistancePriority(.required, for: .horizontal)
         valueView.setContentHuggingPriority(.required, for: .horizontal)
-        titleView.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
 
         let symbol = UIImage.SymbolConfiguration(
             font: InterfaceFont.scaled(destination == .menu ? .caption1 : .footnote, weight: .semibold)
@@ -172,6 +188,7 @@ public final class GlassRowButton: UIButton {
         accessoryView.setContentCompressionResistancePriority(.required, for: .horizontal)
 
         let content = UIStackView(arrangedSubviews: [titleView, valueView, accessoryView])
+        RowProportions.apply(title: titleView, value: valueView, in: content)
         content.spacing = 12
         content.alignment = .center
         content.isUserInteractionEnabled = false
@@ -355,10 +372,10 @@ public final class GlassValueRow: UIView {
         valueView.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(
             for: .monospacedDigitSystemFont(ofSize: 15, weight: .regular)
         )
-        valueView.setContentCompressionResistancePriority(.required, for: .horizontal)
         valueView.setContentHuggingPriority(.required, for: .horizontal)
 
         let line = UIStackView(arrangedSubviews: [titleView, valueView])
+        RowProportions.apply(title: titleView, value: valueView, in: line)
         line.spacing = 12
         line.alignment = .center
         line.translatesAutoresizingMaskIntoConstraints = false

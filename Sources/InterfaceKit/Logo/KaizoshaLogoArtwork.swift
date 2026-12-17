@@ -4,32 +4,39 @@ import SwiftUI
 /// or interaction. Each presentation supplies its own lifecycle and effects.
 struct KaizoshaLogoArtwork: View {
     let reduceTransparency: Bool
+    var isSolid = false
     var body: some View {
         let pillars = KaizoshaPillarsShape()
 
         VStack(spacing: KaizoshaLogoArtworkLayout.rowSpacing) {
-            Color.clear
-                .glassEffect(
-                    .regular.tint(Color.primary.opacity(0.08)),
-                    in: pillars
-                )
-                .overlay {
-                    pillars
-                        .stroke(
-                            Color.primary.opacity(
-                                reduceTransparency ? 0 : 0.42
-                            ),
-                            lineWidth: 0.75
+            Group {
+                if isSolid {
+                    pillars.fill(Color.primary.opacity(0.86))
+                } else {
+                    Color.clear
+                        .glassEffect(
+                            .regular.tint(Color.primary.opacity(0.08)),
+                            in: pillars
                         )
+                        .overlay {
+                            pillars
+                                .stroke(
+                                    Color.primary.opacity(
+                                        reduceTransparency ? 0 : 0.42
+                                    ),
+                                    lineWidth: 0.75
+                                )
+                        }
+                        .background {
+                            pillars
+                                .fill(
+                                    Color.primary.opacity(
+                                        reduceTransparency ? 1 : 0.38
+                                    )
+                                )
+                        }
                 }
-                .background {
-                    pillars
-                        .fill(
-                            Color.primary.opacity(
-                                reduceTransparency ? 1 : 0.38
-                            )
-                        )
-                }
+            }
                 .frame(
                     width: KaizoshaLogoArtworkLayout.columnRegionWidth,
                     height: KaizoshaLogoArtworkLayout.pillarHeight

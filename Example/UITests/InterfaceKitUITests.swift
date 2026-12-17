@@ -337,7 +337,7 @@ final class InterfaceKitUITests: XCTestCase {
         element("help.close").tap()
 
         tapWhenReady("catalog.version")
-        XCTAssertTrue(element("version.feature.stackedSheets").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("version.feature.searchMicrophone").waitForExistence(timeout: 5))
         XCTAssertTrue(element("version.build").exists)
         attachScreenshot("App Version")
         element("version.close").tap()
@@ -404,10 +404,28 @@ final class InterfaceKitUITests: XCTestCase {
         XCTAssertFalse(element("help.topic.install").exists)
     }
 
+    func testSearchMicrophoneFillsTheField() {
+        openCatalog()
+        element("catalog.help").tap()
+        XCTAssertTrue(element("help.topic.install").waitForExistence(timeout: 5))
+        let search = app.searchFields.firstMatch
+        if !search.waitForExistence(timeout: 2) { app.buttons["Search"].firstMatch.tap() }
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        // The example types a sample instead of listening.
+        let microphone = element("search.dictation")
+        XCTAssertTrue(microphone.waitForExistence(timeout: 5), "An empty search field should offer the microphone.")
+        microphone.tap()
+        XCTAssertTrue(element("help.topic.haptics").waitForExistence(timeout: 5))
+        XCTAssertFalse(element("help.topic.install").exists)
+        attachScreenshot("Search microphone")
+    }
+
     func testLogoPageAndBuildingBlocks() {
         openCatalog()
         element("catalog.logo").tap()
         XCTAssertTrue(element("logo.mark").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("logo.emblem").exists, "The page should show an app's emblem too.")
         attachScreenshot("Logo")
         // The navigation bar holds Back, or the side bar on a folded iPhone Duo.
         let back = app.navigationBars.buttons.firstMatch
@@ -432,6 +450,12 @@ final class InterfaceKitUITests: XCTestCase {
         tapWhenReady("elements.name.save")
         XCTAssertTrue(element("elements.name.field").waitForNonExistence(timeout: 5))
         XCTAssertEqual(element("elements.name").label, "Asks for a Name, Alex")
+        // Segments are drawn as wide as their words; XCUITest still reports equal frames, so only the choice is checked.
+        let picker = element("elements.picker")
+        XCTAssertEqual(picker.value as? String, "Medium")
+        if !picker.isHittable { app.swipeUp() }
+        picker.buttons["Extra Large"].tap()
+        XCTAssertEqual(picker.value as? String, "Extra Large")
         attachScreenshot("Rows and Controls")
     }
 

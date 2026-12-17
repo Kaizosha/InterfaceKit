@@ -6,16 +6,20 @@ public struct InterfaceActionSheet {
     public var title: Text
     public var message: Text
     /// The action's words, such as "Delete Folder". Say what happens, never "OK".
-    public var action: LocalizedStringKey
+    public var action: LocalizedStringResource
+    /// The SF Symbol before the action's words.
+    public var symbol: String
     public var role: ButtonRole?
     /// The action's accessibility identifier. Cancel's is the same with `.cancel` after it.
     public var identifier: String
     public var perform: () -> Void
 
+    /// - Parameter symbol: Leave it out for a trash can where the action destroys something, and a checkmark where it does not.
     public init(
         title: Text,
         message: Text,
-        action: LocalizedStringKey,
+        action: LocalizedStringResource,
+        symbol: String? = nil,
         role: ButtonRole? = .destructive,
         identifier: String,
         perform: @escaping () -> Void
@@ -23,6 +27,7 @@ public struct InterfaceActionSheet {
         self.title = title
         self.message = message
         self.action = action
+        self.symbol = symbol ?? (role == .destructive ? "trash" : "checkmark")
         self.role = role
         self.identifier = identifier
         self.perform = perform
@@ -163,28 +168,41 @@ private struct ActionSheetContent: View {
                     .padding(.vertical, InterfaceLayout.groupedContentInset)
             }
             .scrollBounceBehavior(.basedOnSize)
-            .safeAreaBar(edge: .bottom) {
-                VStack(spacing: InterfaceLayout.rowSpacing) {
-                    Button(role: sheet.role, action: onConfirm) {
-                        Text(sheet.action).font(.headline).frame(maxWidth: .infinity)
-                    }
-                    .accessibilityIdentifier(sheet.identifier)
-                    Button(role: .cancel, action: onCancel) {
-                        Text(verbatim: Strings.localized("Cancel")).font(.headline).frame(maxWidth: .infinity)
-                    }
-                    .keyboardShortcut(.cancelAction)
-                    .accessibilityIdentifier("\(sheet.identifier).cancel")
-                }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.capsule)
-                .controlSize(.extraLarge)
-                .padding(.horizontal, InterfaceLayout.contentInset)
-                .padding(.vertical, InterfaceLayout.groupedContentInset)
-            }
+            .safeAreaBar(edge: .bottom) { actions }
             .navigationTitle(sheet.title)
             .toolbarTitleDisplayMode(.inline)
             .containerBackground(.clear, for: .navigation)
         }
+        .accessibilityAction(.escape, onCancel)
+    }
+
+    /// Side by side where both have room for their words, Cancel first; otherwise the action above Cancel.
+    private var actions: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: InterfaceLayout.rowSpacing) { cancel; confirm }
+            VStack(spacing: InterfaceLayout.rowSpacing) { confirm; cancel }
+        }
+        .frame(maxWidth: 480)
+        .padding(.horizontal, InterfaceLayout.contentInset)
+        .padding(.vertical, InterfaceLayout.groupedContentInset)
+        .background {
+            // Escape on a keyboard; the segments are not SwiftUI buttons.
+            Button("", action: onCancel).keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true)
+        }
+    }
+
+    private var confirm: some View {
+        InterfaceSegmentAction(
+            String(localized: sheet.action), symbol: sheet.symbol, role: sheet.role,
+            identifier: sheet.identifier, action: onConfirm
+        )
+    }
+
+    private var cancel: some View {
+        InterfaceSegmentAction(
+            Strings.localized("Cancel"), symbol: "xmark", role: .cancel,
+            identifier: "\(sheet.identifier).cancel", action: onCancel
+        )
     }
 }
 

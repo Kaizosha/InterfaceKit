@@ -3,7 +3,10 @@ import SwiftUI
 /// The illuminated Kaizōsha mark: system glass pillars finished by the Metal
 /// refraction, elastic and singularity shaders. SwiftUI is the only place the
 /// system offers shaped glass and layer shaders, so this one view uses it.
+/// An app's emblem is drawn the same way, with its own artwork in the mark's place.
 struct KaizoshaGlassMark: View {
+    /// Drawn instead of the Kaizōsha mark. SwiftUI views only: a layer shader cannot draw a UIKit view.
+    var artwork: AnyView?
     let lightDirection: CGVector
     var sheetProgress: CGFloat = 0
     var sheetVelocity: CGFloat = 0
@@ -34,9 +37,9 @@ struct KaizoshaGlassMark: View {
         // Read here, on the main actor; the effect closure below runs off it.
         let scale = displayScale
 
-        KaizoshaLogoArtwork(
-            reduceTransparency: reduceTransparency
-        )
+        Group {
+            if let artwork { artwork } else { KaizoshaLogoArtwork(reduceTransparency: reduceTransparency) }
+        }
         .compositingGroup()
         .visualEffect { content, proxy in
             content

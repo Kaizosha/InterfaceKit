@@ -1,7 +1,7 @@
 import UIKit
 
-/// A choice between a few options: the system segmented control set in a
-/// glass capsule the size of a row. Preferences uses it for System, Light
+/// A choice between a few options: the system segmented control, with the same
+/// room around every choice, set in a glass capsule the size of a row. Preferences uses it for System, Light
 /// and Dark. Use it wherever a row offers two to four short choices.
 public final class GlassSegmentedRow: UIView {
     /// The system control. Its accessibility identifier is the one given at creation.
@@ -14,7 +14,7 @@ public final class GlassSegmentedRow: UIView {
     }
 
     public init(titles: [String], identifier: String, onChange: @escaping (Int) -> Void) {
-        control = UISegmentedControl(items: titles)
+        control = EvenSegmentedControl(items: titles)
         self.onChange = onChange
         super.init(frame: .zero)
         control.accessibilityIdentifier = identifier

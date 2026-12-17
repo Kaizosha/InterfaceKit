@@ -54,6 +54,21 @@ open class SearchablePageViewController: SettingsPageViewController, UISearchRes
         navigationController?.setToolbarHidden(!showsSearch, animated: animated)
     }
 
+    /// The search bar empties the end of its field as it moves into the bottom bar, so this follows every layout.
+    open override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        attachDictation()
+    }
+
+    open override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        attachDictation()
+    }
+
+    private func attachDictation() {
+        if showsSearch { SearchDictationButton.attach(to: searchController.searchBar.searchTextField) }
+    }
+
     /// Puts the cursor in the search field, as a Home Screen quick action might.
     public func beginSearching() {
         guard showsSearch else { return }

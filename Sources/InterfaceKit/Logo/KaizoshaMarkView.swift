@@ -59,13 +59,19 @@ public final class KaizoshaMarkView: UIView {
 
     private let model = Model()
     private let host: UIHostingController<Content>
+    /// The size this view's artwork is drawn at: the mark's, or an emblem's own.
+    let size: CGSize
 
-    public override init(frame: CGRect) {
+    public override convenience init(frame: CGRect) { self.init(origin: frame.origin, size: Self.artworkSize, artwork: nil) }
+
+    /// Draws `artwork` with the mark's material.
+    init(origin: CGPoint = .zero, size: CGSize, artwork: AnyView?) {
+        self.size = size
         KaizoshaGlassShaders.prepare()
         model.material.reduceMotion = UIAccessibility.isReduceMotionEnabled
         model.material.reduceTransparency = UIAccessibility.isReduceTransparencyEnabled
-        host = UIHostingController(rootView: Content(model: model))
-        super.init(frame: CGRect(origin: frame.origin, size: Self.artworkSize))
+        host = UIHostingController(rootView: Content(model: model, artwork: artwork))
+        super.init(frame: CGRect(origin: origin, size: size))
         isOpaque = false
         backgroundColor = .clear
         clipsToBounds = false
@@ -82,7 +88,7 @@ public final class KaizoshaMarkView: UIView {
     @available(*, unavailable)
     public required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
-    public override var intrinsicContentSize: CGSize { Self.artworkSize }
+    public override var intrinsicContentSize: CGSize { size }
 
     public override func layoutSubviews() {
         super.layoutSubviews()
@@ -124,12 +130,14 @@ public final class KaizoshaMarkView: UIView {
 
     struct Content: View {
         let model: Model
+        let artwork: AnyView?
 
         var body: some View {
             let material = model.material
             let pose = model.pose
             let interaction = material.interaction
             KaizoshaGlassMark(
+                artwork: artwork,
                 lightDirection: material.lightDirection,
                 sheetProgress: material.sheetProgress,
                 sheetVelocity: material.sheetVelocity,

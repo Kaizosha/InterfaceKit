@@ -11,6 +11,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         InterfacePreferences.synchronizeWithSystemSettings()
+        listenForSearchWithASample()
         NotificationCenter.default.addObserver(
             self, selector: #selector(sceneWillConnect(_:)), name: UIScene.willConnectNotification, object: nil
         )
@@ -25,6 +26,24 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         let configuration = UISceneConfiguration(name: "Default", sessionRole: connectingSceneSession.role)
         configuration.delegateClass = SceneDelegate.self
         return configuration
+    }
+
+    /// The kit's search microphone asks the app to listen. This example has no
+    /// speech of its own, so it types a sample, as if it were heard.
+    private func listenForSearchWithASample() {
+        SearchDictation.listen = {
+            AsyncThrowingStream { continuation in
+                let task = Task {
+                    for words in ["Hap", "Haptics"] {
+                        try? await Task.sleep(for: .milliseconds(400))
+                        if Task.isCancelled { break }
+                        continuation.yield(words)
+                    }
+                    continuation.finish()
+                }
+                continuation.onTermination = { _ in task.cancel() }
+            }
+        }
     }
 
     /// A device updating from an earlier build restores its saved window

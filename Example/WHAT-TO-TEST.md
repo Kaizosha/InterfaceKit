@@ -1,10 +1,10 @@
 # What to Test
 
-InterfaceKit 3.4.2: sheets stack like cards again, and their glass stays clear.
+InterfaceKit 4.0.0: room around every segmented choice, action sheets like Start, a microphone in search, and an emblem of your own.
 
-- On an iPhone held upright, open a full-height sheet from a plain screen: the screen behind should look like a darker card behind it. Pull the sheet down slowly: the screen should brighten with your finger.
-- Open a half-height sheet: what is behind it should stay as it was. Pull it up to full height: it should darken as the sheet arrives.
-- In both, in light and in dark, rows and buttons should be clear glass, never flat gray.
-- Tap beside or above a sheet: it should close, and what is behind it should not react to the tap.
-- On an iPad, and on an iPhone on its side, sheets should be as before.
-- Preferences, then App Version: 3.4.2 should be at the top, with Sheets stack like cards.
+- Components, then Rows and Controls: in the segmented row and the picker below it (S, Medium, Extra Large), each choice should be as wide as its words, with the same room on both sides. Choose each one.
+- Asks First: the sheet's two buttons should have an icon and words, Cancel on the left and Turn On on the right. At the largest text size they should stand one above the other, Turn On first.
+- How to Use: tap the microphone at the end of the empty search field. This example types "Haptics" instead of listening; the list should narrow to it. Type a letter: the microphone should give way to the clear button.
+- Kaizōsha Logo: below the still mark, an app's emblem should have the logo's glass and light. Drag it: it should stretch and spring back. The small mark at its corner should be solid and dark.
+- Preferences: a row with a long value should keep its title whole on the left.
+- Preferences, then App Version: 4.0.0 should be at the top.

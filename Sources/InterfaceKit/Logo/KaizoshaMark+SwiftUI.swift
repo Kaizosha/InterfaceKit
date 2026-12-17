@@ -45,6 +45,24 @@ public struct KaizoshaMark: View {
     }
 }
 
+/// The Kaizōsha mark drawn in SwiftUI alone, for artwork a shader is applied
+/// to, such as the small mark on an app's emblem. Its pillars are solid, since
+/// glass this small is too pale to read. Anywhere else use `KaizoshaMark`,
+/// which brings its own light.
+public struct KaizoshaMarkArtwork: View {
+    private let height: CGFloat
+
+    public init(height: CGFloat) { self.height = height }
+
+    public var body: some View {
+        let scale = height / KaizoshaLogoArtworkLayout.artworkHeight
+        KaizoshaLogoArtwork(reduceTransparency: false, isSolid: true)
+            .scaleEffect(scale)
+            .frame(width: KaizoshaLogoArtworkLayout.artworkWidth * scale, height: height)
+            .accessibilityHidden(true)
+    }
+}
+
 /// The Kaizōsha mark you can play with, for SwiftUI content: `KaizoshaLogoView`
 /// at the mark's standard height. It follows a drag with elastic resistance,
 /// springs back on release, and moves its light as the device tilts, as the
