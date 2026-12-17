@@ -188,9 +188,10 @@ def bump(app):
     for name in files:
         path = app.root / name
         text = path.read_text()
-        # A build setting, or app.json's "build".
-        pattern = re.compile(r'("build"\s*:\s*)(\d+)()' if name.endswith(".json")
-                             else r'(CURRENT_PROJECT_VERSION\s*=\s*"?)(\d+)("?)')
+        # app.json's "build"; otherwise a build setting, or a generator's `build_number = '12'`.
+        patterns = ([r'("build"\s*:\s*)(\d+)()'] if name.endswith(".json")
+                    else [r'(CURRENT_PROJECT_VERSION\s*=\s*"?)(\d+)("?)', r'''(\bbuild_number\s*=\s*['"])(\d+)(['"])'''])
+        pattern = next((re.compile(p) for p in patterns if re.search(p, text)), re.compile(patterns[0]))
         found = {int(m.group(2)) for m in pattern.finditer(text)}
         if found != {current}:
             sys.exit(f"{name} has build numbers {sorted(found)}, expected only {current}")
@@ -274,9 +275,11 @@ def testflight(app, minutes=45):
     chosen = [g for g in groups if (g["attributes"]["name"] in names if names else g["attributes"]["isInternalGroup"])]
     if names and len(chosen) != len(names):
         sys.exit(f"TestFlight groups not found: {set(names) - {g['attributes']['name'] for g in chosen}}")
+    # From the build's side: for some minutes after a build is VALID, the group's side answers 404 for it.
+    if chosen:
+        asc.data("POST", f"/v1/builds/{build}/relationships/betaGroups",
+                 {"data": [{"type": "betaGroups", "id": group["id"]} for group in chosen]})
     for group in chosen:
-        asc.data("POST", f"/v1/betaGroups/{group['id']}/relationships/builds",
-                 {"data": [{"type": "builds", "id": build}]})
         print(f"Added to {group['attributes']['name']}")
 
     versions = asc.data("GET", f"/v1/apps/{app.app_id}/appStoreVersions?filter[platform]=IOS"
