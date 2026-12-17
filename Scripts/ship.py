@@ -243,10 +243,10 @@ def upload(app):
     print(f"Uploaded {app.scheme} {app.version} ({app.build})")
 
 
-def add_to_groups(build, groups, minutes=20):
+def add_to_groups(build, groups, minutes=45):
     """Adds a build to TestFlight groups. For some minutes after a build is VALID, App Store Connect
-    can answer 404 for it from the build's side, the group's side or both, so it asks from each in
-    turn until one takes it."""
+    can answer 404 for it from the build's side, the group's side or both, at times for 25 minutes,
+    so it asks from each in turn until one takes it."""
     deadline = time.time() + minutes * 60
     while True:
         answer = asc.call("POST", f"/v1/builds/{build}/relationships/betaGroups",
