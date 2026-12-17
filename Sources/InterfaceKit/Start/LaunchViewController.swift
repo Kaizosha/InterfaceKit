@@ -1,9 +1,9 @@
 import UIKit
 
 /// The opening of a Kaizōsha app, meant to be a window's root: the launch
-/// opening, then the Kaizōsha mark with the Start sheet beneath it, or beside it
-/// in a window that is wider than it is tall. Beside it, the mark stands on the
-/// side where the camera or Dynamic Island is showing, and Start on the other.
+/// opening, then the Kaizōsha mark with the Start sheet beneath it, however
+/// the device is held. Only a partly folded device puts them on either side of
+/// the fold, the mark on the side where the camera is showing.
 ///
 /// Pulling the Start sheet down draws the mark into the camera or Dynamic
 /// Island when one is showing, and the opening plays again. Dragging the mark
@@ -87,8 +87,8 @@ public final class LaunchViewController: UIViewController {
         }
     }
 
-    /// Start turns with every device from iOS 27, iPhone included, and stands
-    /// beside the mark on its side. This no longer changes anything.
+    /// Start turns with every device from iOS 27, iPhone included, and stays
+    /// beneath the mark on its side. This no longer changes anything.
     @available(*, deprecated, message: "Start turns with every device from iOS 27; this does nothing.")
     public var keepsPhonesUpright: Bool {
         get { false }
@@ -266,9 +266,10 @@ public final class LaunchViewController: UIViewController {
 
     // MARK: Beneath or beside
 
-    /// How Start stands in the window. A window that is wider than it is tall
-    /// (an iPad, or an unfolded iPhone on its side) shows Start beside the mark
-    /// instead of beneath it.
+    /// How Start stands in the window: beneath the mark, held upright or on its
+    /// side, so the two are always stacked. Only a partly folded device, whose
+    /// fold runs down the window, puts Start beside the mark, one on each side
+    /// of the fold.
     private enum Arrangement: Equatable {
         case beneath
         /// The room for Start, at the trailing edge, or at the leading edge
@@ -282,24 +283,9 @@ public final class LaunchViewController: UIViewController {
         let size = view.bounds.size
         guard size.width > size.height, size.width >= Self.widthForTwo else { return .beneath }
         // One side of the fold each while the device is partly folded.
-        if let fold {
-            let width = leftToRight ? size.width - fold.maxX : fold.minX
-            return .beside(CGSize(width: width, height: size.height), atLeadingEdge: false)
-        }
-        // Half the window each, the mark on the camera's side so it can be drawn into it.
-        return .beside(CGSize(width: size.width / 2, height: size.height), atLeadingEdge: cameraIsAtTrailingSide)
-    }
-
-    /// Whether a camera or Dynamic Island showing in the window is in its trailing half,
-    /// as it is on a folded iPhone Duo or an iPhone held on its side one way round.
-    /// Read during layout, so the system lays out again when it moves.
-    private var cameraIsAtTrailingSide: Bool {
-        guard #available(iOS 27.1, *) else { return false }
-        let size = view.bounds.size
-        guard let camera = KaizoshaLaunchLogoMotionPolicy.sensor(
-            among: view.reservedRegions(kind: .occlusion).map(\.frame), in: size
-        ) else { return false }
-        return leftToRight ? camera.midX > size.width / 2 : camera.midX < size.width / 2
+        guard let fold else { return .beneath }
+        let width = leftToRight ? size.width - fold.maxX : fold.minX
+        return .beside(CGSize(width: width, height: size.height), atLeadingEdge: false)
     }
 
     private static let widthForTwo: CGFloat = 600
@@ -316,8 +302,8 @@ public final class LaunchViewController: UIViewController {
     }
 
     /// List every orientation in the app's Info.plist. From iOS 27 every device
-    /// turns, Start beside the mark on its side. Before iOS 27, where Start
-    /// cannot stand beside the mark, an iPhone turns only for a sheet above Start.
+    /// turns, Start beneath the mark on its side too. Before iOS 27 an iPhone
+    /// turns only for a sheet above Start.
     public override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
         if #unavailable(iOS 27.0) {
             if traitCollection.userInterfaceIdiom == .phone, !startIsCovered { return .portrait }
@@ -363,7 +349,9 @@ public final class LaunchViewController: UIViewController {
     }
 
     /// Beneath the mark, Start rests at half height, or taller when its words
-    /// need the room. Beside the mark it stands the full height of the window.
+    /// need the room. On an iPhone on its side it is the system's usual sheet
+    /// for a short window. Beside the mark, across a fold, it stands the full
+    /// height of the window.
     private func configure(_ sheet: UISheetPresentationController, for start: StartViewController) {
         let arrangement = arrangement
         laidOut = arrangement

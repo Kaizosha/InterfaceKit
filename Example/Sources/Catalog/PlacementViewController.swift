@@ -6,7 +6,6 @@ import UIKit
 final class PlacementViewController: SettingsPageViewController {
     private lazy var compactRow = GlassRowButton(title: "Compact Window", destination: .menu, identifier: "placement.compact")
     private lazy var regularRow = GlassRowButton(title: "Regular Window", destination: .menu, identifier: "placement.regular")
-    private lazy var besideRow = GlassRowButton(title: "On Its Side", destination: .menu, identifier: "placement.beside")
     private lazy var foldedRow = GlassRowButton(title: "Partly Folded", destination: .menu, identifier: "placement.folded")
     private lazy var presetRow = GlassRowButton(title: "Use", destination: .menu, identifier: "placement.preset")
 
@@ -22,8 +21,8 @@ final class PlacementViewController: SettingsPageViewController {
 
         contentStack.addArrangedSubview(SettingsSectionView(
             title: "Where Sheets Stand",
-            footer: "Compact: an iPhone, a folded iPhone Duo, or a narrow iPad window, held upright. Regular: an iPad or an unfolded iPhone Duo held upright. On its side: Start beside the mark, from iOS 27. Partly folded: an iPhone Duo partly open, from iOS 27.1.",
-            rows: [compactRow, regularRow, besideRow, foldedRow, presetRow]
+            footer: "Compact: an iPhone, a folded iPhone Duo, or a narrow iPad window. Regular: an iPad, an unfolded iPhone Duo, or a large iPhone on its side. On an iPhone on its side, sheets fill the screen. Partly folded: an iPhone Duo partly open, from iOS 27.1.",
+            rows: [compactRow, regularRow, foldedRow, presetRow]
         ))
         contentStack.addArrangedSubview(SettingsSectionView(title: "Try It", rows: [
             GlassRowButton(title: "Open a Sheet", destination: .sheet, identifier: "placement.open") { [weak self] in
@@ -38,7 +37,7 @@ final class PlacementViewController: SettingsPageViewController {
         let placement = ExamplePlacement.sheets
         for (row, keyPath) in [
             (compactRow, \SheetPlacement.compact), (regularRow, \SheetPlacement.regular),
-            (besideRow, \SheetPlacement.beside), (foldedRow, \SheetPlacement.folded),
+            (foldedRow, \SheetPlacement.folded),
         ] as [(GlassRowButton, WritableKeyPath<SheetPlacement, SheetPlacement.Style>)] {
             let current = placement[keyPath: keyPath]
             row.rowValue = ExamplePlacement.title(of: current)

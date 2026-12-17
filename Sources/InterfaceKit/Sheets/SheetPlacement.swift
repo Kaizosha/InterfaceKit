@@ -6,7 +6,7 @@ import UIKit
 ///
 /// ```swift
 /// launch.sheetPlacement = .standard                // the default
-/// launch.sheetPlacement.beside = .trailing         // at the right with Start on its side too
+/// launch.sheetPlacement.regular = .form            // a centered form on an iPad
 /// launch.sheetPlacement = .always(.page)           // a normal page sheet in every window
 /// ```
 public struct SheetPlacement: Equatable, Sendable {
@@ -14,7 +14,8 @@ public struct SheetPlacement: Equatable, Sendable {
     public enum Style: String, Equatable, Sendable, CaseIterable {
         /// Exactly where the sheet beneath stands, at the same edge and size,
         /// leaving what is behind it undimmed: rising from the bottom while
-        /// Start is beneath the mark, at Start's side while it is beside it.
+        /// Start is beneath the mark, at Start's side across a fold. On an
+        /// iPhone on its side it fills the screen, as Start does.
         case withStart
         /// A normal page sheet: centered on iPad, stretched to the readable
         /// width and nearly the full height, dimming what is behind it. In a
@@ -34,13 +35,14 @@ public struct SheetPlacement: Equatable, Sendable {
     }
 
     /// Start beneath the mark in a compact-width window: an iPhone, a folded
-    /// iPhone Duo, or a narrow iPad window.
+    /// iPhone Duo, or a narrow iPad window, upright or on its side.
     public var compact: Style
-    /// Start beneath the mark in a regular-width window: an iPad, or an
-    /// unfolded iPhone Duo, held upright.
+    /// Start beneath the mark in a regular-width window: an iPad, an unfolded
+    /// iPhone Duo, or a large iPhone on its side.
     public var regular: Style
-    /// Start beside the mark in a window wider than it is tall, from iOS 27:
-    /// an iPad, an unfolded iPhone Duo or an iPhone on its side.
+    /// No longer used: Start stays beneath the mark in a window wider than it
+    /// is tall, so sheets there follow `compact` or `regular`. Kept so code
+    /// that sets it still builds.
     public var beside: Style
     /// Start beside the mark on one side of a fold: an iPhone Duo partly
     /// open, from iOS 27.1.
@@ -56,9 +58,10 @@ public struct SheetPlacement: Equatable, Sendable {
     }
 
     /// A sheet opens normally: rising from the bottom of an iPhone where Start
-    /// does, as a centered page on an iPad or an unfolded iPhone Duo, upright
-    /// or on its side. Only while the device is partly folded does it stand at
-    /// the right, where Start stands, clear of the fold.
+    /// does, filling the screen of an iPhone on its side, and as a centered
+    /// page on an iPad or an unfolded iPhone Duo, upright or on its side. Only
+    /// while the device is partly folded does it stand at the right, where
+    /// Start stands, clear of the fold.
     public static let standard = SheetPlacement()
 
     /// The same style in every window.
@@ -108,7 +111,8 @@ extension UISheetPresentationController {
         case .withStart:
             if #available(iOS 27.0, *) { preferredPlacement = below.preferredPlacement }
             prefersPageSizing = below.prefersPageSizing
-            prefersEdgeAttachedInCompactHeight = true
+            // On an iPhone on its side it fills the screen, as a normal sheet does.
+            prefersEdgeAttachedInCompactHeight = below.prefersEdgeAttachedInCompactHeight
             widthFollowsPreferredContentSizeWhenEdgeAttached = below.widthFollowsPreferredContentSizeWhenEdgeAttached
             presentedViewController.preferredContentSize = below.widthFollowsPreferredContentSizeWhenEdgeAttached
                 ? below.presentedViewController.preferredContentSize
@@ -126,7 +130,8 @@ extension UISheetPresentationController {
         case .page, .form:
             if #available(iOS 27.0, *) { preferredPlacement = .automatic }
             prefersPageSizing = style == .page
-            prefersEdgeAttachedInCompactHeight = true
+            // On an iPhone on its side it fills the screen, as a normal sheet does.
+            prefersEdgeAttachedInCompactHeight = false
             widthFollowsPreferredContentSizeWhenEdgeAttached = false
             presentedViewController.preferredContentSize = .zero
             largestUndimmedDetentIdentifier = .large

@@ -33,10 +33,10 @@ final class InterfaceKitUITests: XCTestCase {
         XCTAssertTrue(element("start.primary").isHittable)
     }
 
-    /// Turned while Preferences is open, Start is already on its side beside
+    /// Turned while Preferences is open, Start is already on its side beneath
     /// the mark when Preferences closes, and stays there: it never shows on its
     /// side for a moment and turns back upright.
-    func testClosingASheetOnItsSideLeavesStartBesideTheMark() throws {
+    func testClosingASheetOnItsSideLeavesStartBeneathTheMark() throws {
         try skipUnlessItTurns()
         let window = app.windows.firstMatch
         XCTAssertTrue(element("start.secondary").waitForExistence(timeout: 10))
@@ -48,39 +48,38 @@ final class InterfaceKitUITests: XCTestCase {
              timeout: 10)
         attachScreenshot("Preferences on Its Side")
         element("preferences.close").tap()
-        let mark = element("launch.kaizosha"), primary = element("start.primary")
-        let beside = NSPredicate { _, _ in
-            window.frame.width > window.frame.height
-                && (mark.frame.maxX < primary.frame.minX || mark.frame.minX > primary.frame.maxX)
+        let mark = element("launch.kaizosha"), header = element("start.header")
+        let stacked = NSPredicate { _, _ in
+            window.frame.width > window.frame.height && mark.frame.midY < header.frame.minY
         }
-        wait(for: [expectation(for: beside, evaluatedWith: nil)], timeout: 10)
+        wait(for: [expectation(for: stacked, evaluatedWith: nil)], timeout: 10)
         let turnedBack = expectation(for: NSPredicate { _, _ in window.frame.height > window.frame.width }, evaluatedWith: nil)
         turnedBack.isInverted = true
         wait(for: [turnedBack], timeout: 3)
         attachScreenshot("Start on Its Side")
     }
 
-    /// Turned on its side, the window shows Start beside the mark with its words at the top.
-    func testLandscapeStandsStartBesideTheMark() throws {
+    /// Turned on its side, Start stays beneath the mark, never beside it, with
+    /// all of it in reach. On an iPhone it is a normal sheet that fills the
+    /// short window.
+    func testLandscapeKeepsStartBeneathTheMark() throws {
         try skipUnlessItTurns()
         XCTAssertTrue(element("start.primary").waitForExistence(timeout: 10))
         defer { XCUIDevice.shared.orientation = .portrait }
         for orientation in [UIDeviceOrientation.landscapeLeft, .landscapeRight] {
             XCUIDevice.shared.orientation = orientation
             let window = app.windows.firstMatch
-            let mark = element("launch.kaizosha"), primary = element("start.primary"), secondary = element("start.secondary")
-            // The mark stands on the side where the Dynamic Island is, Start on the other.
+            let mark = element("launch.kaizosha"), header = element("start.header")
+            let primary = element("start.primary"), secondary = element("start.secondary")
             let turned = expectation(for: NSPredicate { _, _ in
-                window.frame.width > window.frame.height
-                    && (mark.frame.maxX < primary.frame.minX || mark.frame.minX > primary.frame.maxX)
+                window.frame.width > window.frame.height && mark.frame.midY < header.frame.minY
             }, evaluatedWith: nil)
             wait(for: [turned], timeout: 10)
-            // Start may still be moving to its place beside the mark.
+            // Start may still be moving to its place beneath the mark.
             wait(for: [expectation(for: NSPredicate { _, _ in primary.isHittable && secondary.isHittable }, evaluatedWith: nil)],
                  timeout: 5)
-            XCTAssertEqual(mark.frame.midY, window.frame.midY, accuracy: 12)
+            XCTAssertEqual(mark.frame.midX, window.frame.midX, accuracy: 12)
             XCTAssertEqual(primary.frame.midY, secondary.frame.midY, accuracy: 0.5)
-            XCTAssertLessThan(element("start.header").frame.minY, window.frame.height * 0.2)
             XCTAssertTrue(primary.isHittable && secondary.isHittable)
             let legal = element("start.privacy")
             XCTAssertTrue(legal.isHittable)
@@ -126,13 +125,16 @@ final class InterfaceKitUITests: XCTestCase {
         openCatalog()
         waitUntilSheetIsCentered()
         element("catalog.placement").tap()
-        XCTAssertTrue(element("placement.beside").waitForExistence(timeout: 5))
+        // On its side Start stays beneath the mark, so the window is compact or regular as upright.
+        let row = window.horizontalSizeClass == .regular ? "placement.regular" : "placement.compact"
+        XCTAssertTrue(element(row).waitForExistence(timeout: 5))
+        XCTAssertFalse(element("placement.beside").exists)
         XCTAssertEqual(element("placement.preset").label, "Use, Standard")
 
-        choose("Trailing Edge", from: "placement.beside")
-        waitUntilSheetStandsBesideTheMark()
+        choose("Trailing Edge", from: row)
+        waitUntilSheetStandsAtTheTrailingEdge()
         XCTAssertEqual(element("placement.preset").label, "Use, Your Own")
-        attachScreenshot("Catalog Beside the Mark")
+        attachScreenshot("Catalog at the Trailing Edge")
 
         choose("Standard", from: "placement.preset")
         waitUntilSheetIsCentered()
@@ -148,16 +150,15 @@ final class InterfaceKitUITests: XCTestCase {
         wait(for: [centered], timeout: 5)
     }
 
-    /// The top sheet stands in the trailing half of a turned window, clear of
-    /// the mark. On an iPhone it stops at the safe area, short of the edge.
-    private func waitUntilSheetStandsBesideTheMark() {
-        let window = app.windows.firstMatch, mark = element("launch.kaizosha")
-        let beside = expectation(for: NSPredicate { _, _ in
+    /// The top sheet stands in the trailing half of a turned window. On an
+    /// iPhone it stops at the safe area, short of the edge.
+    private func waitUntilSheetStandsAtTheTrailingEdge() {
+        let window = app.windows.firstMatch
+        let trailing = expectation(for: NSPredicate { _, _ in
             let bar = self.app.navigationBars.firstMatch.frame
-            return window.frame.width > window.frame.height
-                && bar.midX > window.frame.midX + window.frame.width * 0.15 && mark.frame.maxX < bar.minX
+            return window.frame.width > window.frame.height && bar.midX > window.frame.midX + window.frame.width * 0.15
         }, evaluatedWith: nil)
-        wait(for: [beside], timeout: 5)
+        wait(for: [trailing], timeout: 5)
     }
 
     private func choose(_ title: String, from row: String) {
@@ -168,6 +169,8 @@ final class InterfaceKitUITests: XCTestCase {
     }
 
     /// Pulling Start away takes the mark with it, and the opening plays again.
+    /// On an iPhone on its side Start fills the screen, as a normal sheet does
+    /// there, and stays put.
     func testPullingStartAwayReplaysTheOpeningInLandscape() throws {
         try skipUnlessItTurns()
         XCTAssertTrue(element("start.header").waitForExistence(timeout: 10))
@@ -213,41 +216,35 @@ final class InterfaceKitUITests: XCTestCase {
         pullStartAway()
     }
 
-    /// On an iPhone on its side, the mark stands on the side of the Dynamic
-    /// Island and Start on the other, however the iPhone was turned there:
-    /// from upright, or straight over from the other side.
-    func testMarkStandsBesideTheDynamicIsland() throws {
-        try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .phone, "An iPad has no Dynamic Island.")
+    /// On an iPhone, the mark keeps its place in the middle above Start however
+    /// it is turned: from upright, or straight over from one side to the other.
+    func testMarkStaysAboveStartHoweverItTurns() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .phone, "Turns an iPhone.")
         try skipUnlessItTurns()
         XCTAssertTrue(element("start.primary").waitForExistence(timeout: 10))
-        let window = app.windows.firstMatch, mark = element("launch.kaizosha"), primary = element("start.primary")
+        let window = app.windows.firstMatch, mark = element("launch.kaizosha")
+        let header = element("start.header"), primary = element("start.primary")
         defer { XCUIDevice.shared.orientation = .portrait }
         let turns: [UIDeviceOrientation] = [.landscapeLeft, .landscapeRight, .landscapeLeft, .portrait, .landscapeRight, .portrait, .landscapeLeft]
         for orientation in turns {
             XCUIDevice.shared.orientation = orientation
-            let placed: NSPredicate
-            switch orientation {
-            // Turned left, the Dynamic Island is on the left; turned right, on the right.
-            case .landscapeLeft:
-                placed = NSPredicate { _, _ in
-                    window.frame.width > window.frame.height && mark.frame.maxX < primary.frame.minX && primary.isHittable
-                }
-            case .landscapeRight:
-                placed = NSPredicate { _, _ in
-                    window.frame.width > window.frame.height && mark.frame.minX > primary.frame.maxX && primary.isHittable
-                }
-            default:
-                placed = NSPredicate { _, _ in window.frame.height > window.frame.width && mark.frame.maxY < primary.frame.minY }
+            let onItsSide = orientation.isLandscape
+            let placed = NSPredicate { _, _ in
+                (window.frame.width > window.frame.height) == onItsSide
+                    && mark.frame.midY < header.frame.minY
+                    && abs(mark.frame.midX - window.frame.midX) < 12
+                    && primary.isHittable
             }
             wait(for: [expectation(for: placed, evaluatedWith: nil)], timeout: 10)
             // It stays there once the turn has settled.
             sleep(1)
-            XCTAssertTrue(placed.evaluate(with: nil), "The mark moved off the Dynamic Island's side after turning \(orientation.rawValue).")
+            XCTAssertTrue(placed.evaluate(with: nil), "The mark left its place above Start after turning \(orientation.rawValue).")
             attachScreenshot("Turned \(orientation.rawValue)")
         }
     }
 
-    /// On its side, pulling Start away closes it too, with the mark beside it.
+    /// On its side, pulling Start away closes it too, with the mark above it,
+    /// except on an iPhone, where Start fills the screen there and stays put.
     func testPullingStartAwayOnEachSide() throws {
         try skipUnlessItTurns()
         XCTAssertTrue(element("start.header").waitForExistence(timeout: 10))
@@ -261,17 +258,26 @@ final class InterfaceKitUITests: XCTestCase {
         }
     }
 
+
     private func pullStartAway() {
         // Start is counted once it has finished rising, a moment after its header appears.
         wait(for: [expectation(for: NSPredicate { [self] _, _ in openingCount > 0 }, evaluatedWith: nil)], timeout: 10)
         let openings = openingCount
+        let header = element("start.header"), resting = header.frame
         // A swipe across the headline alone is too short to carry a tall sheet away.
-        element("start.header").coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.3)).press(
+        header.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.3)).press(
             forDuration: 0.05,
             thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.94)),
             withVelocity: .fast,
             thenHoldForDuration: 0
         )
+        // A sheet that fills an iPhone's screen on its side is not pulled down.
+        if app.windows.firstMatch.verticalSizeClass == .compact {
+            sleep(1)
+            XCTAssertEqual(openingCount, openings, "Start left a screen it fills.")
+            XCTAssertEqual(header.frame, resting, "Start moved under the pull.")
+            return
+        }
         let replayed = expectation(for: NSPredicate { [self] _, _ in openingCount == openings + 1 }, evaluatedWith: nil)
         wait(for: [replayed], timeout: 10)
         XCTAssertTrue(element("start.primary").waitForExistence(timeout: 10))
@@ -281,6 +287,29 @@ final class InterfaceKitUITests: XCTestCase {
     /// How often Start has risen, which the example notes on its square button.
     private var openingCount: Int {
         Int((element("start.secondary").value as? String ?? "").filter(\.isNumber)) ?? 0
+    }
+
+    /// The signature at the end of Credits stretches when pulled and springs
+    /// back, without closing Credits or scrolling it.
+    func testSignatureCanBeDragged() {
+        XCUIDevice.shared.orientation = .portrait
+        openCatalog()
+        element("catalog.credits").tap()
+        let signature = element("credits.signature")
+        XCTAssertTrue(signature.waitForExistence(timeout: 5))
+        for _ in 0..<4 where !signature.isHittable { app.swipeUp() }
+        XCTAssertTrue(signature.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        attachScreenshot("Signature")
+        let resting = signature.frame
+        signature.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
+            forDuration: 0.05,
+            thenDragTo: signature.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 2.5)),
+            withVelocity: .slow,
+            thenHoldForDuration: 1.5
+        )
+        XCTAssertTrue(element("credits.title").exists, "Dragging the signature should not close Credits.")
+        XCTAssertEqual(signature.frame.midY, resting.midY, accuracy: 1, "Dragging the signature should not scroll Credits.")
+        attachScreenshot("Signature After a Drag")
     }
 
     func testCatalogOpensEachSheet() {
@@ -338,7 +367,7 @@ final class InterfaceKitUITests: XCTestCase {
         element("help.close").tap()
 
         tapWhenReady("catalog.version")
-        XCTAssertTrue(element("version.feature.markOpening").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("version.feature.stackedOnItsSide").waitForExistence(timeout: 5))
         XCTAssertTrue(element("version.build").exists)
         attachScreenshot("App Version")
         element("version.close").tap()
@@ -477,7 +506,7 @@ final class InterfaceKitUITests: XCTestCase {
     /// Start has a landscape layout from iOS 27. The iPhone Duo simulator turns
     /// only from its own window, not from a test, so turn and fold it by hand.
     private func skipUnlessItTurns() throws {
-        guard #available(iOS 27.0, *) else { throw XCTSkip("Start stands beside the mark from iOS 27.") }
+        guard #available(iOS 27.0, *) else { throw XCTSkip("Start turns with every device from iOS 27.") }
         try XCTSkipIf(
             ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.contains("Duo") == true,
             "The iPhone Duo simulator turns only from Device Hub. Turn it there by hand."

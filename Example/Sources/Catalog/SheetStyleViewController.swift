@@ -26,7 +26,7 @@ enum ExampleSheetStyle: String, CaseIterable {
         case .pageSheet: "UIModalPresentationStyle.pageSheet. Centered and as wide as a page of text, nearly the full height, dimming what is behind it. The kit's standard on iPad."
         case .formSheet: "UIModalPresentationStyle.formSheet. A smaller card in the middle of the screen."
         case .pageAtTheRight: "A page sheet placed at the right edge, the full height of the screen, as wide as a page."
-        case .inStartsPlace: "At the right edge, exactly where Start stands beside the mark. Upright, half the width of the screen."
+        case .inStartsPlace: "At the right edge, half the width of the screen, where Start stands while an iPhone Duo is partly folded."
         case .fullScreen: "UIModalPresentationStyle.fullScreen. Covers the whole screen edge to edge; closes with its button."
         case .zoom: "Full screen, growing out of the round button and shrinking back into it. Swipe down to close."
         case .popover: "UIModalPresentationStyle.popover. A small panel pointing at the round button."

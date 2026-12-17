@@ -8,7 +8,10 @@ import UIKit
 /// shader follows the pen along `KaizoshaHandwriting`'s strokes, in the order
 /// and at the pace they were written. Any other name is set in a script, and
 /// the `kaizoshaSignatureInk` shader writes it in behind a nib that crosses it.
-final class CreditsSignatureView: UIView {
+///
+/// The signature can be pulled: it stays in its place and stretches toward
+/// the finger like elastic, and springs back when let go.
+final class CreditsSignatureView: UIView, UIGestureRecognizerDelegate {
     /// The script any other name is set in, with a serif italic if it is ever missing.
     static let fontName = "SnellRoundhand"
     /// How long the nib takes to cross a name set in the script.
@@ -21,6 +24,10 @@ final class CreditsSignatureView: UIView {
     private let model = Model()
     private let host: UIHostingController<Content>
     private(set) var hasRevealed = false
+    private let haptics = KaizoshaLogoHapticDriver()
+    private var dragTranslation = CGSize.zero
+    private var dragVelocity = CGSize.zero
+    private var animation: FrameAnimation?
 
     init(signature: String) {
         model.text = signature
@@ -46,6 +53,10 @@ final class CreditsSignatureView: UIView {
             host.view.leadingAnchor.constraint(equalTo: leadingAnchor),
             host.view.trailingAnchor.constraint(equalTo: trailingAnchor),
         ])
+
+        let pan = ImmediatePanGestureRecognizer(target: self, action: #selector(dragged(_:)))
+        pan.delegate = self
+        addGestureRecognizer(pan)
     }
 
     @available(*, unavailable)
@@ -54,6 +65,12 @@ final class CreditsSignatureView: UIView {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         if window == nil {
+            animation?.cancel()
+            animation = nil
+            haptics.invalidate()
+            dragTranslation = .zero
+            dragVelocity = .zero
+            host.view.transform = .identity
             host.willMove(toParent: nil)
             host.removeFromParent()
         } else if host.parent == nil, let parent = nearestViewController {
@@ -100,6 +117,111 @@ final class CreditsSignatureView: UIView {
             responder = current.next
         }
         return nil
+    }
+
+    // MARK: Dragging
+
+    @objc private func dragged(_ recognizer: UIPanGestureRecognizer) {
+        let point = recognizer.translation(in: window)
+        let speed = recognizer.velocity(in: window)
+        let translation = CGSize(width: point.x, height: point.y)
+        let velocity = CGSize(width: speed.x, height: speed.y)
+        let location = recognizer.location(in: window)
+        switch recognizer.state {
+        case .began, .changed:
+            animation?.cancel()
+            animation = nil
+            haptics.dragChanged(translation: translation, velocity: velocity, location: location)
+            dragTranslation = translation
+            dragVelocity = velocity
+            applyDrag()
+        case .ended, .cancelled, .failed:
+            let releaseDistance = KaizoshaLogoDragPolicy.magnitude(of: translation)
+            haptics.dragEnded(
+                translation: translation,
+                velocity: velocity,
+                location: location,
+                completion: recognizer.state == .ended
+                    && releaseDistance >= KaizoshaLogoInteractionPolicy.minimumReleaseFeedbackDistance
+                    ? .returnedToAnchor
+                    : .cancelled
+            )
+            springBack(translation: dragTranslation, velocity: dragVelocity)
+        default:
+            break
+        }
+    }
+
+    /// Back to its length with the mark's spring, or quickly with Reduce Motion.
+    private func springBack(translation: CGSize, velocity: CGSize) {
+        let progress: (Double) -> Double
+        let duration: Double
+        if UIAccessibility.isReduceMotionEnabled {
+            duration = 0.16
+            progress = { MotionCurve.easeOut($0 / 0.16) }
+        } else {
+            let spring = MotionCurve.spring(
+                stiffness: 155,
+                damping: 12.5,
+                initialVelocity: Double(KaizoshaLogoDragPolicy.springInitialVelocity(
+                    translation: translation, velocity: velocity
+                ))
+            )
+            progress = spring.progress
+            duration = spring.settlingDuration
+        }
+        animation?.cancel()
+        let animation = FrameAnimation { [weak self] elapsed in
+            guard let self else { return true }
+            let finished = elapsed >= duration
+            let remaining = finished ? 0 : CGFloat(1 - progress(elapsed))
+            self.dragTranslation = CGSize(width: translation.width * remaining, height: translation.height * remaining)
+            self.dragVelocity = CGSize(width: velocity.width * remaining, height: velocity.height * remaining)
+            self.applyDrag()
+            if finished { self.animation = nil }
+            return finished
+        }
+        self.animation = animation
+        animation.start()
+    }
+
+    /// The written name stays where it is and stretches toward the finger, as
+    /// elastic would: the edge away from the pull holds its place, the edge
+    /// toward it reaches out, ever more slowly, and the name thins a little
+    /// across the pull. It never leaves its place.
+    private func applyDrag() {
+        let distance = KaizoshaLogoDragPolicy.magnitude(of: dragTranslation)
+        guard distance > 0.5 else { host.view.transform = .identity; return }
+        let along = CGVector(dx: dragTranslation.width / distance, dy: dragTranslation.height / distance)
+        let reach = UIAccessibility.isReduceMotionEnabled ? Self.reducedStretch : Self.longestStretch
+        // A spring that overshoots pulls the other way for a moment, so the stretch keeps its sign.
+        let stretch = reach * (1 - exp(-distance / Self.stretchDistance))
+        let angle = atan2(along.dy, along.dx)
+        let size = host.view.bounds.size
+        let halfLength = abs(along.dx) * size.width / 2 + abs(along.dy) * size.height / 2
+        // Grown about its center, the name is moved on by as much, so its far edge holds still.
+        host.view.transform = CGAffineTransform(
+            translationX: along.dx * halfLength * stretch, y: along.dy * halfLength * stretch
+        )
+        .rotated(by: angle)
+        .scaledBy(x: 1 + stretch, y: 1 - stretch * Self.thinning)
+        .rotated(by: -angle)
+    }
+
+    /// How far the name can stretch, against its length along the pull.
+    private static let longestStretch: CGFloat = 0.3
+    private static let reducedStretch: CGFloat = 0.05
+    /// How far the finger travels for the stretch to reach most of the way.
+    private static let stretchDistance: CGFloat = 170
+    /// How much thinner the name grows across the pull as it stretches.
+    private static let thinning: CGFloat = 0.35
+
+    /// The signature takes a drag that starts on it before the page scrolls.
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldBeRequiredToFailBy other: UIGestureRecognizer
+    ) -> Bool {
+        gestureRecognizer is UIPanGestureRecognizer && other.view is UIScrollView
     }
 
     @Observable

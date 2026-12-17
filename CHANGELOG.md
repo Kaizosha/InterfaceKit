@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.4.0
+
+- Start stays beneath the mark however the device is held, never beside it. On an iPhone on its side, Start and the sheets above it are normal sheets that fill the screen, with nothing resized and no strip left at either side. Like any sheet that fills an iPhone's screen on its side, they are not pulled down there: sheets close with their buttons, and Start pulls away again once the iPhone is upright. Only a partly folded iPhone Duo still puts the mark and Start on either side of its fold.
+- Kit sheets no longer ask to stay attached to the bottom edge in a short window (`prefersEdgeAttachedInCompactHeight` is off), except those placed at the leading or trailing edge.
+- `SheetPlacement.beside` is no longer used: on its side a window is `compact` or `regular` as it is upright. It is kept so code that sets it still builds.
+- The signature at the end of Credits can be pulled. It stays in its place and stretches toward the finger like elastic, the edge away from the pull holding still, then springs back when let go, with the mark's drag haptics. A drag that starts on it does not scroll Credits.
+- The example's Sheet Placement page drops its On Its Side choice.
+
 ## 4.3.0
 
 - `LaunchOpening.mark(accessibilityLabel:)` is the Kaizōsha mark's own opening. The mark glides from below the window, through the middle and on up into the camera or Dynamic Island in one smooth journey. It never stops: only its speed changes, slower as it passes the middle. It grows a little until it passes the middle, never past its size above Start, then shrinks evenly and fades without changing shape. It comes back down above Start as the sheet rises. Where no camera shows, it goes up into the top of the window. It plays no haptics. With Reduce Motion it only fades in and out in the middle.

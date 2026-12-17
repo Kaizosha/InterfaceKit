@@ -429,7 +429,8 @@ struct StackedSheetTests {
     }
 
     /// A page or a form is centered, even while Start stands beside the mark. Like every
-    /// kit sheet it dims nothing, which would turn its glass gray.
+    /// kit sheet it dims nothing, which would turn its glass gray. On an iPhone on its
+    /// side it fills the screen, as a normal sheet does.
     @available(iOS 27.0, *)
     @Test func pagesAndFormsAreCenteredAndClear() throws {
         let (start, below, preferences, above) = try sheets()
@@ -441,7 +442,7 @@ struct StackedSheetTests {
         above.stand(over: below, as: .page, in: halves)
         #expect(above.preferredPlacement == .automatic)
         #expect(above.prefersPageSizing)
-        #expect(above.prefersEdgeAttachedInCompactHeight)
+        #expect(!above.prefersEdgeAttachedInCompactHeight)
         #expect(!above.widthFollowsPreferredContentSizeWhenEdgeAttached)
         #expect(preferences.preferredContentSize == .zero)
         #expect(above.largestUndimmedDetentIdentifier == .large)

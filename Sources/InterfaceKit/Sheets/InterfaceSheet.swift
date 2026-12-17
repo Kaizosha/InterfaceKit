@@ -251,8 +251,8 @@ public extension UIViewController {
             presentation.prefersPageSizing = true
             presentation.detents = [.large()]
             presentation.prefersGrabberVisible = false
-            // On its side, an iPhone would otherwise fill the screen with the sheet and dim what is behind it.
-            presentation.prefersEdgeAttachedInCompactHeight = true
+            // On an iPhone on its side the sheet fills the screen, as a normal sheet does.
+            presentation.prefersEdgeAttachedInCompactHeight = false
             if let below = enclosingInterfaceSheet?.sheetPresentationController {
                 if let launch = presentingLaunch {
                     launch.stand(presentation, over: below)

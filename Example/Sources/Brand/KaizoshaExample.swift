@@ -61,7 +61,7 @@ enum KaizoshaExample {
                 .init(
                     id: "pull",
                     question: "What happens when I pull the Start sheet down?",
-                    answer: "The mark is drawn up into the top of the screen as the sheet leaves, and the opening plays again. You can also drag the mark itself: it stretches, then springs back."
+                    answer: "The mark is drawn up into the top of the screen as the sheet leaves, and the opening plays again. On an iPhone on its side Start fills the screen and stays put; turn it upright to pull it down. You can also drag the mark itself: it stretches, then springs back."
                 ),
                 .init(
                     id: "haptics",
@@ -97,6 +97,22 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "4.4.0", sections: [
+                .init(title: "On Its Side", features: [
+                    .init(
+                        id: "stackedOnItsSide",
+                        title: "Stacked, never side by side",
+                        detail: "Turned on its side, Start stays beneath the mark. On an iPhone, Start and Preferences are normal sheets that fill the screen, closed with their buttons rather than a pull."
+                    ),
+                ]),
+                .init(title: "Credits", features: [
+                    .init(
+                        id: "draggableSignature",
+                        title: "A signature you can pull",
+                        detail: "Pull the signature at the end of Credits: it stays in its place and stretches toward your finger like elastic, then springs back when you let go."
+                    ),
+                ]),
+            ]),
             .init(version: "4.3.0", sections: [
                 .init(title: "Opening", features: [
                     .init(
