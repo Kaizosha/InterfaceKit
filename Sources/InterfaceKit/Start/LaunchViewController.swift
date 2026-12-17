@@ -1,7 +1,7 @@
 import UIKit
 
 /// The opening of a Kaizōsha app, meant to be a window's root: the launch
-/// arrows, then the Kaizōsha mark with the Start sheet beneath it, or beside it
+/// opening, then the Kaizōsha mark with the Start sheet beneath it, or beside it
 /// in a window that is wider than it is tall. Beside it, the mark stands on the
 /// side where the camera or Dynamic Island is showing, and Start on the other.
 ///
@@ -36,6 +36,7 @@ public final class LaunchViewController: UIViewController {
     private lazy var openingView: (any LaunchOpeningView)? = switch opening {
     case .arrows(let label): Self.labeled(LaunchArrowsView(), label)
     case .quotation(let label): Self.labeled(LaunchQuotationView(), label)
+    case .mark(let label): Self.labeled(LaunchMarkView(), label)
     case .none: nil
     }
 

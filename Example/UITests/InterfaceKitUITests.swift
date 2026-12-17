@@ -262,8 +262,9 @@ final class InterfaceKitUITests: XCTestCase {
     }
 
     private func pullStartAway() {
+        // Start is counted once it has finished rising, a moment after its header appears.
+        wait(for: [expectation(for: NSPredicate { [self] _, _ in openingCount > 0 }, evaluatedWith: nil)], timeout: 10)
         let openings = openingCount
-        XCTAssertGreaterThan(openings, 0)
         // A swipe across the headline alone is too short to carry a tall sheet away.
         element("start.header").coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.3)).press(
             forDuration: 0.05,
@@ -337,7 +338,7 @@ final class InterfaceKitUITests: XCTestCase {
         element("help.close").tap()
 
         tapWhenReady("catalog.version")
-        XCTAssertTrue(element("version.feature.systemSegments").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("version.feature.markOpening").waitForExistence(timeout: 5))
         XCTAssertTrue(element("version.build").exists)
         attachScreenshot("App Version")
         element("version.close").tap()

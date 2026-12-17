@@ -44,7 +44,7 @@ enum KaizoshaExample {
                 .init(
                     id: "opening",
                     question: "How do I open my app the way this one opens?",
-                    answer: "Make a LaunchViewController with your StartContent and set it as your window’s root view controller. It plays the arrows, then shows the Kaizōsha mark above the Start sheet. Set its two action handlers to decide what the buttons do."
+                    answer: "Make a LaunchViewController with your StartContent and set it as your window’s root view controller. It plays the opening you choose (the mark, the arrows or the quotation marks), then shows the Kaizōsha mark above the Start sheet. Set its two action handlers to decide what the buttons do."
                 ),
                 .init(
                     id: "motion",
@@ -97,6 +97,15 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "4.3.0", sections: [
+                .init(title: "Opening", features: [
+                    .init(
+                        id: "markOpening",
+                        title: "An opening of its own",
+                        detail: "The Kaizōsha mark glides up from below, through the middle and into the camera without stopping, then comes back down above Start."
+                    ),
+                ]),
+            ]),
             .init(version: "4.2.0", sections: [
                 .init(title: "Controls", features: [
                     .init(

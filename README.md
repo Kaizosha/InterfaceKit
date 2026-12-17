@@ -20,7 +20,7 @@ In Xcode choose **File › Add Package Dependencies** and enter:
 https://github.com/Kaizosha/InterfaceKit
 ```
 
-Choose version **4.2.0** or later and add the **InterfaceKit** product to your app target.
+Choose version **4.3.0** or later and add the **InterfaceKit** product to your app target.
 
 The repository is private and for Kaizōsha's own apps. Xcode needs a GitHub account with access to the Kaizosha organization (Settings, Accounts) to fetch it.
 
@@ -50,7 +50,7 @@ launch.onSecondaryAction = { start in
 window.rootViewController = launch
 ```
 
-Two arrows travel in along the window's diagonal from opposite corners and meet at its center, then the mark appears with the Start sheet beneath it. Every device turns, iPhone included: from iOS 27, in a window wider than it is tall, the sheet stands beside the mark instead, the mark on the side where the camera or Dynamic Island is. Before iOS 27 an iPhone keeps Start upright and turns only for the sheets opened above it. Pulling the sheet down draws the mark into the camera or Dynamic Island when one is showing, and plays the opening again. Dragging the mark stretches it. The mark in Preferences opens Credits when held, and travels into that sheet; dragging Credits away carries it back with your finger.
+Two arrows travel in along the window's diagonal from opposite corners and meet at its center, then the mark appears with the Start sheet beneath it. `.mark` is the mark's own opening instead: it travels from below the window, through the middle and on up into the camera or Dynamic Island in one smooth journey that only slows as it passes the middle, growing a little and keeping its shape, to come back down above Start as the sheet rises. `.quotation` brings in two quotation marks, for an app about speech. Every device turns, iPhone included: from iOS 27, in a window wider than it is tall, the sheet stands beside the mark instead, the mark on the side where the camera or Dynamic Island is. Before iOS 27 an iPhone keeps Start upright and turns only for the sheets opened above it. Pulling the sheet down draws the mark into the camera or Dynamic Island when one is showing, and plays the opening again. Dragging the mark stretches it. The mark in Preferences opens Credits when held, and travels into that sheet; dragging Credits away carries it back with your finger.
 
 ### Where sheets stand
 
@@ -157,7 +157,7 @@ This app's interface is built with InterfaceKit. Before adding or changing any s
 | Folder | Contents |
 |---|---|
 | `Sources/InterfaceKit/Logo` | The mark, its shaders' SwiftUI host, drag, lighting, haptics and the flight into Credits. |
-| `Sources/InterfaceKit/Start` | The launch arrows, the mark above Start, the Start sheet and its motion. |
+| `Sources/InterfaceKit/Start` | The openings (arrows, quotation marks, the mark), the mark above Start, the Start sheet and its motion. |
 | `Sources/InterfaceKit/Screens` | Preferences, Haptics, Credits, How to Use, App Version and their content types. |
 | `Sources/InterfaceKit/Sheets` | Sheet presentation, travel haptics and the web page sheet. |
 | `Sources/InterfaceKit/Interface` | Layout constants, glass rows, pages and controls. |

@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.3.0
+
+- `LaunchOpening.mark(accessibilityLabel:)` is the Kaizōsha mark's own opening. The mark glides from below the window, through the middle and on up into the camera or Dynamic Island in one smooth journey. It never stops: only its speed changes, slower as it passes the middle. It grows a little until it passes the middle, never past its size above Start, then shrinks evenly and fades without changing shape. It comes back down above Start as the sheet rises. Where no camera shows, it goes up into the top of the window. It plays no haptics. With Reduce Motion it only fades in and out in the middle.
+- The example opens with it.
+
 ## 4.2.0
 
 - Segmented choices are the system's again, as in Safari: every choice as wide as the longest. `InterfaceSegmentedPicker` is SwiftUI's segmented `Picker`, and `GlassSegmentedRow` a plain `UISegmentedControl`. When it takes only the width it needs, `InterfaceSegmentedPicker` leaves room on both sides of the longest word, so no word sits tight against its edges.

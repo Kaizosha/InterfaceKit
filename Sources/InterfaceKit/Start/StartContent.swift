@@ -82,6 +82,12 @@ public enum LaunchOpening: Sendable, Equatable {
     /// at each beat. For an app about speech.
     /// - Parameter accessibilityLabel: What VoiceOver says while the marks play.
     case quotation(accessibilityLabel: String)
+    /// The Kaizōsha mark travels from below the window, through the middle and
+    /// on up into the camera or Dynamic Island in one smooth journey, slowing as
+    /// it passes the middle but never stopping, and keeping its shape. It comes back down above Start as the sheet
+    /// rises.
+    /// - Parameter accessibilityLabel: What VoiceOver says while the mark plays.
+    case mark(accessibilityLabel: String)
     /// The Start sheet rises at once.
     case none
 }

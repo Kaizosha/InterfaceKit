@@ -1,8 +1,8 @@
 import InterfaceKit
 import UIKit
 
-/// The example opens the way a Kaizōsha app does: the launch arrows, then the
-/// mark above the Start sheet. Start's two actions lead to the catalog of
+/// The example opens the way a Kaizōsha app does: its own opening, where the
+/// mark glides up from below into the camera, then the mark above the Start sheet. Start's two actions lead to the catalog of
 /// components and to Preferences.
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -17,7 +17,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard window == nil else { return }
         let launch = LaunchViewController(
             content: KaizoshaExample.start,
-            opening: .arrows(accessibilityLabel: KaizoshaExample.productName)
+            opening: .mark(accessibilityLabel: KaizoshaExample.productName)
         )
         // Launch with `-KeepStatusBarHidden YES` to see an app that never shows the status bar.
         launch.keepsStatusBarHidden = UserDefaults.standard.bool(forKey: "KeepStatusBarHidden")

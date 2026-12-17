@@ -21,10 +21,10 @@ final class CatalogViewController: SettingsPageViewController {
         ]))
         contentStack.addArrangedSubview(SettingsSectionView(title: "The Opening", rows: [
             GlassRowButton(title: "Start", destination: .sheet, identifier: "catalog.start") { [weak self] in
-                // Closing Start replays the opening: the arrows, the mark, then the sheet again.
+                // Closing Start replays the opening: the mark glides up into the camera, then the sheet rises again.
                 self?.view.window?.rootViewController?.dismiss(animated: true)
             },
-            SupportingTextView("Closes everything and plays the opening again: the arrows, the mark, then the Start sheet."),
+            SupportingTextView("Closes everything and plays the opening again: the mark glides up from below into the camera, then comes back down above the Start sheet."),
             GlassRowButton(title: "Sheet Placement", destination: .pushedPage, identifier: "catalog.placement") { [weak self] in
                 self?.navigationController?.pushViewController(PlacementViewController(), animated: true)
             },
