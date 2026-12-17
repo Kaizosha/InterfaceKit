@@ -95,7 +95,7 @@ public enum RowDestination: Sendable {
 }
 
 /// How a row's title and value share its width. The title keeps the width its words need, up to most of the row, so a
-/// long value never breaks it in the middle of a word. The value takes what is left, on two lines if it must.
+/// long value never pushes it aside. The value takes what is left. Both stay on one line, as `RowLines` keeps them.
 @MainActor
 enum RowProportions {
     static let longestTitle: CGFloat = 0.62
@@ -103,12 +103,30 @@ enum RowProportions {
     static func apply(title: UILabel, value: UILabel, in row: UIStackView) {
         title.setContentCompressionResistancePriority(.defaultHigh + 1, for: .horizontal)
         value.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
-        value.numberOfLines = 2
-        value.lineBreakMode = .byTruncatingTail
+        RowLines.keep([title, value], toOneLineIn: row)
         let limit = title.widthAnchor.constraint(lessThanOrEqualTo: row.widthAnchor, multiplier: longestTitle)
         // Gives way when there is no value, and the title has the row to itself.
         limit.priority = .defaultHigh + 2
         limit.isActive = true
+    }
+}
+
+/// A row's words stay on one line, as in Settings, and end in an ellipsis when the row is too narrow for them. At the
+/// accessibility text sizes they wrap instead, so nothing is cut short of a reader who needs the larger text.
+@MainActor
+enum RowLines {
+    static func keep(_ labels: [UILabel], toOneLineIn view: UIView) {
+        func apply(_ traits: UITraitCollection) {
+            let wraps = traits.preferredContentSizeCategory.isAccessibilityCategory
+            for label in labels {
+                label.numberOfLines = wraps ? 0 : 1
+                label.lineBreakMode = .byTruncatingTail
+            }
+        }
+        apply(view.traitCollection)
+        view.registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (view: UIView, _) in
+            apply(view.traitCollection)
+        }
     }
 }
 
@@ -328,6 +346,7 @@ public final class GlassSwitchRow: UIView {
         control.addAction(UIAction { [weak control] _ in onChange(control?.isOn ?? true) }, for: .valueChanged)
 
         let line = UIStackView(arrangedSubviews: [label, control])
+        RowLines.keep([label], toOneLineIn: line)
         line.spacing = 12
         line.alignment = .center
         line.translatesAutoresizingMaskIntoConstraints = false

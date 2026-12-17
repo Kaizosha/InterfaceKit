@@ -20,7 +20,7 @@ In Xcode choose **File › Add Package Dependencies** and enter:
 https://github.com/Kaizosha/InterfaceKit
 ```
 
-Choose version **4.4.0** or later and add the **InterfaceKit** product to your app target.
+Choose version **4.4.1** or later and add the **InterfaceKit** product to your app target.
 
 The repository is private and for Kaizōsha's own apps. Xcode needs a GitHub account with access to the Kaizosha organization (Settings, Accounts) to fetch it.
 
@@ -94,7 +94,7 @@ On an iPad a page sheet is a page wide, with a margin at each side and below, as
 | Appearance | `InterfaceAppearance`, `AppearancePreference` | Nothing |
 | Rating prompt | `ReviewPrompt`, `ReviewRequester`, `PreferencesRow.rate` | Your own count of uses and active days |
 | Sheets | `presentInterfaceSheet(root:)`, `presentWebPage(_:)`, `SheetViewController`, `SheetNavigationController` | Your view controller |
-| Building blocks | `SettingsPageViewController`, `SearchablePageViewController`, `SettingsSectionView`, `GlassRowButton`, `GlassSwitchRow`, `GlassSegmentedRow`, `GlassTextEntryRow`, `DisclosureRowView`, `GlassPanel`, `SupportingTextView`, `SegmentActionControl`, `LinkControl` | Titles and actions |
+| Building blocks | `SettingsPageViewController`, `SearchablePageViewController`, `SettingsSectionView`, `GlassRowButton`, `GlassSwitchRow`, `GlassSegmentedRow`, `GlassTextEntryRow`, `DisclosureRowView`, `GlassPanel`, `SupportingTextView`, `SegmentActionControl`, `LinkControl` | Titles and actions; a row's words stay on one line, as in Settings, and wrap only at the accessibility text sizes |
 
 Preferences rows cover the common cases:
 

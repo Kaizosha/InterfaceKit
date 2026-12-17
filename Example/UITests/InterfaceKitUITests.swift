@@ -367,7 +367,7 @@ final class InterfaceKitUITests: XCTestCase {
         element("help.close").tap()
 
         tapWhenReady("catalog.version")
-        XCTAssertTrue(element("version.feature.stackedOnItsSide").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("version.feature.oneLineRows").waitForExistence(timeout: 5))
         XCTAssertTrue(element("version.build").exists)
         attachScreenshot("App Version")
         element("version.close").tap()

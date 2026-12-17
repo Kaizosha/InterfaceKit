@@ -97,6 +97,15 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "4.4.1", sections: [
+                .init(title: "Rows", features: [
+                    .init(
+                        id: "oneLineRows",
+                        title: "One line a row",
+                        detail: "Rows in Preferences, How to Use and What’s New keep their words on one line, as in Settings. Longer words end in an ellipsis, and wrap only at the largest text sizes."
+                    ),
+                ]),
+            ]),
             .init(version: "4.4.0", sections: [
                 .init(title: "On Its Side", features: [
                     .init(

@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.4.1
+
+- Glass rows keep their title and value on one line, as rows in Settings do: words too long for the row end in an ellipsis instead of taking a second line. This covers `GlassRowButton`, `GlassSwitchRow`, `GlassValueRow`, `GlassSelectionRow` and the questions in How to Use and What's New. At the accessibility text sizes they still wrap.
+
 ## 4.4.0
 
 - Start stays beneath the mark however the device is held, never beside it. On an iPhone on its side, Start and the sheets above it are normal sheets that fill the screen, with nothing resized and no strip left at either side. Like any sheet that fills an iPhone's screen on its side, they are not pulled down there: sheets close with their buttons, and Start pulls away again once the iPhone is upright. Only a partly folded iPhone Duo still puts the mark and Start on either side of its fold.

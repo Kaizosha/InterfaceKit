@@ -30,6 +30,7 @@ public final class GlassSelectionRow: UIButton {
         checkmark.setContentCompressionResistancePriority(.required, for: .horizontal)
 
         let content = UIStackView(arrangedSubviews: [titleView, checkmark])
+        RowLines.keep([titleView], toOneLineIn: content)
         content.spacing = 12
         content.alignment = .center
         content.isUserInteractionEnabled = false
