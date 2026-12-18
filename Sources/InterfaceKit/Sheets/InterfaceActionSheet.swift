@@ -82,10 +82,12 @@ public extension View {
         })
     }
 
-    /// Asks for a name in a sheet at half height. Use it in place of an alert
-    /// with a field. The name is saved once the sheet has closed.
+    /// Asks for a name in a sheet at half height, which rises to full height for
+    /// the keyboard. Use it in place of an alert with a field. The name is saved
+    /// once the sheet has closed.
     func interfaceNameSheet(isPresented: Binding<Bool>, _ sheet: @escaping () -> InterfaceNameSheet?) -> some View {
-        modifier(DeferredActionSheet(isPresented: isPresented) { run in
+        // With only half height to rest at, the system dims behind the sheet while the keyboard holds it up, which grays its glass.
+        modifier(DeferredActionSheet(isPresented: isPresented, detents: [.medium, .large]) { run in
             if let sheet = sheet() {
                 NameSheetContent(sheet: sheet, onCancel: { isPresented.wrappedValue = false }, onSave: { name in
                     run { sheet.save(name) }
@@ -113,8 +115,9 @@ public extension UIViewController {
         })
     }
 
-    /// Asks for a name in a sheet at half height. Use it in place of a
-    /// `UIAlertController` with a field. The name is saved once the sheet has closed.
+    /// Asks for a name in a sheet at half height, which rises to full height for
+    /// the keyboard. Use it in place of a `UIAlertController` with a field. The
+    /// name is saved once the sheet has closed.
     func presentInterfaceNameSheet(_ sheet: InterfaceNameSheet) {
         var saved: String?
         weak var presented: InterfaceHostingController?
@@ -125,7 +128,7 @@ public extension UIViewController {
             })
         }
         presented = host
-        presentInterfaceSheet(host, configure: { $0.detents = [.medium()] }, onDismiss: {
+        presentInterfaceSheet(host, configure: { $0.detents = [.medium(), .large()] }, onDismiss: {
             if let saved { sheet.save(saved) }
         })
     }
@@ -134,6 +137,7 @@ public extension UIViewController {
 /// Holds what was chosen until the sheet has closed.
 private struct DeferredActionSheet<SheetContent: View>: ViewModifier {
     @Binding var isPresented: Bool
+    var detents: Set<InterfaceSheetConfiguration.Detent> = [.medium]
     @ViewBuilder let sheet: (_ run: @escaping (@escaping () -> Void) -> Void) -> SheetContent
     @State private var pending: (() -> Void)?
 
@@ -142,7 +146,7 @@ private struct DeferredActionSheet<SheetContent: View>: ViewModifier {
             let action = pending
             pending = nil
             action?()
-        }, configuration: .init(detents: [.medium])) {
+        }, configuration: .init(detents: detents)) {
             sheet { action in
                 pending = action
                 isPresented = false
@@ -156,7 +160,32 @@ private struct ActionSheetContent: View {
     let onCancel: () -> Void
     let onConfirm: () -> Void
 
+    /// The widest the two buttons stand side by side.
+    private static let maximumBarWidth: CGFloat = 480
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var width: CGFloat = 0
+
+    private var room: CGFloat { min(width - InterfaceLayout.contentInset * 2, Self.maximumBarWidth) }
+
+    /// The room the two buttons share in the bottom bar, or `nil` when one of them has too little for its words.
+    private var barWidth: CGFloat? {
+        (room - InterfaceLayout.rowSpacing) / 2 >= leastButtonWidth(at: typeSize) ? room : nil
+    }
+
+    /// The largest text, up to the reader's own, at which each button fits when it has the whole width.
+    private var stackedTypeSize: DynamicTypeSize {
+        DynamicTypeSize.allCases.last { $0 <= typeSize && leastButtonWidth(at: $0) <= room } ?? .xSmall
+    }
+
+    private func leastButtonWidth(at size: DynamicTypeSize) -> CGFloat {
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
+        return [String(localized: sheet.action), Strings.localized("Cancel")]
+            .map { SegmentActionControl.fittingWidth(of: $0, in: traits) }.max() ?? 0
+    }
+
     var body: some View {
+        let barWidth = barWidth
         NavigationStack {
             ScrollView {
                 sheet.message
@@ -168,27 +197,43 @@ private struct ActionSheetContent: View {
                     .padding(.vertical, InterfaceLayout.groupedContentInset)
             }
             .scrollBounceBehavior(.basedOnSize)
-            .safeAreaBar(edge: .bottom) { actions }
+            .background {
+                // Escape on a keyboard; the segments are not SwiftUI buttons.
+                Button("", action: onCancel).keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true)
+            }
+            .safeAreaBar(edge: .bottom) {
+                // Words too long to stand side by side: the action above Cancel.
+                if barWidth == nil, width > 0 {
+                    VStack(spacing: InterfaceLayout.rowSpacing) { confirm; cancel }
+                        .dynamicTypeSize(stackedTypeSize)
+                        .frame(maxWidth: Self.maximumBarWidth)
+                        .padding(.horizontal, InterfaceLayout.contentInset)
+                        .padding(.vertical, InterfaceLayout.groupedContentInset)
+                }
+            }
+            .toolbar {
+                if let barWidth {
+                    ToolbarSpacer(.flexible, placement: .bottomBar)
+                    barItem(width: barWidth)
+                    ToolbarSpacer(.flexible, placement: .bottomBar)
+                }
+            }
             .navigationTitle(sheet.title)
             .toolbarTitleDisplayMode(.inline)
             .containerBackground(.clear, for: .navigation)
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .accessibilityAction(.escape, onCancel)
     }
 
-    /// Side by side where both have room for their words, Cancel first; otherwise the action above Cancel.
-    private var actions: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: InterfaceLayout.rowSpacing) { cancel; confirm }
-            VStack(spacing: InterfaceLayout.rowSpacing) { confirm; cancel }
+    /// Cancel, then the action, in the bottom bar. They bring their own glass.
+    @ToolbarContentBuilder
+    private func barItem(width: CGFloat) -> some ToolbarContent {
+        let item = ToolbarItem(placement: .bottomBar) {
+            HStack(spacing: InterfaceLayout.rowSpacing) { cancel; confirm }.frame(width: width)
         }
-        .frame(maxWidth: 480)
-        .padding(.horizontal, InterfaceLayout.contentInset)
-        .padding(.vertical, InterfaceLayout.groupedContentInset)
-        .background {
-            // Escape on a keyboard; the segments are not SwiftUI buttons.
-            Button("", action: onCancel).keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true)
-        }
+        .sharedBackgroundVisibility(.hidden)
+        if #available(iOS 27.0, *) { item.contentMarginsRemoved() } else { item }
     }
 
     private var confirm: some View {
@@ -229,7 +274,7 @@ private struct NameSheetContent: View {
                     .onSubmit { if sheet.canSave(name) { onSave(name) } }
                     .padding(.horizontal, InterfaceLayout.rowContentHorizontalInset)
                     .frame(minHeight: InterfaceLayout.rowMinimumHeight)
-                    .glassEffect(.regular, in: .capsule)
+                    .glassEffect(.regular.interactive(), in: .capsule)
                     .accessibilityIdentifier(sheet.fieldIdentifier)
                     .padding(.horizontal, InterfaceLayout.groupedContentInset)
                     .padding(.vertical, InterfaceLayout.groupedContentInset)
@@ -243,9 +288,9 @@ private struct NameSheetContent: View {
                         .keyboardShortcut(.cancelAction)
                         .accessibilityIdentifier("\(sheet.saveIdentifier).cancel")
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(role: .confirm) { onSave(name) }
-                        .tint(.primary)
+                // Clear glass like Close: the confirmation place would fill it with the tint.
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(Strings.localized("Done"), systemImage: "checkmark") { onSave(name) }
                         .disabled(!sheet.canSave(name))
                         .accessibilityIdentifier(sheet.saveIdentifier)
                 }

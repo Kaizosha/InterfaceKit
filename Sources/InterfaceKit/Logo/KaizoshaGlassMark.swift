@@ -38,7 +38,7 @@ struct KaizoshaGlassMark: View {
         let scale = displayScale
 
         Group {
-            if let artwork { artwork } else { KaizoshaLogoArtwork(reduceTransparency: reduceTransparency) }
+            if let artwork { artwork } else { KaizoshaLogoArtwork(reduceTransparency: reduceTransparency, castsShadow: castsShadow) }
         }
         .compositingGroup()
         .visualEffect { content, proxy in

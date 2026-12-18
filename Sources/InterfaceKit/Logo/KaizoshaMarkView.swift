@@ -160,6 +160,8 @@ public final class KaizoshaMarkView: UIView {
             .blur(radius: pose.blurRadius)
             .opacity(pose.opacity)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // A logo is never mirrored, whichever way the reader's language runs.
+            .environment(\.layoutDirection, .leftToRight)
         }
     }
 }

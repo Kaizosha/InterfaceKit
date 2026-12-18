@@ -14,6 +14,9 @@ public enum InterfaceLayout {
     public static let sectionSpacing: CGFloat = 28
     public static let rowVerticalPadding: CGFloat = 10
     public static let rowMinimumHeight: CGFloat = 54
+    /// How round a row's corners get. A row a line tall has fully round ends; one that larger text makes taller keeps
+    /// these corners, so they never reach its words.
+    public static let rowMaximumCornerRadius: CGFloat = 30
     public static let supportingTextTopPadding: CGFloat = 2
     public static let supportingTextSpacing: CGFloat = 6
     public static let supportingTextBottomPadding: CGFloat = 8

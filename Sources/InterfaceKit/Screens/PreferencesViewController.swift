@@ -155,11 +155,8 @@ public final class PreferencesViewController: SearchablePageViewController {
         case .menu(let title, let identifier, let value, let menu):
             let row = GlassRowButton(title: title, value: value(), destination: .menu, identifier: identifier)
             // Built as it opens, so the checkmark is on the choice saved now.
-            row.rowMenu = UIMenu(children: [UIDeferredMenuElement.uncached { [weak self] done in
-                done(menu().children)
-                // The row shows the new choice once the menu has closed.
-                DispatchQueue.main.async { self?.refresh() }
-            }])
+            row.rowMenu = UIMenu(children: [UIDeferredMenuElement.uncached { done in done(menu().children) }])
+            row.onMenuClosed = { [weak self] in self?.refresh() }
             refreshers.append { [weak row] in row?.rowValue = value() }
             return row
         case .custom(let make):

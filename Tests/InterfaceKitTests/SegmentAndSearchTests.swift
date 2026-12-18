@@ -23,6 +23,26 @@ struct EvenSegmentTests {
 
 @MainActor @Suite("Search dictation")
 struct SearchDictationTests {
+    /// A bar keeps its height at the accessibility sizes, so the microphone in its field stops growing there.
+    @Test func theMicrophoneFitsItsFieldAtEveryTextSize() throws {
+        SearchDictation.listen = { AsyncThrowingStream { $0.finish() } }
+        defer { SearchDictation.listen = nil }
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
+        let field = UITextField(frame: CGRect(x: 0, y: 0, width: 300, height: 48))
+        window.addSubview(field)
+        window.isHidden = false
+        SearchDictationButton.attach(to: field)
+        func height(at size: UIContentSizeCategory) throws -> CGFloat {
+            window.traitOverrides.preferredContentSizeCategory = size
+            window.layoutIfNeeded()
+            return try #require((field.rightView as? SearchDictationButton)?.imageView).bounds.height
+        }
+        let ordinary = try height(at: .large), largest = try height(at: .extraExtraExtraLarge)
+        #expect(ordinary > 0 && ordinary < largest)
+        #expect(largest <= 44)
+        #expect(try height(at: .accessibilityExtraExtraExtraLarge) == largest)
+    }
+
     /// One test, since `listen` is shared by every field.
     @Test func theButtonComesWithAListenerAndOnlyOnce() {
         SearchDictation.listen = nil

@@ -149,7 +149,7 @@ public final class InterfaceHostingController: UIHostingController<AnyView>, Int
 
     /// Replaces what the sheet shows.
     public func setContent<Content: View>(_ content: Content) {
-        rootView = AnyView(content.environment(\.dismissInterfaceSheet, DismissInterfaceSheetAction(sheet: self) { [weak self] in
+        rootView = AnyView(content.softScrollEdges().environment(\.dismissInterfaceSheet, DismissInterfaceSheetAction(sheet: self) { [weak self] in
             self?.dismissInterfaceSheet()
         }))
     }
@@ -173,6 +173,11 @@ public final class InterfaceHostingController: UIHostingController<AnyView>, Int
         sheetBehavior.viewDidDisappear()
         if isBeingDismissed || presentingViewController == nil { onDisappeared?(self) }
     }
+}
+
+private extension View {
+    /// Everything that scrolls in a kit sheet fades softly under its bars, as the kit's own pages do.
+    func softScrollEdges() -> some View { scrollEdgeEffectStyle(.soft, for: .all) }
 }
 
 /// Keeps one kit sheet in step with a binding: presents it when the binding
@@ -286,6 +291,7 @@ private struct InterfaceSheetPresenter: UIViewControllerRepresentable {
 
         private func show(_ request: InterfaceSheetPresenter, in host: InterfaceHostingController, environment: EnvironmentValues) {
             host.rootView = AnyView(request.content()
+                .softScrollEdges()
                 .environment(\.dismissInterfaceSheet, DismissInterfaceSheetAction(sheet: host) { [weak self, weak host] in
                     guard let self, let host, self.host === host else { return }
                     self.requestDismissal()

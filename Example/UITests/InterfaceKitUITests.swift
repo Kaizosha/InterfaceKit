@@ -367,7 +367,7 @@ final class InterfaceKitUITests: XCTestCase {
         element("help.close").tap()
 
         tapWhenReady("catalog.version")
-        XCTAssertTrue(element("version.feature.oneLineRows").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("version.feature.bottomBarActions").waitForExistence(timeout: 5))
         XCTAssertTrue(element("version.build").exists)
         attachScreenshot("App Version")
         element("version.close").tap()
@@ -468,6 +468,11 @@ final class InterfaceKitUITests: XCTestCase {
         element("elements.counter").tap()
         XCTAssertEqual(element("elements.counter").label, "Tap Me, 2")
         tapWhenReady("elements.ask")
+        XCTAssertTrue(element("elements.ask.confirm").wait(for: \.isHittable, toEqual: true, timeout: 5))
+        let ask = element("elements.ask.confirm").frame, cancel = element("elements.ask.confirm.cancel").frame
+        XCTAssertEqual(ask.midY, cancel.midY, accuracy: 1, "Cancel stands beside the action.")
+        XCTAssertLessThan(cancel.maxX, ask.minX)
+        attachScreenshot("Action sheet")
         tapWhenReady("elements.ask.confirm.cancel")
         XCTAssertTrue(element("elements.ask.confirm").waitForNonExistence(timeout: 5))
         XCTAssertEqual(element("elements.ask").label, "Asks First, Off")

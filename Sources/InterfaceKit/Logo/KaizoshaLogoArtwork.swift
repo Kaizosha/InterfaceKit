@@ -5,6 +5,8 @@ import SwiftUI
 struct KaizoshaLogoArtwork: View {
     let reduceTransparency: Bool
     var isSolid = false
+    /// System glass casts a soft shadow of its own. Without it the glass ends at the pillars' edge.
+    var castsShadow = true
     var body: some View {
         let pillars = KaizoshaPillarsShape()
 
@@ -18,6 +20,7 @@ struct KaizoshaLogoArtwork: View {
                             .regular.tint(Color.primary.opacity(0.08)),
                             in: pillars
                         )
+                        .mask { if castsShadow { Rectangle().padding(-KaizoshaLogoArtworkLayout.glassShadowRoom) } else { pillars } }
                         .overlay {
                             pillars
                                 .stroke(

@@ -53,6 +53,11 @@ public final class GlassSelectionRow: UIButton {
     @available(*, unavailable)
     public required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+    public override func layoutSubviews() {
+        super.layoutSubviews()
+        roundRowCorners()
+    }
+
     private func refresh() {
         // Hidden with alpha, so the title keeps its width as the checkmark moves.
         checkmark.alpha = isChosen ? 1 : 0

@@ -1,8 +1,11 @@
 # What to Test
 
-InterfaceKit 4.4.1: rows keep their words on one line. It also carries 4.4.0: the Kaizōsha mark has an opening of its own, on its side Start stays beneath the mark, and the signature in Credits stretches when pulled.
+InterfaceKit 4.5.0: sheets that ask first keep their buttons in the bottom bar, and typing a name is clear glass throughout. It also carries 4.4.1, rows that keep their words on one line, and 4.4.0: the Kaizōsha mark has an opening of its own, on its side Start stays beneath the mark, and the signature in Credits stretches when pulled.
 
-- Open Preferences, How to Use and App Version, upright and on its side. Every row's title and value should stay on one line, with longer words ending in "…" rather than wrapping onto a second line. With the largest accessibility text size (Settings, Accessibility, Display & Text Size, Larger Text), rows may wrap again so nothing is cut off.
+- Browse Components, then Rows and Controls: tap Asks First. Cancel and Turn On should stand side by side at the bottom of the sheet, with the same room on both sides. With the largest accessibility text size they stand one above the other, inside the sheet's margins.
+- In the same list, tap Asks for a Name. The sheet should rise to full height with the keyboard, and the field, the close button and the checkmark should be clear glass, not gray, in light and dark.
+
+- Open Preferences, How to Use and App Version, upright and on its side. Every row's title and value should stay on one line, with longer words ending in "…" rather than wrapping onto a second line. With the largest accessibility text size (Settings, Accessibility, Display & Text Size, Larger Text), each value should stand beneath its title, rows should still reach both sides of the page, no word should be broken in two, and the microphone in the search field should not be cut off.
 
 - Open the app. The Kaizōsha mark should glide up from the bottom of the screen, through the middle and into the Dynamic Island in one smooth movement, slowing a little as it passes the middle but never stopping or bending, and with no taps. It grows a little until it passes the middle, staying smaller than it is above Start, then shrinks and fades into the Dynamic Island. It comes back down above Start as the sheet rises.
 - Pull Start down: the mark goes into the Dynamic Island as before, and the opening plays again. Browse Components, then The Opening, Start, should replay it too.
@@ -10,4 +13,4 @@ InterfaceKit 4.4.1: rows keep their words on one line. It also carries 4.4.0: th
 - On an iPad on its side, the mark should stay above Start, with Start beneath it as when upright.
 - Browse Components, then Made by Kaizōsha: once the signature has written itself, pull it. It should stay in its place and stretch toward your finger like elastic, without sliding away, and spring back when you let go. Credits should not scroll or close while you pull it.
 - With Reduce Motion on (Settings, Accessibility, Motion), the mark should only fade in and out in the middle.
-- Preferences, then App Version: 4.4.1 should be at the top with "One line a row", then 4.4.0 with "Stacked, never side by side" and "A signature you can pull", then 4.3.0 with "An opening of its own".
+- Preferences, then App Version: 4.5.0 should be at the top with "Answers in the bottom bar" and "Names in glass", then 4.4.1 with "One line a row", then 4.4.0 with "Stacked, never side by side" and "A signature you can pull", then 4.3.0 with "An opening of its own".

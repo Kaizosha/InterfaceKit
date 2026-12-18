@@ -34,6 +34,8 @@ final class CreditsContactViewController: UIViewController, UIPopoverPresentatio
         // Scrolls where the links are taller than the room the popover is given.
         let scroll = UIScrollView()
         scroll.alwaysBounceVertical = false
+        scroll.topEdgeEffect.style = .soft
+        scroll.bottomEdgeEffect.style = .soft
         scroll.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(scroll)
         scroll.addSubview(stack)

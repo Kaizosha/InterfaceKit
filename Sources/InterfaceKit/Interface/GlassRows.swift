@@ -1,8 +1,9 @@
 import UIKit
 
-/// A glass surface that holds content but does not react to touches itself.
+/// A glass surface that holds content but does not react to touches itself. Its ends are round while it is a line tall,
+/// and its corners stay clear of its words when it is taller.
 public final class GlassPanel: UIVisualEffectView {
-    public init(corners: UICornerConfiguration = .capsule()) {
+    public init(corners: UICornerConfiguration = .capsule(maximumRadius: InterfaceLayout.rowMaximumCornerRadius)) {
         super.init(effect: UIGlassEffect())
         cornerConfiguration = corners
     }
@@ -95,44 +96,104 @@ public enum RowDestination: Sendable {
 }
 
 /// How a row's title and value share its width. The title keeps the width its words need, up to most of the row, so a
-/// long value never pushes it aside. The value takes what is left. Both stay on one line, as `RowLines` keeps them.
+/// long value never pushes it aside. The value takes what is left. Both stay on one line, as `RowLines` keeps them. At
+/// the accessibility text sizes there is no room for two side by side, so the value stands beneath the title.
 @MainActor
 enum RowProportions {
-    static let longestTitle: CGFloat = 0.62
+    static let longestTitle: CGFloat = 0.66
 
-    static func apply(title: UILabel, value: UILabel, in row: UIStackView) {
+    /// The title and the value together, to stand at the start of a row.
+    static func words(title: UILabel, value: UILabel) -> UIStackView {
+        let words = UIStackView(arrangedSubviews: [title, value])
         title.setContentCompressionResistancePriority(.defaultHigh + 1, for: .horizontal)
         value.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
-        RowLines.keep([title, value], toOneLineIn: row)
-        let limit = title.widthAnchor.constraint(lessThanOrEqualTo: row.widthAnchor, multiplier: longestTitle)
+        RowLines.keep([title, value], toOneLineIn: words)
+        let limit = title.widthAnchor.constraint(lessThanOrEqualTo: words.widthAnchor, multiplier: longestTitle)
         // Gives way when there is no value, and the title has the row to itself.
         limit.priority = .defaultHigh + 2
-        limit.isActive = true
+
+        func apply(_ traits: UITraitCollection) {
+            let stacks = traits.preferredContentSizeCategory.isAccessibilityCategory
+            limit.isActive = !stacks
+            words.axis = stacks ? .vertical : .horizontal
+            words.alignment = stacks ? .fill : .center
+            words.spacing = stacks ? 2 : 12
+            value.textAlignment = stacks ? .natural : .right
+            // Beneath the title it must not hold the row to the width of its own words.
+            value.setContentHuggingPriority(stacks ? .defaultLow : .required, for: .horizontal)
+        }
+        apply(words.traitCollection)
+        words.registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (view: UIView, _) in
+            apply(view.traitCollection)
+        }
+        return words
     }
 }
 
 /// A row's words stay on one line, as in Settings, and end in an ellipsis when the row is too narrow for them. At the
-/// accessibility text sizes they wrap instead, so nothing is cut short of a reader who needs the larger text.
+/// accessibility text sizes they wrap instead, so nothing is cut short of a reader who needs the larger text: each word
+/// may have a line to itself, and one too long for the row is set smaller rather than broken in two.
 @MainActor
 enum RowLines {
+    static let smallestScale: CGFloat = 0.5
+
     static func keep(_ labels: [UILabel], toOneLineIn view: UIView) {
-        func apply(_ traits: UITraitCollection) {
-            let wraps = traits.preferredContentSizeCategory.isAccessibilityCategory
-            for label in labels {
-                label.numberOfLines = wraps ? 0 : 1
-                label.lineBreakMode = .byTruncatingTail
-            }
-        }
-        apply(view.traitCollection)
+        update(labels, for: view.traitCollection)
         view.registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (view: UIView, _) in
-            apply(view.traitCollection)
+            update(labels, for: view.traitCollection)
         }
+    }
+
+    /// Call it again when the words change.
+    static func update(_ labels: [UILabel], for traits: UITraitCollection) {
+        let wraps = traits.preferredContentSizeCategory.isAccessibilityCategory
+        for label in labels {
+            label.numberOfLines = wraps ? max(1, wordCount(in: label.text ?? "")) : 1
+            label.adjustsFontSizeToFitWidth = wraps
+            label.minimumScaleFactor = wraps ? smallestScale : 0
+            label.lineBreakMode = .byTruncatingTail
+        }
+    }
+
+    private static func wordCount(in text: String) -> Int {
+        var count = 0
+        text.enumerateSubstrings(in: text.startIndex..., options: [.byWords, .substringNotRequired]) { _, _, _, _ in count += 1 }
+        return count
+    }
+}
+
+extension UIButton {
+    /// Gives a glass row the corners `GlassPanel` has. Call it from `layoutSubviews`: a glass button draws its own
+    /// shape, which can't be told how round it may get.
+    func roundRowCorners() {
+        guard var configuration else { return }
+        let style: UIButton.Configuration.CornerStyle =
+            bounds.height > InterfaceLayout.rowMaximumCornerRadius * 2 ? .fixed : .capsule
+        guard configuration.cornerStyle != style else { return }
+        configuration.cornerStyle = style
+        configuration.background.cornerRadius = InterfaceLayout.rowMaximumCornerRadius
+        self.configuration = configuration
     }
 }
 
 /// One independently actionable glass row: a title, an optional value, and a
 /// symbol for where the row leads.
 public final class GlassRowButton: UIButton {
+    /// Owns the menu and says when it has closed.
+    private final class MenuAnchorButton: UIButton {
+        var onMenuClosed: (() -> Void)?
+
+        override func contextMenuInteraction(
+            _ interaction: UIContextMenuInteraction,
+            willEndFor configuration: UIContextMenuConfiguration,
+            animator: (any UIContextMenuInteractionAnimating)?
+        ) {
+            super.contextMenuInteraction(interaction, willEndFor: configuration, animator: animator)
+            // The choice is made as the menu closes, so read it once that is done.
+            if let animator { animator.addCompletion { [weak self] in self?.onMenuClosed?() } } else { onMenuClosed?() }
+        }
+    }
+
     public let accessoryView = UIImageView()
     private let titleView = UILabel.interface()
     private let valueView = UILabel.interface(color: .secondaryLabel, alignment: .right)
@@ -144,7 +205,13 @@ public final class GlassRowButton: UIButton {
         get { menuAnchor.menu }
         set { menuAnchor.menu = newValue }
     }
-    private let menuAnchor = UIButton(type: .system)
+    /// Called as a `.menu` row's menu closes, with or without a new choice.
+    public var onMenuClosed: (() -> Void)? {
+        get { menuAnchor.onMenuClosed }
+        set { menuAnchor.onMenuClosed = newValue }
+    }
+    private let menuAnchor = MenuAnchorButton(type: .system)
+    private let opensMenu: Bool
 
     public init(
         title: String,
@@ -155,8 +222,9 @@ public final class GlassRowButton: UIButton {
     ) {
         rowTitle = title
         rowValue = value
+        opensMenu = destination == .menu
         super.init(frame: .zero)
-        if destination == .menu {
+        if opensMenu {
             // A button that owns a menu turns itself into that menu. The row
             // stays a plain button on a still glass surface, and the menu
             // belongs to a point-sized anchor beside the row's symbol, so it
@@ -205,8 +273,7 @@ public final class GlassRowButton: UIButton {
         accessoryView.setContentHuggingPriority(.required, for: .horizontal)
         accessoryView.setContentCompressionResistancePriority(.required, for: .horizontal)
 
-        let content = UIStackView(arrangedSubviews: [titleView, valueView, accessoryView])
-        RowProportions.apply(title: titleView, value: valueView, in: content)
+        let content = UIStackView(arrangedSubviews: [RowProportions.words(title: titleView, value: valueView), accessoryView])
         content.spacing = 12
         content.alignment = .center
         content.isUserInteractionEnabled = false
@@ -229,10 +296,17 @@ public final class GlassRowButton: UIButton {
     @available(*, unavailable)
     public required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+    public override func layoutSubviews() {
+        super.layoutSubviews()
+        // A menu's row stands on a panel of its own, which rounds itself.
+        if !opensMenu { roundRowCorners() }
+    }
+
     private func refresh() {
         titleView.text = rowTitle
         valueView.text = rowValue
         valueView.isHidden = rowValue == nil
+        RowLines.update([titleView, valueView], for: traitCollection)
         accessibilityLabel = [rowTitle, rowValue].compactMap { $0 }.joined(separator: ", ")
     }
 }
@@ -393,10 +467,7 @@ public final class GlassValueRow: UIView {
         )
         valueView.setContentHuggingPriority(.required, for: .horizontal)
 
-        let line = UIStackView(arrangedSubviews: [titleView, valueView])
-        RowProportions.apply(title: titleView, value: valueView, in: line)
-        line.spacing = 12
-        line.alignment = .center
+        let line = RowProportions.words(title: titleView, value: valueView)
         line.translatesAutoresizingMaskIntoConstraints = false
         let panel = GlassPanel()
         panel.translatesAutoresizingMaskIntoConstraints = false
@@ -422,6 +493,7 @@ public final class GlassValueRow: UIView {
     private func refresh() {
         titleView.text = title
         valueView.text = value
+        RowLines.update([titleView, valueView], for: traitCollection)
         accessibilityLabel = title
         accessibilityValue = value
     }

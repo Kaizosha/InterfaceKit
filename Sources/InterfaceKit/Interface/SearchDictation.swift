@@ -49,9 +49,10 @@ public final class SearchDictationButton: UIButton {
         self.field = field
         super.init(frame: CGRect(x: 0, y: 0, width: 44, height: 44))
         var configuration = UIButton.Configuration.plain()
-        configuration.preferredSymbolConfigurationForImage = .init(textStyle: .body)
         configuration.contentInsets = .zero
         self.configuration = configuration
+        sizeSymbol()
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (button: Self, _) in button.sizeSymbol() }
         tintColor = .label
         accessibilityIdentifier = "search.dictation"
         addTarget(self, action: #selector(toggle), for: .touchUpInside)
@@ -63,6 +64,10 @@ public final class SearchDictationButton: UIButton {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     public override var intrinsicContentSize: CGSize { CGSize(width: 44, height: 44) }
+
+    private func sizeSymbol() {
+        configuration?.preferredSymbolConfigurationForImage = .searchField(for: traitCollection)
+    }
 
     public override func didMoveToWindow() {
         super.didMoveToWindow()
@@ -174,5 +179,15 @@ struct SearchDictationAttachment: UIViewControllerRepresentable {
                 candidate = controller.parent
             }
         }
+    }
+}
+
+public extension UIImage.SymbolConfiguration {
+    /// A symbol inside a search field: the size of its words, up to the largest ordinary text size. A bar keeps its
+    /// height at the accessibility sizes, so a symbol that went on growing would be cut off by the field's edge.
+    static func searchField(for traits: UITraitCollection) -> UIImage.SymbolConfiguration {
+        let size = traits.preferredContentSizeCategory
+        let largest = UITraitCollection(preferredContentSizeCategory: size.isAccessibilityCategory ? .extraExtraExtraLarge : size)
+        return .init(font: .preferredFont(forTextStyle: .body, compatibleWith: largest))
     }
 }

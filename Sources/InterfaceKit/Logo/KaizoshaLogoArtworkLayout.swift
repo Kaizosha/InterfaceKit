@@ -12,6 +12,8 @@ nonisolated enum KaizoshaLogoArtworkLayout {
     static let rowSpacing: CGFloat = 9
     static let shadowRadius: CGFloat = 16
     static let shadowOffsetY: CGFloat = 6
+    /// Room around the pillars for the shadow system glass casts by itself.
+    static let glassShadowRoom: CGFloat = 60
     /// The pillars are heavier than the characters beneath them, so the mark's
     /// visual weight sits above the middle of its frame. Placing the frame this
     /// far below the middle of a space makes the mark look centered in it.

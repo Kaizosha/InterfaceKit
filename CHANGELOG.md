@@ -1,5 +1,17 @@
 # Changelog
 
+## 4.5.0
+
+- An action sheet's buttons stand in the sheet's bottom bar, in line with the bar of the page beneath, Cancel first. Words too long to stand side by side still put the action above Cancel, and at the largest text sizes the buttons' text now stops growing where it would run past the sheet's margins.
+- A name sheet is glass throughout: the checkmark is clear glass like the close button beside it instead of a filled circle, and the field answers a touch. It rises to full height for the keyboard. With only half height to rest at, the system dimmed behind it while the keyboard was up and drew its glass gray.
+- Everything that scrolls in a sheet opened with `interfaceSheet`, `interfaceActionSheet` or `interfaceNameSheet` fades softly under its bars, as the kit's own pages do. Set `scrollEdgeEffectStyle` inside the sheet to change it. The contact list in Credits has it too.
+- A `PreferencesRow.menu` shows the new choice as soon as its menu closes. It kept the old one until Preferences next appeared. `GlassRowButton.onMenuClosed` tells you the same in a row of your own.
+- `castsShadow = false` on a mark now takes away the soft shadow system glass casts by itself, not only the one the kit adds, and `KaizoshaMarkArtwork` never casts one. Around an emblem the glass's shadow was cut off in a faint square.
+- `SheetShield` no longer darkens the screen behind a sheet that only rests at half height, which is glass, when the keyboard lifts it.
+- At the accessibility text sizes a glass row sets its value beneath its title instead of squeezing both onto one line, and a word too long for the row is set smaller instead of being broken in two. A row taller than a line keeps its corners clear of its words: `GlassPanel`'s default shape, and every glass row, is no rounder than `InterfaceLayout.rowMaximumCornerRadius`.
+- The microphone in a search field stops growing at the accessibility text sizes, where it was cut off by the field's edge. `UIImage.SymbolConfiguration.searchField(for:)` gives a symbol in a field of your own the same size.
+- The mark, and an app's own emblem in a `KaizoshaLogoView`, is never mirrored where the language runs right to left.
+
 ## 4.4.1
 
 - Glass rows keep their title and value on one line, as rows in Settings do: words too long for the row end in an ellipsis instead of taking a second line. This covers `GlassRowButton`, `GlassSwitchRow`, `GlassValueRow`, `GlassSelectionRow` and the questions in How to Use and What's New. At the accessibility text sizes they still wrap.

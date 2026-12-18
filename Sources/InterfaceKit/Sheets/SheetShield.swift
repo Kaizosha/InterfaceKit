@@ -94,6 +94,8 @@ final class SheetShield: UIView {
     private var strength: CGFloat {
         guard darkens, traitCollection.userInterfaceIdiom == .phone, traitCollection.horizontalSizeClass == .compact,
               traitCollection.verticalSizeClass == .regular,
+              // A sheet that only stands at half height stays glass, also when the keyboard lifts it near the top.
+              sheet?.sheetPresentationController?.detents.contains(where: { $0.identifier == .large }) == true,
               let view = sheet?.viewIfLoaded, let window = view.window, window.bounds.height > 0 else { return 0 }
         let top = view.convert(view.bounds, to: nil).minY
         // A sheet above a full-height sheet stands a little lower than it.

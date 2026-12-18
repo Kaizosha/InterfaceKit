@@ -46,8 +46,8 @@ public struct KaizoshaMark: View {
 }
 
 /// The Kaizōsha mark drawn in SwiftUI alone, for artwork a shader is applied
-/// to, such as the mark on an app's emblem. Anywhere else use `KaizoshaMark`,
-/// which brings its own light.
+/// to, such as the mark on an app's emblem. It casts no shadow of its own.
+/// Anywhere else use `KaizoshaMark`, which brings its own light.
 public struct KaizoshaMarkArtwork: View {
     /// What the mark's pillars are made of.
     public enum Pillars: Sendable {
@@ -68,9 +68,10 @@ public struct KaizoshaMarkArtwork: View {
 
     public var body: some View {
         let scale = height / KaizoshaLogoArtworkLayout.artworkHeight
-        KaizoshaLogoArtwork(reduceTransparency: reduceTransparency, isSolid: pillars == .solid)
+        KaizoshaLogoArtwork(reduceTransparency: reduceTransparency, isSolid: pillars == .solid, castsShadow: false)
             .scaleEffect(scale)
             .frame(width: KaizoshaLogoArtworkLayout.artworkWidth * scale, height: height)
+            .environment(\.layoutDirection, .leftToRight)
             .accessibilityHidden(true)
     }
 }

@@ -97,6 +97,20 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "4.5.0", sections: [
+                .init(title: "Sheets", features: [
+                    .init(
+                        id: "bottomBarActions",
+                        title: "Answers in the bottom bar",
+                        detail: "When something asks first, Cancel and the action stand in the bottom bar, in line with the bar of the page beneath."
+                    ),
+                    .init(
+                        id: "glassNames",
+                        title: "Names in glass",
+                        detail: "Typing a name is clear glass throughout: the field, the close button and the checkmark, also while the keyboard is up."
+                    ),
+                ]),
+            ]),
             .init(version: "4.4.1", sections: [
                 .init(title: "Rows", features: [
                     .init(
