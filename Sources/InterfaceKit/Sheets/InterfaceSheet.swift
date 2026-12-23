@@ -39,7 +39,7 @@ public final class SheetBehavior: NSObject {
         view.insertSubview(sampling, at: 0)
         let height = SheetHeightView(frame: view.bounds)
         height.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        height.onLayout = { [weak self] in self?.shield?.followSheet() }
+        height.onLayout = { [weak self] in self?.followSheets() }
         view.insertSubview(height, at: 0)
         let center = NotificationCenter.default
         for name in [
@@ -51,6 +51,15 @@ public final class SheetBehavior: NSObject {
             center.addObserver(self, selector: #selector(updateTravelObservation), name: name, object: nil)
         }
         updateTravelObservation()
+    }
+
+    /// The screen at the window's root also gives way to a sheet above this one.
+    private func followSheets() {
+        var behavior: SheetBehavior? = self
+        while let current = behavior {
+            current.shield?.followSheet()
+            behavior = (current.controller?.presentingViewController as? InterfaceSheet)?.sheetBehavior
+        }
     }
 
     /// Call from `viewWillDisappear`. The closing tap plays as the sheet
@@ -115,6 +124,17 @@ public final class SheetBehavior: NSObject {
         controller?.presentingViewController?.prefersStatusBarHidden ?? false
     }
 
+    /// Light while the screen at the window's root has moved back beneath a full-height sheet, and the status bar stands
+    /// on the black it left.
+    var preferredStatusBarStyle: UIStatusBarStyle {
+        var behavior: SheetBehavior? = self
+        while let current = behavior {
+            if current.shield?.prefersLightStatusBar == true { return .lightContent }
+            behavior = (current.controller?.presentingViewController as? InterfaceSheet)?.sheetBehavior
+        }
+        return .default
+    }
+
     @objc private func updateTravelObservation() {
         travelObserver.isEnabled = !UIAccessibility.isReduceMotionEnabled
             && InterfaceHaptics.isEnabled(.sheets)
@@ -160,6 +180,7 @@ open class SheetViewController: UIViewController, InterfaceSheet {
     public private(set) lazy var sheetBehavior = SheetBehavior(controller: self)
 
     open override var prefersStatusBarHidden: Bool { sheetBehavior.prefersStatusBarHidden }
+    open override var preferredStatusBarStyle: UIStatusBarStyle { sheetBehavior.preferredStatusBarStyle }
 
     open override func viewDidLoad() {
         super.viewDidLoad()
@@ -183,6 +204,8 @@ public final class SheetNavigationController: UINavigationController, InterfaceS
 
     public override var prefersStatusBarHidden: Bool { sheetBehavior.prefersStatusBarHidden }
     public override var childForStatusBarHidden: UIViewController? { nil }
+    public override var preferredStatusBarStyle: UIStatusBarStyle { sheetBehavior.preferredStatusBarStyle }
+    public override var childForStatusBarStyle: UIViewController? { nil }
 
     public override func viewDidLoad() {
         super.viewDidLoad()
@@ -272,6 +295,8 @@ public extension UIViewController {
             let shield = SheetShield(over: (presenter ?? self).view, below: sheet)
             shield.hidesScreenInCompactHeight = presenter == nil
             shield.darkens = presentingLaunch == nil && !(self is LaunchViewController)
+            // A sheet that leaves what is behind it in use at full height leaves it where it is, too.
+            shield.recedes = presenter == nil && through != .large
             shield.isActive = through == nil || through != .large && presentation.restsAtLarge
             sheet.sheetBehavior.shield = shield
         }

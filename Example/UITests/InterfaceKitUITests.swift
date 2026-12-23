@@ -367,7 +367,7 @@ final class InterfaceKitUITests: XCTestCase {
         element("help.close").tap()
 
         tapWhenReady("catalog.version")
-        XCTAssertTrue(element("version.feature.bottomBarActions").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("version.feature.subscriptionSheet").waitForExistence(timeout: 5))
         XCTAssertTrue(element("version.build").exists)
         attachScreenshot("App Version")
         element("version.close").tap()
@@ -504,6 +504,61 @@ final class InterfaceKitUITests: XCTestCase {
         element("catalog.start").tap()
         XCTAssertTrue(element("catalog.start").waitForNonExistence(timeout: 5))
         XCTAssertTrue(element("start.header").waitForExistence(timeout: 10))
+    }
+
+    /// The plans rise over the emblem, take it to their headline as they are pulled up, and give way to Credits once
+    /// something was bought.
+    func testSubscriptionSheet() {
+        openCatalog()
+        let row = element("catalog.subscription")
+        while !row.isHittable { app.swipeUp() }
+        row.tap()
+        let subscribe = element("subscription.subscribe"), emblem = element("subscription.emblem")
+        XCTAssertTrue(subscribe.waitForExistence(timeout: 5))
+        XCTAssertTrue(emblem.waitForExistence(timeout: 3))
+        XCTAssertEqual(subscribe.label, "Subscribe to Example Annual, $14.99")
+        Thread.sleep(forTimeInterval: 1)
+        attachScreenshot("Subscription")
+
+        let headline = element("subscription.headline")
+        XCTAssertLessThan(emblem.frame.midY, headline.frame.minY, "At half height the emblem stands above the plans.")
+        let grip = headline.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
+        grip.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
+        let beside = NSPredicate { _, _ in
+            emblem.frame.minX > headline.frame.maxX - 8 && abs(emblem.frame.midY - headline.frame.midY) < 24
+        }
+        wait(for: [expectation(for: beside, evaluatedWith: nil)], timeout: 6)
+        for name in ["Nearby", "Pronunciation", "Transcript", "Privacy"] {
+            Thread.sleep(forTimeInterval: name == "Nearby" ? 2.5 : 7.1)
+            attachScreenshot("Subscription Scene \(name)")
+        }
+
+        element("subscription.plan").buttons["Lifetime"].tap()
+        XCTAssertTrue(subscribe.wait(for: \.label, toEqual: "Buy Example Lifetime, $39.99", timeout: 3))
+        attachScreenshot("Subscription Lifetime")
+        subscribe.tap()
+        XCTAssertTrue(element("credits.title").waitForExistence(timeout: 6))
+        XCTAssertTrue(emblem.waitForNonExistence(timeout: 2), "The emblem leaves with the plans.")
+        attachScreenshot("Subscription Thanks")
+        element("credits.close").tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+    }
+
+    /// It closes with its button, and by itself once a restored purchase is found.
+    func testSubscriptionCloses() {
+        openCatalog()
+        let row = element("catalog.subscription")
+        while !row.isHittable { app.swipeUp() }
+        row.tap()
+        XCTAssertTrue(element("subscription.subscribe").waitForExistence(timeout: 5))
+        element("subscription.close").tap()
+        XCTAssertTrue(element("subscription.subscribe").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(element("subscription.emblem").waitForNonExistence(timeout: 2), "The emblem leaves with its sheet.")
+        tapWhenReady("catalog.subscription")
+        XCTAssertTrue(element("subscription.restore").waitForExistence(timeout: 5))
+        element("subscription.restore").tap()
+        XCTAssertTrue(element("subscription.subscribe").waitForNonExistence(timeout: 6))
+        XCTAssertTrue(row.isHittable)
     }
 
     // MARK: Helpers

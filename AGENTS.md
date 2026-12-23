@@ -36,6 +36,7 @@ Use the kit's screens and rows. Do not rebuild them, restyle them, or write a Sw
 | A haptic choice of your own | `InterfaceHaptics.appKinds`, read with `InterfaceHaptics.isEnabled(_:)` | A switch and a defaults key of your own |
 | A different opening | `LaunchOpening.mark(accessibilityLabel:)`, `.quotation` or `.arrows` | An animation of your own before Start |
 | A screen written in SwiftUI | `interfaceSheet(isPresented:)` to present it, `InterfaceHostingController` from UIKit, `dismissInterfaceSheet` to close it, `interfaceSearch` for search, `InterfaceScreen` to show a kit screen inside it, `KaizoshaMark` for the mark | SwiftUI's `sheet`, which skips the sheet haptics and placement; a search field of your own |
+| Plans to subscribe to | `SubscriptionSheet(content:store:isSubscribed:emblem:scene:)`, presented with `interfaceSheet` | StoreKit's `SubscriptionStoreView`, which keeps every drag to itself so the sheet can't be pulled up by it; a paywall of your own |
 | Asking for a rating | `ReviewRequester`, scheduled from Start; a `PreferencesRow.rate` row under Get Help | Call `requestReview` at launch or after a tap |
 | Text under a row | `SupportingTextView` | A label inside the glass |
 | The Kaizōsha logo | `KaizoshaLogoView` (interactive) or `KaizoshaMarkView` (still) | An image of the logo |

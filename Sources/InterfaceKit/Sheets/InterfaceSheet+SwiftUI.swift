@@ -155,6 +155,8 @@ public final class InterfaceHostingController: UIHostingController<AnyView>, Int
     }
 
     public override var prefersStatusBarHidden: Bool { sheetBehavior.prefersStatusBarHidden }
+    public override var preferredStatusBarStyle: UIStatusBarStyle { sheetBehavior.preferredStatusBarStyle }
+    public override var childForStatusBarStyle: UIViewController? { nil }
 
     public override func viewDidLoad() {
         super.viewDidLoad()

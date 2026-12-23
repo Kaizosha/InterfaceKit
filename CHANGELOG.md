@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.6.0
+
+- `SubscriptionSheet` offers an app's plans. The app's emblem stands alone above them; pulled up, the plans take it along to the room beside their headline, under the finger, and each feature then plays a scene in the middle of the room beneath. The app supplies the words (`SubscriptionContent`), the emblem, the scenes, and closures that load, buy and restore (`SubscriptionStore`); the kit owns the sheet, the plan picker, the button, the legal line and what is shown when plans cannot be loaded or a purchase fails. It is translated like the rest of the kit. Without scenes it leaves that room empty.
+- On an iPhone, the root screen moves back behind a sheet as the sheet reaches full height, as a sheet behind another does, in step with the finger. The system only does this for sheets.
+- `InterfaceSegmentedPicker(fillsWidth: true)` keeps its words still while the sheet it stands in changes height. SwiftUI drew them again at every step, which showed as flickering. `SteadySegmentedControl` is the control on its own.
+- A sheet presented from SwiftUI no longer keeps the status bar dark over a screen that has darkened behind it.
+
 ## 4.5.0
 
 - An action sheet's buttons stand in the sheet's bottom bar, in line with the bar of the page beneath, Cancel first. Words too long to stand side by side still put the action above Cancel, and at the largest text sizes the buttons' text now stops growing where it would run past the sheet's margins.

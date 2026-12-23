@@ -21,6 +21,51 @@ struct EvenSegmentTests {
     }
 }
 
+@MainActor @Suite("Steady segments")
+struct SteadySegmentTests {
+    /// Set again while a sheet moves, as SwiftUI does, the system's words shrink to nothing and grow back.
+    @Test func wordsStayOutOfAnAnimationAroundTheControl() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+        let page = UIViewController()
+        window.rootViewController = page
+        window.isHidden = false
+        func labels(in view: UIView) -> [UILabel] {
+            (view as? UILabel).map { [$0] } ?? view.subviews.flatMap { labels(in: $0) }
+        }
+        func movingLabels(in control: UISegmentedControl) -> Int {
+            control.frame = CGRect(x: 20, y: 100, width: 300, height: 49)
+            control.selectedSegmentIndex = 0
+            page.view.addSubview(control)
+            page.view.layoutIfNeeded()
+            UIView.animate(withDuration: 1) {
+                control.frame.size.width = 340
+                control.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: 15)], for: .normal)
+                page.view.layoutIfNeeded()
+            }
+            #expect(labels(in: control).count == 3)
+            return labels(in: control).filter { !($0.layer.animationKeys() ?? []).isEmpty }.count
+        }
+        #expect(movingLabels(in: UISegmentedControl(items: ["Annual", "Monthly", "Lifetime"])) == 3)
+        #expect(movingLabels(in: SteadySegmentedControl(items: ["Annual", "Monthly", "Lifetime"])) == 0)
+    }
+}
+
+@MainActor @Suite("The screen behind a sheet")
+struct SheetShieldTests {
+    @Test func aScreenMovesBackLikeASheet() {
+        let size = CGSize(width: 402, height: 874)
+        let still = SheetShield.place(of: size, movedBack: 0, below: 62, sheetScale: 1)
+        #expect(still.scale == 1 && still.offset == 0)
+        // As the system leaves a sheet: 16 points at each side, and its top edge 10 above the sheet's.
+        let back = SheetShield.place(of: size, movedBack: 1, below: 62, sheetScale: 1)
+        #expect(abs(size.width * back.scale - 370) < 0.01)
+        #expect(abs(size.height * (1 - back.scale) / 2 + back.offset - 52) < 0.01)
+        // Beneath a sheet that has moved back itself, it is narrower than that sheet.
+        let further = SheetShield.place(of: size, movedBack: 1, below: 62, sheetScale: back.scale)
+        #expect(size.width * further.scale < size.width * back.scale - 20)
+    }
+}
+
 @MainActor @Suite("Search dictation")
 struct SearchDictationTests {
     /// A bar keeps its height at the accessibility sizes, so the microphone in its field stops growing there.

@@ -45,6 +45,10 @@ final class CatalogViewController: SettingsPageViewController {
             ) { [weak self] in
                 self?.presentInterfaceSheet(root: VersionViewController(content: KaizoshaExample.version))
             },
+            GlassRowButton(title: "Subscription", destination: .sheet, identifier: "catalog.subscription") { [weak self] in
+                self?.presentInterfaceSheet(InterfaceHostingController { SubscriptionExample() })
+            },
+            SupportingTextView("Plans above a mark that travels with them. Pull the plans up to see each feature play. Its prices are made up, and nothing is bought."),
         ]))
         contentStack.addArrangedSubview(SettingsSectionView(title: "Building Blocks", rows: [
             GlassRowButton(title: "Rows and Controls", destination: .pushedPage, identifier: "catalog.elements") { [weak self] in

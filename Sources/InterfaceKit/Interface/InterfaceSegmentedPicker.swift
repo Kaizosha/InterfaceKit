@@ -27,7 +27,7 @@ public struct InterfaceSegmentedPicker<Value: Hashable>: View {
 
     /// - Parameters:
     ///   - label: What the choice is about, for VoiceOver.
-    ///   - fillsWidth: Whether it takes the width it is given, or only what its choices need.
+    ///   - fillsWidth: Whether it takes the width it is given, or only what its choices need. Not for a bar.
     public init(
         _ label: String, identifier: String, selection: Binding<Value>, choices: [Choice], fillsWidth: Bool = false
     ) {
@@ -49,7 +49,9 @@ public struct InterfaceSegmentedPicker<Value: Hashable>: View {
 
     public var body: some View {
         if fillsWidth {
-            picker.frame(maxWidth: .infinity)
+            // One that fills its row stands in a page, never in a bar, and a page can be in a sheet that changes height.
+            SteadySegmentedPicker(label: label, identifier: identifier, selection: $selection, choices: choices)
+                .frame(maxWidth: .infinity)
         } else {
             // Every segment as wide as the longest choice with room on both sides of it, as in Safari, so no word
             // sits tight against its edges. Narrower only when the room is.

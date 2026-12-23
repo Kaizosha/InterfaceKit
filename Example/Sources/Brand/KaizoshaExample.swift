@@ -97,6 +97,27 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "4.6.0", sections: [
+                .init(title: "Subscription", features: [
+                    .init(
+                        id: "subscriptionSheet",
+                        title: "A sheet for plans",
+                        detail: "An app's plans rise over its emblem. Pull them up and they take the emblem along to their headline, and each feature plays a scene beneath."
+                    ),
+                ]),
+                .init(title: "Sheets", features: [
+                    .init(
+                        id: "recedingScreen",
+                        title: "The screen behind steps back",
+                        detail: "As a sheet reaches full height, the screen behind it moves back and darkens with your finger, also when that screen is not a sheet itself."
+                    ),
+                    .init(
+                        id: "steadyChoices",
+                        title: "Choices that hold still",
+                        detail: "The words in a segmented control no longer flicker while its sheet changes height."
+                    ),
+                ]),
+            ]),
             .init(version: "4.5.0", sections: [
                 .init(title: "Sheets", features: [
                     .init(
