@@ -48,6 +48,10 @@ final class SheetShield: UIView {
         }
     }
 
+    /// Set above another sheet. In a window as wide as an iPad's, a sheet stands a little lower than the one it covers,
+    /// and the tops of that sheet's bar buttons would show in the strip between. Its bar fades as it is covered.
+    var fadesBarBeneath = false
+
     /// How far the screen has moved back, from 0 to 1.
     private(set) var recession: CGFloat = 0
     /// The screen that moved back, and the window's color before the sheet stood on black.
@@ -85,6 +89,7 @@ final class SheetShield: UIView {
 
     func remove() {
         settle(0)
+        fadeBarBeneath(to: 1)
         finishReturning()
         if isActive { covered?.accessibilityElementsHidden = false }
         removeFromSuperview()
@@ -95,21 +100,65 @@ final class SheetShield: UIView {
     func followSheet() {
         guard let sheet, !sheet.isBeingPresented, !sheet.isBeingDismissed else { return }
         settle(strength)
-        if UIView.inheritedAnimationDuration == 0 { finishReturning() }
+        fadeBarBeneath(to: barStrength)
+        let animation = UIView.inheritedAnimationDuration
+        guard animation > 0 else { return finishReturning() }
+        // Turning the phone lays the sheet out once, inside the turn. Without this the screen would keep its round
+        // corners and stand on black afterwards.
+        guard recession == 0, receded != nil, !awaitsReturn else { return }
+        awaitsReturn = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + animation) { [weak self] in
+            self?.awaitsReturn = false
+            self?.finishReturning()
+        }
     }
+
+    private var awaitsReturn = false
 
     /// Call right after presenting the sheet.
     func darkenAsSheetOpens() {
         guard let transition = sheet?.transitionCoordinator else { return followSheet() }
-        transition.animate { [self] _ in settle(strength) } completion: { [weak self] _ in self?.followSheet() }
+        transition.animate { [self] _ in
+            settle(strength)
+            fadeBarBeneath(to: barStrength)
+        } completion: { [weak self] _ in self?.followSheet() }
     }
 
     /// Call as the sheet starts to leave.
     func lightenAsSheetCloses() {
         guard let transition = sheet?.transitionCoordinator else { return }
-        transition.animate { [self] _ in settle(0) } completion: { [weak self] context in
+        transition.animate { [self] _ in
+            settle(0)
+            fadeBarBeneath(to: 1)
+        } completion: { [weak self] context in
             if context.isCancelled { self?.followSheet() }
         }
+    }
+
+    /// How much of the bar beneath still shows: all of it while the sheet stands below it, none at the sheet's full height.
+    private var barStrength: CGFloat {
+        guard fadesBarBeneath, traitCollection.horizontalSizeClass == .regular, traitCollection.verticalSizeClass == .regular,
+              let covered, let view = sheet?.viewIfLoaded, view.window != nil, let bar = barBeneath else { return 1 }
+        let gap = view.convert(view.bounds, to: nil).minY - covered.convert(covered.bounds, to: nil).minY
+        return Self.barStrength(sheetBelow: gap, barHeight: bar.bounds.height)
+    }
+
+    static func barStrength(sheetBelow gap: CGFloat, barHeight: CGFloat) -> CGFloat {
+        min(max((gap - stackedOffset) / max(barHeight, 1), 0), 1)
+    }
+
+    private var barBeneath: UINavigationBar? {
+        func first(in view: UIView) -> UINavigationBar? {
+            if let bar = view as? UINavigationBar { return bar }
+            for child in view.subviews where child !== self { if let bar = first(in: child) { return bar } }
+            return nil
+        }
+        return covered.flatMap(first)
+    }
+
+    private func fadeBarBeneath(to strength: CGFloat) {
+        guard fadesBarBeneath, let bar = barBeneath, bar.alpha != strength else { return }
+        bar.alpha = strength
     }
 
     private func settle(_ strength: CGFloat) {
@@ -123,6 +172,8 @@ final class SheetShield: UIView {
         guard amount > 0 || recession > 0 else { return }
         guard let screen = receded ?? sheet?.presentingViewController?.viewIfLoaded, let stage = screen.superview,
               let window = screen.window, screen.bounds.width > 0 else { return }
+        let amount = Self.reachesSides(sheetWidth: sheet?.viewIfLoaded?.bounds.width ?? 0, of: window.bounds.width) ? amount : 0
+        guard amount > 0 || recession > 0 else { return }
         if receded == nil {
             receded = screen
             windowColor = window.backgroundColor
@@ -144,6 +195,12 @@ final class SheetShield: UIView {
         if wasLight != prefersLightStatusBar { sheet?.setNeedsStatusBarAppearanceUpdate() }
     }
 
+    /// A folded iPhone Duo leaves a margin at each side of a full-height sheet. The screen stays where it is there, as
+    /// black would show down both sides of the sheet.
+    static func reachesSides(sheetWidth: CGFloat, of windowWidth: CGFloat) -> Bool {
+        sheetWidth >= windowWidth - 1
+    }
+
     /// How much smaller a screen is drawn, and how far its middle moves down.
     static func place(of size: CGSize, movedBack amount: CGFloat, below statusBar: CGFloat,
                       sheetScale: CGFloat) -> (scale: CGFloat, offset: CGFloat) {
@@ -151,8 +208,15 @@ final class SheetShield: UIView {
         return (scale, max(statusBar - recededPeek, 0) * amount - size.height * (1 - scale) / 2)
     }
 
-    /// The status bar stands on black once the screen has moved out from under it.
-    var prefersLightStatusBar: Bool { recession > 0.5 }
+    /// The status bar stands on black once the screen has moved out from under it. Where it stands beside the page
+    /// instead of above it, as on a folded iPhone Duo, it stays on the sheet.
+    var prefersLightStatusBar: Bool {
+        Self.prefersLightStatusBar(movedBack: recession, topInset: receded?.window?.safeAreaInsets.top ?? 0)
+    }
+
+    static func prefersLightStatusBar(movedBack recession: CGFloat, topInset: CGFloat) -> Bool {
+        recession > 0.5 && topInset >= statusBarHeight
+    }
 
     /// Takes back what a screen at its full size has no use for.
     private func finishReturning() {
@@ -186,6 +250,8 @@ final class SheetShield: UIView {
 
     private static let stackedOffset: CGFloat = 24
     private static let fadeShare: CGFloat = 0.2
+    /// The least room a status bar takes above a page.
+    private static let statusBarHeight: CGFloat = 20
     /// What the system leaves at each side of a sheet it moves back, and above the sheet that covers it.
     private static let recededInset: CGFloat = 16
     private static let recededPeek: CGFloat = 10

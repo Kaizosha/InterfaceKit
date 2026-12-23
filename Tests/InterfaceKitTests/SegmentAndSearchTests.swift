@@ -64,6 +64,32 @@ struct SheetShieldTests {
         let further = SheetShield.place(of: size, movedBack: 1, below: 62, sheetScale: back.scale)
         #expect(size.width * further.scale < size.width * back.scale - 20)
     }
+
+    @Test func itStaysWhereASheetLeavesTheSidesOpen() {
+        #expect(SheetShield.reachesSides(sheetWidth: 402, of: 402))
+        #expect(!SheetShield.reachesSides(sheetWidth: 0, of: 402))
+        // A folded iPhone Duo: black would show down both sides of the sheet.
+        #expect(!SheetShield.reachesSides(sheetWidth: 446, of: 466))
+    }
+
+    @Test func theStatusBarTurnsLightOnlyAboveThePage() {
+        #expect(SheetShield.prefersLightStatusBar(movedBack: 1, topInset: 62))
+        #expect(!SheetShield.prefersLightStatusBar(movedBack: 0.4, topInset: 62))
+        // On a folded iPhone Duo the clock stands beside the page, on the sheet's white.
+        #expect(!SheetShield.prefersLightStatusBar(movedBack: 1, topInset: 0))
+    }
+
+    @Test func theBarBeneathFadesAsASheetCoversIt() {
+        #expect(SheetShield.barStrength(sheetBelow: 400, barHeight: 54) == 1)
+        #expect(SheetShield.barStrength(sheetBelow: 24, barHeight: 54) == 0)
+        let half = SheetShield.barStrength(sheetBelow: 24 + 27, barHeight: 54)
+        #expect(abs(half - 0.5) < 0.01)
+    }
+
+    @Test func rowsKeepTheirMarginsInASheetAsWideAsAnIPhoneOnItsSide() {
+        #expect(InterfaceLayout.maximumContentWidth >= 956)
+        #expect(InterfaceLayout.readableContentWidth < InterfaceLayout.maximumContentWidth)
+    }
 }
 
 @MainActor @Suite("Search dictation")

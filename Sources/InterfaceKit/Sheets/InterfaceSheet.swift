@@ -297,6 +297,7 @@ public extension UIViewController {
             shield.darkens = presentingLaunch == nil && !(self is LaunchViewController)
             // A sheet that leaves what is behind it in use at full height leaves it where it is, too.
             shield.recedes = presenter == nil && through != .large
+            shield.fadesBarBeneath = presenter != nil
             shield.isActive = through == nil || through != .large && presentation.restsAtLarge
             sheet.sheetBehavior.shield = shield
         }

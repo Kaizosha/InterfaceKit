@@ -215,6 +215,10 @@ private struct InterfaceSheetPresenter: UIViewControllerRepresentable {
         weak var anchor: AnchorController?
         private var request: InterfaceSheetPresenter?
         private var environment: EnvironmentValues?
+        /// What the presenter read while it was last in full view. Once a sheet fills the screen, as every sheet does on
+        /// an iPhone on its side, the system marks what is behind it as covered, and SwiftUI puts that in the presenter's
+        /// environment. A sheet that took it over would draw its own glass flat gray.
+        private var uncoveredEnvironment: EnvironmentValues?
         private var host: InterfaceHostingController?
         private var phase = Phase.idle
         private var lastRequestedPresentation: Bool?
@@ -231,6 +235,9 @@ private struct InterfaceSheetPresenter: UIViewControllerRepresentable {
             lastRequestedPresentation = requested
             self.request = request
             self.environment = environment
+            if !isPresenterCovered || uncoveredEnvironment?.hasAccessibilitySettings(of: environment) == false {
+                uncoveredEnvironment = environment
+            }
             if let host, requested, !isDismantled {
                 show(request, in: host, environment: environment)
                 if let sheet = host.sheetPresentationController { configure(sheet, of: host) }
@@ -240,6 +247,12 @@ private struct InterfaceSheetPresenter: UIViewControllerRepresentable {
             // taken for part of that stack: its own stack is dropped and its
             // toolbar appears in the bar beneath.
             DispatchQueue.main.async { [weak self] in self?.reconcile() }
+        }
+
+        /// On an iPhone on its side a sheet fills the screen, and what is behind it counts as covered.
+        private var isPresenterCovered: Bool {
+            guard let presenter = anchor?.presenter else { return false }
+            return presenter.traitCollection.verticalSizeClass == .compact && presenter.presentedViewController != nil
         }
 
         func reconcile() {
@@ -298,7 +311,9 @@ private struct InterfaceSheetPresenter: UIViewControllerRepresentable {
                     guard let self, let host, self.host === host else { return }
                     self.requestDismissal()
                 })
-                .transformEnvironment(\.self, transform: InheritedEnvironment(values: environment).apply))
+                .transformEnvironment(\.self, transform: InheritedEnvironment(
+                    values: uncoveredEnvironment ?? environment, current: environment
+                ).apply))
         }
 
         func requestDismissal() {
@@ -445,10 +460,24 @@ private struct InterfaceSheetPresenter: UIViewControllerRepresentable {
 }
 
 
+private extension EnvironmentValues {
+    /// These cannot be written into an environment, so when one changes the whole of the newer environment is taken.
+    func hasAccessibilitySettings(of other: EnvironmentValues) -> Bool {
+        accessibilityReduceMotion == other.accessibilityReduceMotion
+            && accessibilityReduceTransparency == other.accessibilityReduceTransparency
+            && accessibilityDifferentiateWithoutColor == other.accessibilityDifferentiateWithoutColor
+            && accessibilityInvertColors == other.accessibilityInvertColors
+            && colorSchemeContrast == other.colorSchemeContrast
+    }
+}
+
 /// What a sheet takes from its presenter. SwiftUI may resolve the environment on its
 /// render thread, so this must not be main-actor code: a main-actor closure traps there.
 private struct InheritedEnvironment: @unchecked Sendable {
+    /// What the presenter read while nothing covered it.
     let values: EnvironmentValues
+    /// What it reads now. The two differ only while a sheet fills the screen.
+    let current: EnvironmentValues
 
     /// The sheet reads what its presenter reads, and keeps what the system tells the sheet itself.
     nonisolated var apply: @Sendable (inout EnvironmentValues) -> Void {
@@ -458,6 +487,16 @@ private struct InheritedEnvironment: @unchecked Sendable {
             let horizontal = destination.horizontalSizeClass
             let vertical = destination.verticalSizeClass
             destination = values
+            // What can change while the presenter is covered.
+            destination.scenePhase = current.scenePhase
+            destination.colorScheme = current.colorScheme
+            destination.dynamicTypeSize = current.dynamicTypeSize
+            destination.legibilityWeight = current.legibilityWeight
+            destination.layoutDirection = current.layoutDirection
+            destination.locale = current.locale
+            destination.calendar = current.calendar
+            destination.timeZone = current.timeZone
+            destination.isEnabled = current.isEnabled
             destination.accessibilityEnabled = accessibilityEnabled
             destination.dismissInterfaceSheet = dismiss
             destination.horizontalSizeClass = horizontal

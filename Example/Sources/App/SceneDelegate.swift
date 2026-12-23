@@ -51,6 +51,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
 
         let window = UIWindow(windowScene: scene)
+        // Shows for a moment past the edge of a screen that is turned. Without a color it is black.
+        window.backgroundColor = .systemBackground
         window.rootViewController = launch
         self.window = window
         window.makeKeyAndVisible()

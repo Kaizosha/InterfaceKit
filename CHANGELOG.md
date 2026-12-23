@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.7.0
+
+- A sheet opened from SwiftUI keeps its glass clear on an iPhone on its side. Every sheet fills the screen there, the system marks what is behind it as covered, and the sheet took that over from the view that opened it and drew its own rows flat gray. It now takes what that view read while it was last in full view.
+- Rows reach the margins of the sheet or screen on every iPhone on its side, in line with the bar buttons: `InterfaceLayout.maximumContentWidth` is 1000 points, up from 760. `InterfaceLayout.readableContentWidth` is the old width, for words and choices that should stay close together; the subscription sheet uses it.
+- In a window as wide as an iPad's, the bar of a sheet fades as another sheet covers it. The tops of its buttons showed in the strip between the two.
+- On a folded iPhone Duo the screen behind a full-height sheet stays where it is, as black showed down both sides of the sheet, and the clock beside the page stays dark.
+- Turning an iPhone with a full-height sheet open no longer leaves the screen behind it with round corners, on black.
+- Set your window's `backgroundColor` to `.systemBackground`, as the example and new apps now do. Without a color the window is black, and it shows past the edge of a screen that is slow to lay itself out as it is turned.
+
 ## 4.6.0
 
 - `SubscriptionSheet` offers an app's plans. The app's emblem stands alone above them; pulled up, the plans take it along to the room beside their headline, under the finger, and each feature then plays a scene in the middle of the room beneath. The app supplies the words (`SubscriptionContent`), the emblem, the scenes, and closures that load, buy and restore (`SubscriptionStore`); the kit owns the sheet, the plan picker, the button, the legal line and what is shown when plans cannot be loaded or a purchase fails. It is translated like the rest of the kit. Without scenes it leaves that room empty.

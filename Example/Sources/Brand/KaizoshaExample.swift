@@ -97,6 +97,20 @@ enum KaizoshaExample {
         menuTitle: "App Version",
         searchPrompt: "Search What’s New",
         releases: [
+            .init(version: "4.7.0", sections: [
+                .init(title: "Sheets", features: [
+                    .init(
+                        id: "clearOnItsSide",
+                        title: "Clear glass on its side",
+                        detail: "On an iPhone on its side, rows in every sheet are clear glass instead of gray, and reach the same margins as the buttons above them."
+                    ),
+                    .init(
+                        id: "stackedBars",
+                        title: "One bar at a time",
+                        detail: "On an iPad or an open iPhone Duo, a sheet's buttons fade as another sheet covers them."
+                    ),
+                ]),
+            ]),
             .init(version: "4.6.0", sections: [
                 .init(title: "Subscription", features: [
                     .init(

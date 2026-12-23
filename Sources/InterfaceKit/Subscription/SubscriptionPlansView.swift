@@ -122,10 +122,10 @@ struct SubscriptionPlansView: View {
                 .interfaceScrollHaptics()
                 .scrollBounceBehavior(.basedOnSize, axes: .vertical)
                 .overlay(alignment: .topLeading) { closeButton }
-                .frame(maxWidth: InterfaceLayout.maximumContentWidth)
+                .frame(maxWidth: InterfaceLayout.readableContentWidth)
 
                 controls(for: plans, bottomInset: bottomInset)
-                    .frame(maxWidth: InterfaceLayout.maximumContentWidth)
+                    .frame(maxWidth: InterfaceLayout.readableContentWidth)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {

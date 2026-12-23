@@ -20,7 +20,11 @@ public enum InterfaceLayout {
     public static let supportingTextTopPadding: CGFloat = 2
     public static let supportingTextSpacing: CGFloat = 6
     public static let supportingTextBottomPadding: CGFloat = 8
-    public static let maximumContentWidth: CGFloat = 760
+    /// Wider than any sheet, and than any iPhone on its side, so rows in them keep their margins from its edges and stand
+    /// under its bar buttons. Only a screen as wide as an iPad's window stops here.
+    public static let maximumContentWidth: CGFloat = 1000
+    /// For words and choices that should stay close together, however wide the sheet.
+    public static let readableContentWidth: CGFloat = 760
 }
 
 public enum InterfaceFont {
