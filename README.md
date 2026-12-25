@@ -22,7 +22,7 @@ https://github.com/Kaizosha/InterfaceKit
 
 Choose version **4.7.0** or later and add the **InterfaceKit** product to your app target.
 
-The repository is private and for Kaizōsha's own apps. Xcode needs a GitHub account with access to the Kaizosha organization (Settings, Accounts) to fetch it.
+The repository is public, under the [MIT license](LICENSE), and Xcode fetches it without an account. It is made for Kaizōsha's own apps.
 
 Add `NSMotionUsageDescription` to your Info.plist. The light on the logo follows the tilt of the device.
 
